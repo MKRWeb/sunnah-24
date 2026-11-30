@@ -257,7 +257,7 @@ const I18N_DICTIONARIES = deepFreeze({
     tibb_sec_8_title: "সুপারফুড ও ভেষজ",
     tibb_sec_8_desc: "কালোজিরা, মধু, যায়তুন তেল, তালবিনা, আজওয়া খেজুর ও সিরকা",
     tibb_sec_9_title: "২৪ ঘণ্টা রুটিন",
-    tibb_sec_9_desc: "আজীবন সুস্থতার জন্য ৫ পর্বের দৈনিক ব্যবহারিক প্রোটোকল",
+    tibb_sec_9_desc: "দীর্ঘমেয়াদী সুস্থতা ও হেলথস্প্যান বৃদ্ধির ৫ পর্বের দৈনিক ব্যবহারিক প্রোটোকল",
     tibb_sec_10_title: "বর্জনীয় তালিকা",
     tibb_sec_10_desc: "রিফাইন্ড চিনি, সিড অয়েল ও ৫টি নীরব মেটাবলিক ঘাতক বর্জন",
     waqt_fajr: "ফজর",
@@ -673,7 +673,7 @@ const I18N_DICTIONARIES = deepFreeze({
     tibb_sec_8_title: "Superfoods",
     tibb_sec_8_desc: "Black seed, raw honey, olive oil, Talbina, Ajwa dates & vinegar",
     tibb_sec_9_title: "24H Protocol",
-    tibb_sec_9_desc: "5-phase daily & periodic longevity routine for lifelong vitality",
+    tibb_sec_9_desc: "5-phase daily & periodic longevity routine for sustained healthspan & vitality",
     tibb_sec_10_title: "Strict Avoidance",
     tibb_sec_10_desc: "Top 5 silent metabolic killers & ultra-processed toxins to eliminate",
     waqt_fajr: "Fajr",
@@ -709,5 +709,6 @@ function t(key, replacements = {}) {
   });
   return str;
 }
+
 
 
