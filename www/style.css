@@ -13499,48 +13499,13 @@ html[data-theme="dark"] .tibb-reader-body-card [style*="background-color: var(--
       centered inside the circular progress ring without touching the ring arc.
    ========================================================================== */
 
-/* 1. Circular Soft-Mint Emerald-Bordered Serif `i` Button (Matching Reference UI) */
-#nafl-salah-card .nafl-corner-info-btn {
-  width: 26px !important;
-  height: 26px !important;
-  border-radius: 50% !important;
-  background: #f0f9f4 !important;
-  border: 1.5px solid rgba(22, 163, 74, 0.42) !important;
-  color: #15803d !important;
-  font-family: Georgia, "Times New Roman", serif !important;
-  font-style: italic !important;
-  font-size: 0.82rem !important;
-  font-weight: 800 !important;
-  line-height: 1 !important;
-  padding: 0 !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  box-shadow: 0 2px 7px rgba(22, 163, 74, 0.14) !important;
-  transition: transform 0.15s ease, background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease !important;
-}
-
-#nafl-salah-card .nafl-corner-info-btn:hover {
-  background: #16a34a !important;
-  border-color: #15803d !important;
-  color: #ffffff !important;
-}
-
-#nafl-salah-card .nafl-corner-info-btn:active {
-  transform: scale(0.9) !important;
-}
-
-html[data-theme="dark"] #nafl-salah-card .nafl-corner-info-btn {
-  background: #123528 !important;
-  border-color: rgba(52, 211, 153, 0.45) !important;
-  color: #34d399 !important;
-  box-shadow: 0 2px 7px rgba(0, 0, 0, 0.32) !important;
-}
-
-html[data-theme="dark"] #nafl-salah-card .nafl-corner-info-btn:hover {
-  background: #10b981 !important;
-  border-color: #6ee7b7 !important;
-  color: #ffffff !important;
+/* 1. Exact Copy of `.s24-ayat-corner-info-btn` from আল-কুরআনের গূঢ় তাৎপর্যপূর্ণ আয়াত */
+#nafl-salah-card .nafl-corner-info-btn.s24-ayat-corner-info-btn {
+  position: static !important;
+  top: auto !important;
+  right: auto !important;
+  left: auto !important;
+  flex-shrink: 0 !important;
 }
 
 /* 2. Hero Streak Circle Inner Content Spacing ("দিনের ধারাবাহিকতা") */
