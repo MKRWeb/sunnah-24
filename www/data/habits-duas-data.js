@@ -398,12 +398,12 @@ const SUNNAH_24_HABITS = deepFreeze([
     title: "25. Prophetic Superfoods (Black Seed, Honey, Olive Oil, Dates, Talbinah)",
     title_bn: "২৫. তিব্বে নববী খাবার (কালোজিরা, মধু, যায়তুন তেল, খেজুর, তালবিনা)",
     title_ar: "٢٥. أغذية الطب النبوي (الحبة السوداء، العسل، زيت الزيتون، التمر، التلبينة)",
-    evidence: "Sahih al-Bukhari 5688: 'In the black seed (Habbatus Sauda) there is healing for every disease except death.'",
-    evidence_bn: "সহীহ বুখারী ৫৬৮৮: 'কালোজিরায় মৃত্যু ব্যতীত সকল রোগের নিরাময় রয়েছে।' এবং মধু, যায়তুন ও তালবিনা অন্তরকে প্রশান্ত করে।",
-    evidence_ar: "صحيح البخاري ٥٦٨٨: «إن في الحبة السوداء شفاء من كل داء إلا السام»، والتلبينة تجم فؤاد المريض.",
-    wisdom: "Rich in thymoquinone, polyphenols, and prebiotic beta-glucans that boost immunity and gut-brain health.",
-    wisdom_bn: "থাইমোকুইনোন, পলিফেনল ও প্রিবায়োটিক উপাদানে সমৃদ্ধ যা রোগ প্রতিরোধ ক্ষমতা ও মস্তিষ্কের স্বাস্থ্য বৃদ্ধি করে।",
-    wisdom_ar: "غنية بمضادات الأكسدة والثيموكينون والألياف الحيوية التي تعزز المناعة وصحة الدماغ."
+    evidence: "Sahih al-Bukhari 5688 (Literal Text): 'In the black seed (Habbatus Sauda) there is healing for every disease except death.' — [Classical Commentary: Hadith scholars explain this denotes broad therapeutic benefit across many ailments as a natural means, with ultimate cure belonging to Allah alone.]",
+    evidence_bn: "সহীহ বুখারী ৫৬৮৮ (মূল অনুবাদ): 'কালোজিরায় মৃত্যু ব্যতীত সকল রোগের আরোগ্য (শিফা) রয়েছে।' — [শরয়ী ব্যাখ্যা: মুহাদ্দিসগণের মতে, এটি বিশেষ বা বহু রোগের উপকারী ও সহায়ক প্রাকৃতিক মাধ্যম এবং প্রকৃত আরোগ্যদানকারী একমাত্র আল্লাহ।]",
+    evidence_ar: "صحيح البخاري ٥٦٨٨ (النص النبوي): «إن في الحبة السوداء شفاء من كل داء إلا السام» — [شرح أهل العلم: أي سبب نافع لكثير من الأدواء بإذن الله، والشافي وحده هو الله].",
+    wisdom: "Rich in thymoquinone, polyphenols, and prebiotic beta-glucans that serve as evidence-backed preventive nutrition supporting immune balance, metabolic resilience, and gut-brain health alongside standard medical care.",
+    wisdom_bn: "থাইমোকুইনোন, পলিফেনল ও প্রিবায়োটিক বিটা-গ্লুকানে সমৃদ্ধ—যা আধুনিক পুষ্টিবিজ্ঞানে রোগপ্রতিরোধ ও অন্ত্র-মস্তিষ্কের স্বাস্থ্যের সহায়ক প্রতিরোধমূলক পুষ্টি হিসেবে স্বীকৃত (চিকিৎসার পরিপূরক হিসেবে, বিকল্প হিসেবে নয়)।",
+    wisdom_ar: "غنية بمضادات الأكسدة والثيموكينون والألياف الحيوية؛ وتُعدّ في علم التغذية الحديث غذاءً وقائياً داعماً للمناعة وصحة الأمعاء والدماغ جنباً إلى جنب مع الرعاية الطبية المتخصصة."
   },
   {
     id: "s24_26_fitrah_grooming",
@@ -1413,4 +1413,5 @@ const REFLECTION_AYATS_CONTENT = deepFreeze([
     actionBody_en: "Anchor your daily routine in three pillars: a consistent portion of Quran, punctual Salah, and a daily habit of quiet charity."
   }
 ]);
+
 
