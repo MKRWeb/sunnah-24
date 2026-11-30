@@ -13499,54 +13499,46 @@ html[data-theme="dark"] .tibb-reader-body-card [style*="background-color: var(--
       centered inside the circular progress ring without touching the ring arc.
    ========================================================================== */
 
-/* 1. Curvey / Stylized Nafl Info Button */
+/* 1. Circular Soft-Mint Emerald-Bordered Serif `i` Button (Matching Reference UI) */
 #nafl-salah-card .nafl-corner-info-btn {
   width: 26px !important;
   height: 26px !important;
-  border-radius: 11px 11px 11px 4px !important;
-  background: linear-gradient(145deg, #f0fdf6 0%, #dcfce7 100%) !important;
-  border: 1.4px solid rgba(22, 163, 74, 0.42) !important;
+  border-radius: 50% !important;
+  background: #f0f9f4 !important;
+  border: 1.5px solid rgba(22, 163, 74, 0.42) !important;
   color: #15803d !important;
+  font-family: Georgia, "Times New Roman", serif !important;
+  font-style: italic !important;
+  font-size: 0.82rem !important;
+  font-weight: 800 !important;
+  line-height: 1 !important;
   padding: 0 !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  box-shadow: 0 2px 6px rgba(22, 163, 74, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
-  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease !important;
-}
-
-html[dir="rtl"] #nafl-salah-card .nafl-corner-info-btn {
-  border-radius: 11px 11px 4px 11px !important;
-}
-
-#nafl-salah-card .nafl-corner-info-btn .nafl-curvy-i-svg {
-  width: 14px !important;
-  height: 14px !important;
-  display: block !important;
-  transition: transform 0.18s ease !important;
+  box-shadow: 0 2px 7px rgba(22, 163, 74, 0.14) !important;
+  transition: transform 0.15s ease, background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease !important;
 }
 
 #nafl-salah-card .nafl-corner-info-btn:hover {
-  background: linear-gradient(135deg, #16a34a 0%, #15803d 100%) !important;
+  background: #16a34a !important;
   border-color: #15803d !important;
   color: #ffffff !important;
-  box-shadow: 0 4px 11px rgba(22, 163, 74, 0.28) !important;
-  transform: translateY(-1px) scale(1.04) !important;
 }
 
 #nafl-salah-card .nafl-corner-info-btn:active {
-  transform: scale(0.92) !important;
+  transform: scale(0.9) !important;
 }
 
 html[data-theme="dark"] #nafl-salah-card .nafl-corner-info-btn {
-  background: linear-gradient(145deg, #12382a 0%, #0b221a 100%) !important;
-  border-color: rgba(52, 211, 153, 0.48) !important;
+  background: #123528 !important;
+  border-color: rgba(52, 211, 153, 0.45) !important;
   color: #34d399 !important;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35) !important;
+  box-shadow: 0 2px 7px rgba(0, 0, 0, 0.32) !important;
 }
 
 html[data-theme="dark"] #nafl-salah-card .nafl-corner-info-btn:hover {
-  background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important;
+  background: #10b981 !important;
   border-color: #6ee7b7 !important;
   color: #ffffff !important;
 }
