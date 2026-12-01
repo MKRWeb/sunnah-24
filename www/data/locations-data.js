@@ -303,7 +303,12 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Farah", lat: 32.3745, lon: 62.1164 },
       { name: "Lashkar Gah", lat: 31.5938, lon: 64.3716 },
       { name: "Taloqan", lat: 36.7360, lon: 69.5345 },
-      { name: "Fayzabad", lat: 37.1166, lon: 70.5800 }
+      { name: "Fayzabad", lat: 37.1166, lon: 70.5800 },
+      { name: "Sheberghan", lat: 36.6676, lon: 65.7529 },
+      { name: "Maymana", lat: 35.9214, lon: 64.7836 },
+      { name: "Gardez", lat: 33.5974, lon: 69.2259 },
+      { name: "Asadabad", lat: 34.8731, lon: 71.1469 },
+      { name: "Zaranj", lat: 30.9596, lon: 61.8604 }
     ]
   },
   {
@@ -334,7 +339,16 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Tamanrasset", lat: 22.7850, lon: 5.5228 },
       { name: "Ouargla", lat: 31.9493, lon: 5.3250 },
       { name: "Béchar", lat: 31.6167, lon: -2.2167 },
-      { name: "Tindouf", lat: 27.6711, lon: -8.1474 }
+      { name: "Tindouf", lat: 27.6711, lon: -8.1474 },
+      { name: "Skikda", lat: 36.8762, lon: 6.9092 },
+      { name: "Jijel", lat: 36.8206, lon: 5.7667 },
+      { name: "Mostaganem", lat: 35.9312, lon: 0.0892 },
+      { name: "Sidi Bel Abbès", lat: 35.1899, lon: -0.6309 },
+      { name: "Tiaret", lat: 35.3710, lon: 1.3170 },
+      { name: "Djelfa", lat: 34.6728, lon: 3.2630 },
+      { name: "Tébessa", lat: 35.4042, lon: 8.1242 },
+      { name: "El Oued", lat: 33.3561, lon: 6.8632 },
+      { name: "Adrar", lat: 27.8742, lon: -0.2939 }
     ]
   },
   {
@@ -384,7 +398,16 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Cairns", lat: -16.9186, lon: 145.7781, tzHours: 10.0 },
       { name: "Townsville", lat: -19.2590, lon: 146.8169, tzHours: 10.0 },
       { name: "Geelong", lat: -38.1499, lon: 144.3617, tzHours: 10.0 },
-      { name: "Alice Springs", lat: -23.6980, lon: 133.8807, tzHours: 9.5 }
+      { name: "Alice Springs", lat: -23.6980, lon: 133.8807, tzHours: 9.5 },
+      { name: "Sunshine Coast", lat: -26.6500, lon: 153.0667, tzHours: 10.0 },
+      { name: "Toowoomba", lat: -27.5598, lon: 151.9507, tzHours: 10.0 },
+      { name: "Ballarat", lat: -37.5622, lon: 143.8503, tzHours: 10.0 },
+      { name: "Bendigo", lat: -36.7570, lon: 144.2794, tzHours: 10.0 },
+      { name: "Launceston", lat: -41.4332, lon: 147.1441, tzHours: 10.0 },
+      { name: "Mackay", lat: -21.1425, lon: 149.1821, tzHours: 10.0 },
+      { name: "Rockhampton", lat: -23.3791, lon: 150.5100, tzHours: 10.0 },
+      { name: "Bunbury", lat: -33.3271, lon: 115.6414, tzHours: 8.0 },
+      { name: "Broome", lat: -17.9614, lon: 122.2359, tzHours: 8.0 }
     ]
   },
   {
@@ -500,7 +523,16 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Curitiba", lat: -25.4284, lon: -49.2733, tzHours: -3.0 },
       { name: "Recife", lat: -8.0476, lon: -34.8770, tzHours: -3.0 },
       { name: "Porto Alegre", lat: -30.0346, lon: -51.2177, tzHours: -3.0 },
-      { name: "Foz do Iguaçu", lat: -25.5163, lon: -54.5854, tzHours: -3.0 }
+      { name: "Foz do Iguaçu", lat: -25.5163, lon: -54.5854, tzHours: -3.0 },
+      { name: "Belém", lat: -1.4558, lon: -48.4902, tzHours: -3.0 },
+      { name: "Goiânia", lat: -16.6869, lon: -49.2648, tzHours: -3.0 },
+      { name: "Campinas", lat: -22.9099, lon: -47.0626, tzHours: -3.0 },
+      { name: "São Luís", lat: -2.5307, lon: -44.3068, tzHours: -3.0 },
+      { name: "Maceió", lat: -9.6658, lon: -35.7353, tzHours: -3.0 },
+      { name: "Natal", lat: -5.7945, lon: -35.2110, tzHours: -3.0 },
+      { name: "Campo Grande", lat: -20.4697, lon: -54.6201, tzHours: -4.0 },
+      { name: "Cuiabá", lat: -15.6014, lon: -56.0979, tzHours: -4.0 },
+      { name: "Florianópolis", lat: -27.5954, lon: -48.5480, tzHours: -3.0 }
     ]
   },
   {
@@ -566,7 +598,23 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Victoria", lat: 48.4284, lon: -123.3656, tzHours: -8.0 },
       { name: "Saskatoon", lat: 52.1579, lon: -106.6702, tzHours: -6.0 },
       { name: "Regina", lat: 50.4452, lon: -104.6189, tzHours: -6.0 },
-      { name: "St. John's", lat: 47.5615, lon: -52.7126, tzHours: -3.5 }
+      { name: "St. John's", lat: 47.5615, lon: -52.7126, tzHours: -3.5 },
+      { name: "Kitchener / Waterloo", lat: 43.4516, lon: -80.4925, tzHours: -5.0 },
+      { name: "Kingston (ON)", lat: 44.2312, lon: -76.4860, tzHours: -5.0 },
+      { name: "Sudbury", lat: 46.4917, lon: -80.9930, tzHours: -5.0 },
+      { name: "Thunder Bay", lat: 48.3809, lon: -89.2477, tzHours: -5.0 },
+      { name: "Sherbrooke", lat: 45.4042, lon: -71.8929, tzHours: -5.0 },
+      { name: "Moncton", lat: 46.0878, lon: -64.7782, tzHours: -4.0 },
+      { name: "Fredericton", lat: 45.9636, lon: -66.6431, tzHours: -4.0 },
+      { name: "Charlottetown", lat: 46.2382, lon: -63.1311, tzHours: -4.0 },
+      { name: "Red Deer", lat: 52.2681, lon: -113.8112, tzHours: -7.0 },
+      { name: "Lethbridge", lat: 49.6956, lon: -112.8451, tzHours: -7.0 },
+      { name: "Fort McMurray", lat: 56.7267, lon: -111.3790, tzHours: -7.0 },
+      { name: "Kelowna", lat: 49.8880, lon: -119.4960, tzHours: -8.0 },
+      { name: "Abbotsford", lat: 49.0504, lon: -122.3045, tzHours: -8.0 },
+      { name: "Prince George", lat: 53.9171, lon: -122.7497, tzHours: -8.0 },
+      { name: "Whitehorse", lat: 60.7212, lon: -135.0568, tzHours: -7.0 },
+      { name: "Yellowknife", lat: 62.4540, lon: -114.3718, tzHours: -7.0 }
     ]
   },
   {
@@ -608,7 +656,22 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Kunming", lat: 24.8801, lon: 102.8329 },
       { name: "Hangzhou", lat: 30.2741, lon: 120.1551 },
       { name: "Nanjing", lat: 32.0603, lon: 118.7969 },
-      { name: "Yiwu", lat: 29.3068, lon: 120.0750 }
+      { name: "Yiwu", lat: 29.3068, lon: 120.0750 },
+      { name: "Tianjin", lat: 39.3434, lon: 117.3616 },
+      { name: "Chongqing", lat: 29.4316, lon: 106.9123 },
+      { name: "Dongguan", lat: 23.0207, lon: 113.7518 },
+      { name: "Shenyang", lat: 41.8057, lon: 123.4315 },
+      { name: "Harbin", lat: 45.8038, lon: 126.5350 },
+      { name: "Zhengzhou", lat: 34.7466, lon: 113.6253 },
+      { name: "Changsha", lat: 28.2282, lon: 112.9388 },
+      { name: "Jinan", lat: 36.6512, lon: 117.1201 },
+      { name: "Qingdao", lat: 36.0671, lon: 120.3826 },
+      { name: "Hohhot", lat: 40.8424, lon: 111.7492 },
+      { name: "Linxia", lat: 35.6012, lon: 103.2105 },
+      { name: "Hotan", lat: 37.1142, lon: 79.9222 },
+      { name: "Aksu", lat: 41.1688, lon: 80.2606 },
+      { name: "Korla", lat: 41.7641, lon: 86.1453 },
+      { name: "Turpan", lat: 42.9513, lon: 89.1898 }
     ]
   },
   {
@@ -727,7 +790,14 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Qena", lat: 26.1551, lon: 32.7160 },
       { name: "Hurghada", lat: 27.2579, lon: 33.8116 },
       { name: "Sharm El Sheikh", lat: 27.9158, lon: 34.3300 },
-      { name: "Marsa Matruh", lat: 31.3543, lon: 27.2373 }
+      { name: "Marsa Matruh", lat: 31.3543, lon: 27.2373 },
+      { name: "Damanhur", lat: 31.0341, lon: 30.4682 },
+      { name: "Damietta", lat: 31.4175, lon: 31.8144 },
+      { name: "Kafr El Sheikh", lat: 31.1107, lon: 30.9388 },
+      { name: "Beni Suef", lat: 29.0661, lon: 31.0994 },
+      { name: "El Arish", lat: 31.1321, lon: 33.8033 },
+      { name: "Siwa", lat: 29.2032, lon: 25.5195 },
+      { name: "Kharga", lat: 25.4514, lon: 30.5464 }
     ]
   },
   {
@@ -798,7 +868,17 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Montpellier", lat: 43.6108, lon: 3.8767 },
       { name: "Bordeaux", lat: 44.8378, lon: -0.5792 },
       { name: "Rennes", lat: 48.1173, lon: -1.6778 },
-      { name: "Grenoble", lat: 45.1885, lon: 5.7245 }
+      { name: "Grenoble", lat: 45.1885, lon: 5.7245 },
+      { name: "Reims", lat: 49.2583, lon: 4.0317 },
+      { name: "Saint-Étienne", lat: 45.4397, lon: 4.3872 },
+      { name: "Toulon", lat: 43.1242, lon: 5.9280 },
+      { name: "Angers", lat: 47.4784, lon: -0.5632 },
+      { name: "Dijon", lat: 47.3220, lon: 5.0415 },
+      { name: "Brest", lat: 48.3904, lon: -4.4861 },
+      { name: "Le Havre", lat: 49.4944, lon: 0.1079 },
+      { name: "Clermont-Ferrand", lat: 45.7772, lon: 3.0870 },
+      { name: "Perpignan", lat: 42.6887, lon: 2.8948 },
+      { name: "Metz", lat: 49.1193, lon: 6.1757 }
     ]
   },
   {
@@ -838,7 +918,17 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Bremen", lat: 53.0793, lon: 8.8017 },
       { name: "Dresden", lat: 51.0504, lon: 13.7373 },
       { name: "Hanover", lat: 52.3759, lon: 9.7320 },
-      { name: "Nuremberg", lat: 49.4521, lon: 11.0767 }
+      { name: "Nuremberg", lat: 49.4521, lon: 11.0767 },
+      { name: "Bielefeld", lat: 52.0302, lon: 8.5325 },
+      { name: "Bonn", lat: 50.7374, lon: 7.0982 },
+      { name: "Münster", lat: 51.9607, lon: 7.6261 },
+      { name: "Karlsruhe", lat: 49.0069, lon: 8.4037 },
+      { name: "Mannheim", lat: 49.4875, lon: 8.4660 },
+      { name: "Augsburg", lat: 48.3705, lon: 10.8978 },
+      { name: "Wiesbaden", lat: 50.0782, lon: 8.2398 },
+      { name: "Kiel", lat: 54.3233, lon: 10.1228 },
+      { name: "Rostock", lat: 54.0924, lon: 12.0991 },
+      { name: "Freiburg", lat: 47.9990, lon: 7.8421 }
     ]
   },
   {
@@ -1001,7 +1091,28 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Mataram (Lombok)", lat: -8.5833, lon: 116.1167, tzHours: 8.0 },
       { name: "Manado", lat: 1.4748, lon: 124.8421, tzHours: 8.0 },
       { name: "Ambon", lat: -3.6954, lon: 128.1814, tzHours: 9.0 },
-      { name: "Jayapura", lat: -2.5916, lon: 140.6690, tzHours: 9.0 }
+      { name: "Jayapura", lat: -2.5916, lon: 140.6690, tzHours: 9.0 },
+      { name: "Serang", lat: -6.1149, lon: 106.1502, tzHours: 7.0 },
+      { name: "Cirebon", lat: -6.7320, lon: 108.5523, tzHours: 7.0 },
+      { name: "Tasikmalaya", lat: -7.3274, lon: 108.2207, tzHours: 7.0 },
+      { name: "Purwokerto", lat: -7.4243, lon: 109.2391, tzHours: 7.0 },
+      { name: "Pekalongan", lat: -6.8898, lon: 109.6746, tzHours: 7.0 },
+      { name: "Kudus", lat: -6.8048, lon: 110.8405, tzHours: 7.0 },
+      { name: "Kediri", lat: -7.8480, lon: 112.0178, tzHours: 7.0 },
+      { name: "Jember", lat: -8.1845, lon: 113.6681, tzHours: 7.0 },
+      { name: "Banyuwangi", lat: -8.2192, lon: 114.3691, tzHours: 7.0 },
+      { name: "Jambi", lat: -1.6101, lon: 103.6131, tzHours: 7.0 },
+      { name: "Bengkulu", lat: -3.7928, lon: 102.2608, tzHours: 7.0 },
+      { name: "Bukittinggi", lat: -0.3056, lon: 100.3692, tzHours: 7.0 },
+      { name: "Lhokseumawe", lat: 5.1801, lon: 97.1507, tzHours: 7.0 },
+      { name: "Palangkaraya", lat: -2.2161, lon: 113.9135, tzHours: 8.0 },
+      { name: "Palu", lat: -0.9003, lon: 119.8780, tzHours: 8.0 },
+      { name: "Kendari", lat: -3.9985, lon: 122.5130, tzHours: 8.0 },
+      { name: "Gorontalo", lat: 0.5435, lon: 123.0568, tzHours: 8.0 },
+      { name: "Kupang", lat: -10.1772, lon: 123.6070, tzHours: 8.0 },
+      { name: "Ternate", lat: 0.7893, lon: 127.3776, tzHours: 9.0 },
+      { name: "Sorong", lat: -0.8762, lon: 131.2558, tzHours: 9.0 },
+      { name: "Merauke", lat: -8.4932, lon: 140.4018, tzHours: 9.0 }
     ]
   },
   {
@@ -1022,7 +1133,21 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Zahedan", lat: 29.4963, lon: 60.8629 },
       { name: "Kerman", lat: 30.2839, lon: 57.0834 },
       { name: "Yazd", lat: 31.8974, lon: 54.3569 },
-      { name: "Bandar Abbas", lat: 27.1832, lon: 56.2666 }
+      { name: "Bandar Abbas", lat: 27.1832, lon: 56.2666 },
+      { name: "Tabas", lat: 33.5959, lon: 56.9244 },
+      { name: "Hamadan", lat: 34.7983, lon: 48.5146 },
+      { name: "Arak", lat: 34.0954, lon: 49.7013 },
+      { name: "Ardabil", lat: 38.2498, lon: 48.2933 },
+      { name: "Qazvin", lat: 36.2688, lon: 50.0041 },
+      { name: "Zanjan", lat: 36.6736, lon: 48.4787 },
+      { name: "Sanandaj", lat: 35.3219, lon: 46.9862 },
+      { name: "Khorramabad", lat: 33.4878, lon: 48.3558 },
+      { name: "Gorgan", lat: 36.8427, lon: 54.4439 },
+      { name: "Sari", lat: 36.5633, lon: 53.0601 },
+      { name: "Bojnord", lat: 37.4747, lon: 57.3290 },
+      { name: "Birjand", lat: 32.8663, lon: 59.2211 },
+      { name: "Bushehr", lat: 28.9234, lon: 50.8203 },
+      { name: "Chabahar", lat: 25.2919, lon: 60.6430 }
     ]
   },
   {
@@ -1038,7 +1163,16 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Sulaymaniyah", lat: 35.5613, lon: 45.4304 },
       { name: "Nasiriyah", lat: 31.0439, lon: 46.2573 },
       { name: "Ramadi", lat: 33.4271, lon: 43.2992 },
-      { name: "Duhok", lat: 36.8669, lon: 42.9503 }
+      { name: "Duhok", lat: 36.8669, lon: 42.9503 },
+      { name: "Kut", lat: 32.5128, lon: 45.8182 },
+      { name: "Amarah", lat: 31.8356, lon: 47.1448 },
+      { name: "Diwaniyah", lat: 31.9929, lon: 44.9255 },
+      { name: "Samawah", lat: 31.3320, lon: 45.2944 },
+      { name: "Baqubah", lat: 33.7450, lon: 44.6436 },
+      { name: "Tikrit", lat: 34.6158, lon: 43.6786 },
+      { name: "Fallujah", lat: 33.3491, lon: 43.7860 },
+      { name: "Zakho", lat: 37.1436, lon: 42.6872 },
+      { name: "Halabja", lat: 35.1778, lon: 45.9861 }
     ]
   },
   {
@@ -1061,7 +1195,13 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Bologna", lat: 44.4949, lon: 11.3426 },
       { name: "Palermo", lat: 38.1157, lon: 13.3615 },
       { name: "Genoa", lat: 44.4056, lon: 8.9463 },
-      { name: "Bari", lat: 41.1171, lon: 16.8719 }
+      { name: "Bari", lat: 41.1171, lon: 16.8719 },
+      { name: "Catania", lat: 37.5079, lon: 15.0830 },
+      { name: "Verona", lat: 45.4384, lon: 10.9916 },
+      { name: "Messina", lat: 38.1938, lon: 15.5540 },
+      { name: "Padua", lat: 45.4064, lon: 11.8768 },
+      { name: "Trieste", lat: 45.6495, lon: 13.7768 },
+      { name: "Cagliari", lat: 39.2238, lon: 9.1217 }
     ]
   },
   {
@@ -1083,7 +1223,14 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Kobe", lat: 34.6901, lon: 135.1956 },
       { name: "Sendai", lat: 38.2682, lon: 140.8694 },
       { name: "Hiroshima", lat: 34.3853, lon: 132.4553 },
-      { name: "Naha (Okinawa)", lat: 26.2124, lon: 127.6809 }
+      { name: "Naha (Okinawa)", lat: 26.2124, lon: 127.6809 },
+      { name: "Chiba", lat: 35.6074, lon: 140.1065 },
+      { name: "Kitakyushu", lat: 33.8833, lon: 130.8752 },
+      { name: "Hamamatsu", lat: 34.7108, lon: 137.7261 },
+      { name: "Niigata", lat: 37.9162, lon: 139.0364 },
+      { name: "Kumamoto", lat: 32.8031, lon: 130.7079 },
+      { name: "Okayama", lat: 34.6551, lon: 133.9195 },
+      { name: "Kanazawa", lat: 36.5613, lon: 136.6562 }
     ]
   },
   {
@@ -1108,7 +1255,13 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Atyrau", lat: 47.1164, lon: 51.8830 },
       { name: "Aktau", lat: 43.6532, lon: 51.1575 },
       { name: "Turkistan", lat: 43.2973, lon: 68.2517 },
-      { name: "Oskemen", lat: 49.9483, lon: 82.6285 }
+      { name: "Oskemen", lat: 49.9483, lon: 82.6285 },
+      { name: "Pavlodar", lat: 52.2873, lon: 76.9674 },
+      { name: "Semey", lat: 50.4111, lon: 80.2275 },
+      { name: "Taraz", lat: 42.9000, lon: 71.3667 },
+      { name: "Kyzylorda", lat: 44.8488, lon: 65.4823 },
+      { name: "Oral (Uralsk)", lat: 51.2333, lon: 51.3667 },
+      { name: "Kostanay", lat: 53.2198, lon: 63.6354 }
     ]
   },
   {
@@ -1247,7 +1400,14 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Sandakan", lat: 5.8402, lon: 118.1179 },
       { name: "Tawau", lat: 4.2447, lon: 117.8912 },
       { name: "Miri", lat: 4.3995, lon: 113.9914 },
-      { name: "Sibu", lat: 2.2873, lon: 111.8305 }
+      { name: "Sibu", lat: 2.2873, lon: 111.8305 },
+      { name: "Taiping", lat: 4.8500, lon: 100.7333 },
+      { name: "Batu Pahat", lat: 1.8548, lon: 102.9325 },
+      { name: "Muar", lat: 2.0442, lon: 102.5689 },
+      { name: "Kluang", lat: 2.0301, lon: 103.3185 },
+      { name: "Temerloh", lat: 3.4506, lon: 102.4176 },
+      { name: "Bintulu", lat: 3.1667, lon: 113.0333 },
+      { name: "Lahad Datu", lat: 5.0268, lon: 118.3270 }
     ]
   },
   {
@@ -1331,7 +1491,14 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Oujda", lat: 34.6814, lon: -1.9086 },
       { name: "Kenitra", lat: 34.2610, lon: -6.5802 },
       { name: "Tetouan", lat: 35.5889, lon: -5.3626 },
-      { name: "Laayoune", lat: 27.1253, lon: -13.1625 }
+      { name: "Laayoune", lat: 27.1253, lon: -13.1625 },
+      { name: "El Jadida", lat: 33.2316, lon: -8.5007 },
+      { name: "Safi", lat: 32.2994, lon: -9.2372 },
+      { name: "Beni Mellal", lat: 32.3373, lon: -6.3498 },
+      { name: "Nador", lat: 35.1681, lon: -2.9335 },
+      { name: "Taza", lat: 34.2100, lon: -4.0100 },
+      { name: "Settat", lat: 33.0010, lon: -7.6166 },
+      { name: "Dakhla", lat: 23.6848, lon: -15.9580 }
     ]
   },
   {
@@ -1417,7 +1584,20 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Maiduguri", lat: 11.8311, lon: 13.1510 },
       { name: "Sokoto", lat: 13.0059, lon: 5.2476 },
       { name: "Ilorin", lat: 8.4799, lon: 4.5418 },
-      { name: "Zaria", lat: 11.0855, lon: 7.7199 }
+      { name: "Zaria", lat: 11.0855, lon: 7.7199 },
+      { name: "Benin City", lat: 6.3350, lon: 5.6037 },
+      { name: "Onitsha", lat: 6.1498, lon: 6.7857 },
+      { name: "Enugu", lat: 6.4584, lon: 7.5464 },
+      { name: "Aba", lat: 5.1066, lon: 7.3667 },
+      { name: "Jos", lat: 9.8965, lon: 8.8583 },
+      { name: "Katsina", lat: 12.9908, lon: 7.6018 },
+      { name: "Bauchi", lat: 10.3158, lon: 9.8442 },
+      { name: "Gombe", lat: 10.2897, lon: 11.1673 },
+      { name: "Yola", lat: 9.2035, lon: 12.4954 },
+      { name: "Minna", lat: 9.6139, lon: 6.5569 },
+      { name: "Abeokuta", lat: 7.1475, lon: 3.3619 },
+      { name: "Ogbomosho", lat: 8.1337, lon: 4.2401 },
+      { name: "Calabar", lat: 4.9757, lon: 8.3417 }
     ]
   },
   {
@@ -1470,7 +1650,26 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Mardan", lat: 34.1986, lon: 72.0404 },
       { name: "Swat (Mingora)", lat: 34.7717, lon: 72.3602 },
       { name: "Gilgit", lat: 35.9208, lon: 74.3144 },
-      { name: "Gwadar", lat: 25.1264, lon: 62.3225 }
+      { name: "Gwadar", lat: 25.1264, lon: 62.3225 },
+      { name: "Kasur", lat: 31.1179, lon: 74.4408 },
+      { name: "Okara", lat: 30.8081, lon: 73.4458 },
+      { name: "Sahiwal", lat: 30.6682, lon: 73.1114 },
+      { name: "Jhang", lat: 31.2681, lon: 72.3181 },
+      { name: "Chiniot", lat: 31.7200, lon: 72.9789 },
+      { name: "Gujrat", lat: 32.5731, lon: 74.0789 },
+      { name: "Jhelum", lat: 32.9425, lon: 73.7257 },
+      { name: "Chakwal", lat: 32.9328, lon: 72.8630 },
+      { name: "Attock", lat: 33.7660, lon: 72.3609 },
+      { name: "Rahim Yar Khan", lat: 28.4202, lon: 70.2952 },
+      { name: "Dera Ghazi Khan", lat: 30.0489, lon: 70.6455 },
+      { name: "Mirpur Khas", lat: 25.5276, lon: 69.0159 },
+      { name: "Nawabshah (Shaheed Benazirabad)", lat: 26.2442, lon: 68.4100 },
+      { name: "Dera Ismail Khan", lat: 31.8320, lon: 70.9024 },
+      { name: "Bannu", lat: 32.9889, lon: 70.6056 },
+      { name: "Chitral", lat: 35.8518, lon: 71.7864 },
+      { name: "Skardu", lat: 35.2971, lon: 75.6333 },
+      { name: "Khuzdar", lat: 27.8000, lon: 66.6167 },
+      { name: "Turbat", lat: 26.0023, lon: 63.0440 }
     ]
   },
   {
@@ -1484,7 +1683,8 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Gaza", lat: 31.5017, lon: 34.4668 },
       { name: "Ramallah", lat: 31.9038, lon: 35.2034 },
       { name: "Hebron (Al-Khalil)", lat: 31.5326, lon: 35.0998 },
-      { name: "Nablus", lat: 32.2211, lon: 35.2544 }
+      { name: "Nablus", lat: 32.2211, lon: 35.2544 },
+      { name: "Tulkarm", lat: 32.3104, lon: 35.0286 }
     ]
   },
   {
@@ -1565,7 +1765,24 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Nalchik", lat: 43.4846, lon: 43.6071, tzHours: 3.0 },
       { name: "Yekaterinburg", lat: 56.8389, lon: 60.6057, tzHours: 5.0 },
       { name: "Novosibirsk", lat: 55.0084, lon: 82.9357, tzHours: 7.0 },
-      { name: "Vladivostok", lat: 43.1332, lon: 131.9113, tzHours: 10.0 }
+      { name: "Vladivostok", lat: 43.1332, lon: 131.9113, tzHours: 10.0 },
+      { name: "Nizhny Novgorod", lat: 56.2965, lon: 43.9361, tzHours: 3.0 },
+      { name: "Samara", lat: 53.1959, lon: 50.1002, tzHours: 4.0 },
+      { name: "Omsk", lat: 54.9885, lon: 73.3242, tzHours: 6.0 },
+      { name: "Chelyabinsk", lat: 55.1644, lon: 61.4368, tzHours: 5.0 },
+      { name: "Rostov-on-Don", lat: 47.2357, lon: 39.7015, tzHours: 3.0 },
+      { name: "Volgograd", lat: 48.7080, lon: 44.5133, tzHours: 3.0 },
+      { name: "Perm", lat: 58.0105, lon: 56.2502, tzHours: 5.0 },
+      { name: "Krasnoyarsk", lat: 56.0153, lon: 92.8932, tzHours: 7.0 },
+      { name: "Voronezh", lat: 51.6720, lon: 39.1843, tzHours: 3.0 },
+      { name: "Saratov", lat: 51.5336, lon: 46.0343, tzHours: 4.0 },
+      { name: "Tyumen", lat: 57.1522, lon: 65.5272, tzHours: 5.0 },
+      { name: "Derbent", lat: 42.0678, lon: 48.2899, tzHours: 3.0 },
+      { name: "Khasavyurt", lat: 43.2509, lon: 46.5877, tzHours: 3.0 },
+      { name: "Maykop", lat: 44.6098, lon: 40.1007, tzHours: 3.0 },
+      { name: "Cherkessk", lat: 44.2233, lon: 42.0578, tzHours: 3.0 },
+      { name: "Irkutsk", lat: 52.2869, lon: 104.3050, tzHours: 8.0 },
+      { name: "Khabarovsk", lat: 48.4802, lon: 135.0719, tzHours: 10.0 }
     ]
   },
   {
@@ -1617,7 +1834,21 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Hofuf (Al-Ahsa)", lat: 25.3833, lon: 49.5833 },
       { name: "Al Baha", lat: 20.0129, lon: 41.4677 },
       { name: "Sakaka", lat: 29.9697, lon: 40.2064 },
-      { name: "Arar", lat: 30.9753, lon: 41.0381 }
+      { name: "Arar", lat: 30.9753, lon: 41.0381 },
+      { name: "Al Kharj", lat: 24.1556, lon: 47.3120 },
+      { name: "Al Majma'ah", lat: 25.9038, lon: 45.3456 },
+      { name: "Wadi ad-Dawasir", lat: 20.4936, lon: 44.7894 },
+      { name: "Hafar Al-Batin", lat: 28.4328, lon: 45.9708 },
+      { name: "Khafji", lat: 28.4391, lon: 48.4913 },
+      { name: "Ar Rass", lat: 25.8694, lon: 43.4973 },
+      { name: "Al-Ula", lat: 26.6085, lon: 37.9232 },
+      { name: "Rabigh", lat: 22.7986, lon: 39.0349 },
+      { name: "Al Qunfudhah", lat: 19.1264, lon: 41.0789 },
+      { name: "Bisha", lat: 19.9833, lon: 42.6000 },
+      { name: "Muhayil", lat: 18.5450, lon: 42.0494 },
+      { name: "Sharurah", lat: 17.4853, lon: 47.1156 },
+      { name: "Qurayyat", lat: 31.3318, lon: 37.3428 },
+      { name: "Rafha", lat: 29.6264, lon: 43.4906 }
     ]
   },
   {
@@ -1681,7 +1912,13 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Durban", lat: -29.8587, lon: 31.0218 },
       { name: "Pretoria", lat: -25.7479, lon: 28.2293 },
       { name: "Gqeberha (Port Elizabeth)", lat: -33.9608, lon: 25.6022 },
-      { name: "Bloemfontein", lat: -29.0852, lon: 26.1596 }
+      { name: "Bloemfontein", lat: -29.0852, lon: 26.1596 },
+      { name: "East London", lat: -33.0153, lon: 27.9116 },
+      { name: "Pietermaritzburg", lat: -29.6006, lon: 30.3794 },
+      { name: "Polokwane", lat: -23.9045, lon: 29.4689 },
+      { name: "Nelspruit (Mbombela)", lat: -25.4753, lon: 30.9694 },
+      { name: "Kimberley", lat: -28.7282, lon: 24.7499 },
+      { name: "George", lat: -33.9630, lon: 22.4617 }
     ]
   },
   {
@@ -1711,7 +1948,15 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Málaga", lat: 36.7213, lon: -4.4214 },
       { name: "Bilbao", lat: 43.2630, lon: -2.9350 },
       { name: "Ceuta", lat: 35.8894, lon: -5.3213 },
-      { name: "Melilla", lat: 35.2923, lon: -2.9381 }
+      { name: "Melilla", lat: 35.2923, lon: -2.9381 },
+      { name: "Zaragoza", lat: 41.6488, lon: -0.8891 },
+      { name: "Murcia", lat: 37.9922, lon: -1.1307 },
+      { name: "Palma de Mallorca", lat: 39.5696, lon: 2.6502 },
+      { name: "Las Palmas (Canary Islands)", lat: 28.1235, lon: -15.4363, tzHours: 0.0 },
+      { name: "Santa Cruz de Tenerife", lat: 28.4636, lon: -16.2518, tzHours: 0.0 },
+      { name: "Alicante", lat: 38.3452, lon: -0.4810 },
+      { name: "Valladolid", lat: 41.6523, lon: -4.7245 },
+      { name: "Vigo", lat: 42.2406, lon: -8.7207 }
     ]
   },
   {
@@ -1854,7 +2099,25 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Trabzon", lat: 41.0027, lon: 39.7168 },
       { name: "Erzurum", lat: 39.9043, lon: 41.2679 },
       { name: "Van", lat: 38.4891, lon: 43.4089 },
-      { name: "Edirne", lat: 41.6818, lon: 26.5623 }
+      { name: "Edirne", lat: 41.6818, lon: 26.5623 },
+      { name: "Kocaeli (İzmit)", lat: 40.8533, lon: 29.8815 },
+      { name: "Sakarya", lat: 40.7569, lon: 30.3783 },
+      { name: "Tekirdağ", lat: 40.9833, lon: 27.5167 },
+      { name: "Balıkesir", lat: 39.6484, lon: 27.8826 },
+      { name: "Manisa", lat: 38.6191, lon: 27.4289 },
+      { name: "Denizli", lat: 37.7765, lon: 29.0864 },
+      { name: "Muğla", lat: 37.2153, lon: 28.3636 },
+      { name: "Eskişehir", lat: 39.7767, lon: 30.5206 },
+      { name: "Afyonkarahisar", lat: 38.7507, lon: 30.5567 },
+      { name: "Sivas", lat: 39.7477, lon: 37.0179 },
+      { name: "Malatya", lat: 38.3552, lon: 38.3095 },
+      { name: "Elazığ", lat: 38.6810, lon: 39.2264 },
+      { name: "Kahramanmaraş", lat: 37.5858, lon: 36.9371 },
+      { name: "Hatay (Antakya)", lat: 36.2021, lon: 36.1601 },
+      { name: "Mardin", lat: 37.3212, lon: 40.7245 },
+      { name: "Batman", lat: 37.8812, lon: 41.1351 },
+      { name: "Rize", lat: 41.0201, lon: 40.5234 },
+      { name: "Kars", lat: 40.6013, lon: 43.0975 }
     ]
   },
   {
@@ -1888,7 +2151,9 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Ajman", lat: 25.4052, lon: 55.5136 },
       { name: "Al Ain", lat: 24.1302, lon: 55.8023 },
       { name: "Ras Al Khaimah", lat: 25.7895, lon: 55.9432 },
-      { name: "Fujairah", lat: 25.1288, lon: 56.3265 }
+      { name: "Fujairah", lat: 25.1288, lon: 56.3265 },
+      { name: "Ruwais", lat: 24.1103, lon: 52.7306 },
+      { name: "Madinat Zayed", lat: 23.6522, lon: 53.6536 }
     ]
   },
   {
@@ -1910,7 +2175,26 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Newcastle upon Tyne", lat: 54.9783, lon: -1.6178 },
       { name: "Belfast", lat: 54.5973, lon: -5.9301 },
       { name: "Oxford", lat: 51.7520, lon: -1.2577 },
-      { name: "Cambridge", lat: 52.2053, lon: 0.1218 }
+      { name: "Cambridge", lat: 52.2053, lon: 0.1218 },
+      { name: "Reading", lat: 51.4543, lon: -0.9781 },
+      { name: "Southampton", lat: 50.9097, lon: -1.4044 },
+      { name: "Brighton", lat: 50.8225, lon: -0.1372 },
+      { name: "Norwich", lat: 52.6309, lon: 1.2974 },
+      { name: "Peterborough", lat: 52.5695, lon: -0.2405 },
+      { name: "Coventry", lat: 52.4068, lon: -1.5197 },
+      { name: "Derby", lat: 52.9225, lon: -1.4746 },
+      { name: "Stoke-on-Trent", lat: 53.0027, lon: -2.1794 },
+      { name: "Preston", lat: 53.7632, lon: -2.7031 },
+      { name: "Bolton", lat: 53.5769, lon: -2.4282 },
+      { name: "York", lat: 53.9600, lon: -1.0873 },
+      { name: "Kingston upon Hull", lat: 53.7676, lon: -0.3274 },
+      { name: "Middlesbrough", lat: 54.5742, lon: -1.2350 },
+      { name: "Swansea", lat: 51.6214, lon: -3.9436 },
+      { name: "Plymouth", lat: 50.3755, lon: -4.1427 },
+      { name: "Aberdeen", lat: 57.1497, lon: -2.0943 },
+      { name: "Dundee", lat: 56.4620, lon: -2.9707 },
+      { name: "Inverness", lat: 57.4778, lon: -4.2247 },
+      { name: "Derry / Londonderry", lat: 54.9966, lon: -7.3086 }
     ]
   },
   {
@@ -1955,7 +2239,61 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Sacramento", lat: 38.5816, lon: -121.4944, tzHours: -8.0 },
       { name: "Portland (OR)", lat: 45.5152, lon: -122.6784, tzHours: -8.0 },
       { name: "Anchorage", lat: 61.2181, lon: -149.9003, tzHours: -9.0 },
-      { name: "Honolulu", lat: 21.3069, lon: -157.8583, tzHours: -10.0 }
+      { name: "Honolulu", lat: 21.3069, lon: -157.8583, tzHours: -10.0 },
+      { name: "Portland (ME)", lat: 43.6591, lon: -70.2568, tzHours: -5.0 },
+      { name: "Manchester (NH)", lat: 42.9956, lon: -71.4548, tzHours: -5.0 },
+      { name: "Burlington (VT)", lat: 44.4759, lon: -73.2121, tzHours: -5.0 },
+      { name: "Providence", lat: 41.8240, lon: -71.4128, tzHours: -5.0 },
+      { name: "Hartford", lat: 41.7658, lon: -72.6734, tzHours: -5.0 },
+      { name: "Albany (NY)", lat: 42.6526, lon: -73.7562, tzHours: -5.0 },
+      { name: "Syracuse", lat: 43.0481, lon: -76.1474, tzHours: -5.0 },
+      { name: "Rochester (NY)", lat: 43.1566, lon: -77.6088, tzHours: -5.0 },
+      { name: "Allentown", lat: 40.6023, lon: -75.4714, tzHours: -5.0 },
+      { name: "Wilmington (DE)", lat: 39.7391, lon: -75.5398, tzHours: -5.0 },
+      { name: "Richmond (VA)", lat: 37.5407, lon: -77.4360, tzHours: -5.0 },
+      { name: "Norfolk / Virginia Beach", lat: 36.8508, lon: -76.2859, tzHours: -5.0 },
+      { name: "Raleigh", lat: 35.7796, lon: -78.6382, tzHours: -5.0 },
+      { name: "Greenville (SC)", lat: 34.8526, lon: -82.3940, tzHours: -5.0 },
+      { name: "Charleston (SC)", lat: 32.7765, lon: -79.9311, tzHours: -5.0 },
+      { name: "Savannah", lat: 32.0809, lon: -81.0912, tzHours: -5.0 },
+      { name: "Jacksonville", lat: 30.3322, lon: -81.6557, tzHours: -5.0 },
+      { name: "Tallahassee", lat: 30.4383, lon: -84.2807, tzHours: -5.0 },
+      { name: "Cincinnati", lat: 39.1031, lon: -84.5120, tzHours: -5.0 },
+      { name: "Toledo", lat: 41.6528, lon: -83.5379, tzHours: -5.0 },
+      { name: "Grand Rapids", lat: 42.9634, lon: -85.6681, tzHours: -5.0 },
+      { name: "Fort Wayne", lat: 41.0793, lon: -85.1394, tzHours: -5.0 },
+      { name: "Lexington", lat: 38.0406, lon: -84.5037, tzHours: -5.0 },
+      { name: "Louisville", lat: 38.2527, lon: -85.7585, tzHours: -5.0 },
+      { name: "Knoxville", lat: 35.9606, lon: -83.9207, tzHours: -5.0 },
+      { name: "Birmingham (AL)", lat: 33.5186, lon: -86.8104, tzHours: -6.0 },
+      { name: "Mobile", lat: 30.6954, lon: -88.0399, tzHours: -6.0 },
+      { name: "Memphis", lat: 35.1495, lon: -90.0490, tzHours: -6.0 },
+      { name: "Jackson (MS)", lat: 32.2988, lon: -90.1848, tzHours: -6.0 },
+      { name: "Little Rock", lat: 34.7465, lon: -92.2896, tzHours: -6.0 },
+      { name: "Baton Rouge", lat: 30.4515, lon: -91.1871, tzHours: -6.0 },
+      { name: "Tulsa", lat: 36.1540, lon: -95.9928, tzHours: -6.0 },
+      { name: "Oklahoma City", lat: 35.4676, lon: -97.5164, tzHours: -6.0 },
+      { name: "Wichita", lat: 37.6872, lon: -97.3301, tzHours: -6.0 },
+      { name: "Omaha", lat: 41.2565, lon: -95.9345, tzHours: -6.0 },
+      { name: "Des Moines", lat: 41.5868, lon: -93.6250, tzHours: -6.0 },
+      { name: "Madison", lat: 43.0731, lon: -89.4012, tzHours: -6.0 },
+      { name: "Duluth", lat: 46.7867, lon: -92.1005, tzHours: -6.0 },
+      { name: "Sioux Falls", lat: 43.5446, lon: -96.7311, tzHours: -6.0 },
+      { name: "Fargo", lat: 46.8772, lon: -96.7898, tzHours: -6.0 },
+      { name: "El Paso", lat: 31.7619, lon: -106.4850, tzHours: -7.0 },
+      { name: "Albuquerque", lat: 35.0844, lon: -106.6504, tzHours: -7.0 },
+      { name: "Tucson", lat: 32.2226, lon: -110.9747, tzHours: -7.0 },
+      { name: "Colorado Springs", lat: 38.8339, lon: -104.8214, tzHours: -7.0 },
+      { name: "Cheyenne", lat: 41.1400, lon: -104.8202, tzHours: -7.0 },
+      { name: "Billings", lat: 45.7833, lon: -108.5007, tzHours: -7.0 },
+      { name: "Boise", lat: 43.6150, lon: -116.2023, tzHours: -7.0 },
+      { name: "Spokane", lat: 47.6588, lon: -117.4260, tzHours: -8.0 },
+      { name: "Eugene", lat: 44.0521, lon: -123.0868, tzHours: -8.0 },
+      { name: "Fresno", lat: 36.7378, lon: -119.7871, tzHours: -8.0 },
+      { name: "Reno", lat: 39.5296, lon: -119.8138, tzHours: -8.0 },
+      { name: "Fairbanks", lat: 64.8378, lon: -147.7164, tzHours: -9.0 },
+      { name: "Juneau", lat: 58.3019, lon: -134.4197, tzHours: -9.0 },
+      { name: "Hilo (HI)", lat: 19.7241, lon: -155.0868, tzHours: -10.0 }
     ]
   },
   {
@@ -1975,7 +2313,12 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Andijan", lat: 40.7821, lon: 72.3442 },
       { name: "Fergana", lat: 40.3842, lon: 71.7843 },
       { name: "Nukus", lat: 42.4531, lon: 59.6103 },
-      { name: "Termez", lat: 37.2242, lon: 67.2783 }
+      { name: "Termez", lat: 37.2242, lon: 67.2783 },
+      { name: "Qarshi", lat: 38.8606, lon: 65.7891 },
+      { name: "Kokand", lat: 40.5286, lon: 70.9425 },
+      { name: "Urgench", lat: 41.5500, lon: 60.6333 },
+      { name: "Jizzakh", lat: 40.1158, lon: 67.8422 },
+      { name: "Navoiy", lat: 40.0844, lon: 65.3792 }
     ]
   },
   {
@@ -2010,7 +2353,11 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Mukalla", lat: 14.5425, lon: 49.1242 },
       { name: "Al Hudaydah", lat: 14.7978, lon: 42.9545 },
       { name: "Ibb", lat: 13.9667, lon: 44.1833 },
-      { name: "Marib", lat: 15.4622, lon: 45.3258 }
+      { name: "Marib", lat: 15.4622, lon: 45.3258 },
+      { name: "Amran", lat: 15.6594, lon: 43.9439 },
+      { name: "Sa'dah", lat: 16.9402, lon: 43.7639 },
+      { name: "Sayun", lat: 15.9432, lon: 48.7873 },
+      { name: "Al Ghaydah", lat: 16.2079, lon: 52.1760 }
     ]
   },
   {
