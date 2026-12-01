@@ -508,57 +508,30 @@
     }
   }
 
-  function resolveRepoFromPageOrDefaults() {
-    const webApkBtn = document.getElementById("web-apk-download-btn");
-    const attrOwner = webApkBtn && webApkBtn.getAttribute("data-repo-owner");
-    const attrRepo = webApkBtn && webApkBtn.getAttribute("data-repo-name");
-    const host = (global.location && global.location.hostname) || "";
-    const pathParts = ((global.location && global.location.pathname) || "").split("/").filter(Boolean);
-    if (host.endsWith(".github.io")) {
-      const owner = host.replace(/\.github\.io$/i, "");
-      const repo = pathParts.length > 0 ? pathParts[0] : (attrRepo || DEFAULT_REPO_NAME);
-      if (owner && repo) return { owner, repo };
-    }
-    return { owner: attrOwner || DEFAULT_REPO_OWNER, repo: attrRepo || DEFAULT_REPO_NAME };
-  }
-
   async function updateWebsiteInstallButtonHref() {
     const webApkBtn = document.getElementById("web-apk-download-btn");
     if (!webApkBtn) return;
-    const { owner, repo } = resolveRepoFromPageOrDefaults();
-    const endpoints = [
-      `https://api.github.com/repos/${owner}/${repo}/releases/latest`,
-      `https://api.github.com/repos/${owner}/${repo}/releases?per_page=10`
-    ];
-    for (const apiUrl of endpoints) {
-      try {
-        const resp = await fetch(apiUrl, {
-          cache: "no-store",
-          headers: { Accept: "application/vnd.github+json" }
-        });
-        if (!resp || !resp.ok) continue;
-        const payload = await resp.json();
-        const releases = Array.isArray(payload) ? payload : [payload];
-        for (const rel of releases) {
-          if (!rel || rel.draft || !Array.isArray(rel.assets)) continue;
-          const apkAsset = rel.assets.find(
-            (a) =>
-              a &&
-              typeof a.name === "string" &&
-              a.name.toLowerCase().endsWith(".apk") &&
-              isValidHttpsUrl(a.browser_download_url)
-          );
-          if (apkAsset) {
-            webApkBtn.href = apkAsset.browser_download_url;
-            webApkBtn.setAttribute("download", apkAsset.name);
-            webApkBtn.setAttribute("title", `Download ${apkAsset.name}`);
-            return;
-          }
-        }
-      } catch (_) {}
-    }
-    webApkBtn.setAttribute("href", "#install-app");
-    webApkBtn.removeAttribute("download");
+    try {
+      const resp = await fetch(DEFAULT_RELEASE_API, {
+        cache: "no-store",
+        headers: { Accept: "application/vnd.github+json" }
+      });
+      if (!resp || !resp.ok) return;
+      const releaseData = await resp.json();
+      const assets = Array.isArray(releaseData.assets) ? releaseData.assets : [];
+      const apkAsset = assets.find(
+        (a) =>
+          a &&
+          typeof a.name === "string" &&
+          a.name.toLowerCase().endsWith(".apk") &&
+          isValidHttpsUrl(a.browser_download_url)
+      );
+      if (apkAsset) {
+        webApkBtn.href = apkAsset.browser_download_url;
+        webApkBtn.setAttribute("download", apkAsset.name);
+        webApkBtn.setAttribute("title", `Download ${apkAsset.name}`);
+      }
+    } catch (_) {}
   }
 
   global.onSunnahApkDownloadProgress = function (percent, statusText) {
@@ -693,5 +666,4 @@
     }
   });
 })(window);
-
 

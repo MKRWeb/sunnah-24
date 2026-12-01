@@ -2608,174 +2608,8 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 // ============================================================================
-// WEBSITE-ONLY 1-CLICK LATEST APK & PWA INSTALLER ENGINE (404-PROOF)
-// - Auto-discovers owner/repo from window.location (GitHub Pages) + data attributes
-// - Resolves latest valid .apk from /releases/latest OR /releases (including prereleases)
-// - Never navigates to a broken/404 GitHub URL; falls back cleanly to native PWA
-//   install prompt or localized in-app install guide if no public APK release exists yet.
+// WEBSITE-ONLY 1-CLICK LATEST APK INSTALLER ENGINE (HIDDEN INSIDE APK)
 // ============================================================================
-let deferredPwaInstallPrompt = null;
-window.addEventListener("beforeinstallprompt", (e) => {
-  e.preventDefault();
-  deferredPwaInstallPrompt = e;
-});
-
-function resolveGithubRepoCoordinates() {
-  const apkBtn = document.getElementById("web-apk-download-btn");
-  const attrOwner = apkBtn && apkBtn.getAttribute("data-repo-owner");
-  const attrRepo = apkBtn && apkBtn.getAttribute("data-repo-name");
-
-  // Auto-detect from GitHub Pages hostname/path if hosted on *.github.io/<repo>/
-  const host = (window.location && window.location.hostname) || "";
-  const pathParts = ((window.location && window.location.pathname) || "")
-    .split("/")
-    .filter(Boolean);
-  if (host.endsWith(".github.io")) {
-    const inferredOwner = host.replace(/\.github\.io$/i, "");
-    const inferredRepo = pathParts.length > 0 ? pathParts[0] : (attrRepo || "sunnah-24");
-    if (inferredOwner && inferredRepo) {
-      return { owner: inferredOwner, repo: inferredRepo };
-    }
-  }
-  return {
-    owner: attrOwner || "MKRWeb",
-    repo: attrRepo || "sunnah-24"
-  };
-}
-
-async function resolveVerifiedLatestApkAsset(owner, repo) {
-  const endpoints = [
-    `https://api.github.com/repos/${owner}/${repo}/releases/latest`,
-    `https://api.github.com/repos/${owner}/${repo}/releases?per_page=10`
-  ];
-
-  for (const apiUrl of endpoints) {
-    try {
-      const res = await fetch(apiUrl, {
-        cache: "no-store",
-        headers: { Accept: "application/vnd.github+json" }
-      });
-      if (!res || !res.ok) continue;
-      const payload = await res.json();
-      const releases = Array.isArray(payload) ? payload : [payload];
-      for (const rel of releases) {
-        if (!rel || rel.draft || !Array.isArray(rel.assets)) continue;
-        const apkAsset = rel.assets.find(
-          (asset) =>
-            asset &&
-            typeof asset.name === "string" &&
-            asset.name.toLowerCase().endsWith(".apk") &&
-            typeof asset.browser_download_url === "string" &&
-            asset.browser_download_url.startsWith("https://")
-        );
-        if (apkAsset) {
-          return {
-            url: apkAsset.browser_download_url,
-            name: apkAsset.name,
-            tag: rel.tag_name || ""
-          };
-        }
-      }
-    } catch (_) {}
-  }
-
-  // Fallback check: same-origin hosted APK (if bundled alongside web deploy)
-  try {
-    const localHead = await fetch("./sunnah-24.apk", { method: "HEAD", cache: "no-store" });
-    if (localHead && localHead.ok) {
-      return { url: "./sunnah-24.apk", name: "Sunnah-24.apk", tag: "local" };
-    }
-  } catch (_) {}
-
-  return null;
-}
-
-function showSmartWebInstallFallbackModal(repoOwner, repoName) {
-  const lang = (appState && appState.locale) || "bn";
-  const modal = document.getElementById("fact-modal");
-  const titleEl = document.getElementById("modal-title");
-  const catEl = document.getElementById("modal-category");
-  const evidenceEl = document.getElementById("modal-evidence");
-  const wisdomEl = document.getElementById("modal-wisdom");
-
-  if (!modal || !titleEl || !evidenceEl) return;
-
-  const evidenceHeadingEl = evidenceEl.parentElement && evidenceEl.parentElement.querySelector("h4");
-  const wisdomSection = wisdomEl && wisdomEl.parentElement;
-
-  if (lang === "ar") {
-    titleEl.textContent = "📲 تثبيت تطبيق سنة ٢٤ (Sunnah 24)";
-    if (catEl) catEl.textContent = "تطبيق ويب تقدمي (PWA) + Android APK";
-    if (evidenceHeadingEl) evidenceHeadingEl.textContent = "✨ التثبيت الفوري بدون الحاجة إلى ملف APK خارجي";
-    evidenceEl.textContent =
-      "ملف APK المباشر قيد التحديث حالياً على المستودع العام. يمكنك تثبيت التطبيق فوراً وبكامل مميزاته دون إنترنت من متصفحك:
-
-" +
-      "١. اضغط على قائمة المتصفح (⋮ في Chrome أو زر المشاركة في Safari).
-" +
-      "٢. اختر «تثبيت التطبيق» (Install App) أو «إضافة إلى الشاشة الرئيسية» (Add to Home Screen).
-" +
-      "٣. سيعمل التطبيق كتطبيق أصلي كامل الشاشة وبدون إنترنت ١٠٠٪.";
-    if (wisdomSection) {
-      wisdomSection.style.display = "block";
-      const wHead = wisdomSection.querySelector("h4");
-      if (wHead) wHead.textContent = "ℹ️ ملاحظة للمطور (GitHub Releases)";
-      if (wisdomEl) {
-        wisdomEl.textContent = `لتمكين التحميل المباشر لملف APK من هذا الزر، تأكد من أن المستودع (${repoOwner}/${repoName}) عام وأن تبويب Releases يحتوي على إصدار منشور مرفق به ملف .apk.`;
-      }
-    }
-  } else if (lang === "en") {
-    titleEl.textContent = "📲 Install Sunnah 24 App";
-    if (catEl) catEl.textContent = "Instant Offline App (PWA) & Android";
-    if (evidenceHeadingEl) evidenceHeadingEl.textContent = "✨ Instant 1-Tap Browser Install (Works Offline)";
-    evidenceEl.textContent =
-      "No public .apk asset is currently published on the GitHub Releases page, so direct APK download is paused to prevent a 404 page.
-
-" +
-      "You can install Sunnah 24 right now on your phone directly from your browser:
-" +
-      "1. Tap your browser menu (⋮ in Chrome / Edge, or Share in Safari).
-" +
-      "2. Tap "Install App" or "Add to Home screen".
-" +
-      "3. Launch Sunnah 24 from your home screen — it works 100% offline with full features.";
-    if (wisdomSection) {
-      wisdomSection.style.display = "block";
-      const wHead = wisdomSection.querySelector("h4");
-      if (wHead) wHead.textContent = "ℹ️ Developer Note (GitHub Releases)";
-      if (wisdomEl) {
-        wisdomEl.textContent = `Once a public GitHub Release with an .apk attachment is published in ${repoOwner}/${repoName}, this button will automatically download the verified APK.`;
-      }
-    }
-  } else {
-    titleEl.textContent = "📲 সুন্নাহ ২৪ (Sunnah 24) অ্যাপ ইনস্টল করুন";
-    if (catEl) catEl.textContent = "অফলাইন মোবাইল অ্যাপ (PWA) ও Android";
-    if (evidenceHeadingEl) evidenceHeadingEl.textContent = "✨ ব্রাউজার থেকেই সরাসরি অ্যাপ ইনস্টল করুন (১০০% অফলাইন)";
-    evidenceEl.textContent =
-      "বর্তমানে গিটহাব রিলিজে কোনো পাবলিক .apk ফাইল প্রকাশিত না থাকায় ৪0৪ ত্রুটি এড়াতে সরাসরি APK ডাউনলোড বন্ধ রাখা হয়েছে।
-
-" +
-      "তবে আপনি এখনই আপনার ফোনের ব্রাউজার থেকে সরাসরি অ্যাপটি ইনস্টল করতে পারবেন:
-" +
-      "১. ব্রাউজারের ডানপাশের মেনু বাটনে (⋮) ট্যাপ করুন।
-" +
-      "২. "Install app" অথবা "Add to Home screen" অপশনে ট্যাপ করুন।
-" +
-      "৩. হোম স্ক্রিন থেকে অ্যাপটি খুলুন—এটি সম্পূর্ণ অফলাইনে নেটিভ অ্যাপের মতো চলবে।";
-    if (wisdomSection) {
-      wisdomSection.style.display = "block";
-      const wHead = wisdomSection.querySelector("h4");
-      if (wHead) wHead.textContent = "ℹ️ ডেভেলপার নোট (GitHub Releases)";
-      if (wisdomEl) {
-        wisdomEl.textContent = `${repoOwner}/${repoName} রিপোজিটরিতে .apk ফাইলসহ একটি পাবলিক GitHub Release প্রকাশিত হলে এই বাটন থেকে স্বয়ংক্রিয়ভাবে APK ডাউনলোড হবে।`;
-      }
-    }
-  }
-
-  modal.classList.remove("hidden");
-  if (typeof pushAppHistoryState === "function") pushAppHistoryState("modal");
-}
-
 function initWebsiteOnlyApkInstaller() {
   const apkBtn = document.getElementById("web-apk-download-btn");
   if (!apkBtn) return;
@@ -2794,12 +2628,10 @@ function initWebsiteOnlyApkInstaller() {
     return;
   }
 
-  // 2. Running on the Website -> Show Button & keep href safe (#install-app) until verified!
+  // 2. Running on the Website (https://mkrweb.github.io/sunnah-24/) -> Show Button!
   apkBtn.classList.remove("hidden");
-  apkBtn.setAttribute("href", "#install-app");
-  apkBtn.removeAttribute("download");
 
-  const updateApkButtonLabel = () => {
+    const updateApkButtonLabel = () => {
     const span = apkBtn.querySelector("span");
     if (span) span.textContent = "Install App";
   };
@@ -2810,58 +2642,23 @@ function initWebsiteOnlyApkInstaller() {
     langSwitcher.addEventListener("change", updateApkButtonLabel);
   }
 
-  const { owner, repo } = resolveGithubRepoCoordinates();
-  let resolvedApk = null;
-  let lookupFinished = false;
-
-  const apkLookupPromise = resolveVerifiedLatestApkAsset(owner, repo).then((assetInfo) => {
-    lookupFinished = true;
-    resolvedApk = assetInfo;
-    if (assetInfo && assetInfo.url) {
-      apkBtn.href = assetInfo.url;
-      apkBtn.setAttribute("download", assetInfo.name || "Sunnah-24.apk");
-      apkBtn.setAttribute("title", `Download ${assetInfo.name || "Sunnah 24 APK"}`);
-    } else {
-      apkBtn.setAttribute("href", "#install-app");
-      apkBtn.removeAttribute("download");
-      apkBtn.setAttribute("title", "Install Sunnah 24 App");
-    }
-    return assetInfo;
-  });
-
-  // 3. Click Interceptor: Never allow navigation to a broken/404 GitHub link
-  if (!apkBtn.dataset.s24InstallBound) {
-    apkBtn.dataset.s24InstallBound = "1";
-    apkBtn.addEventListener("click", async (e) => {
-      const asset = lookupFinished ? resolvedApk : await apkLookupPromise;
-      if (asset && asset.url) {
-        // Verified APK asset exists -> trigger direct download cleanly
-        if (apkBtn.getAttribute("href") !== asset.url) {
-          e.preventDefault();
-          const a = document.createElement("a");
-          a.href = asset.url;
-          a.setAttribute("download", asset.name || "Sunnah-24.apk");
-          a.rel = "noopener noreferrer";
-          document.body.appendChild(a);
-          a.click();
-          setTimeout(() => a.remove(), 1000);
-        }
-        return;
+  // 3. Dynamically fetch the exact latest .apk asset URL from GitHub Releases API
+  // so 1-click download always grabs the newest APK regardless of version number
+  fetch("https://api.github.com/repos/MKRWeb/sunnah-24/releases/latest")
+    .then((res) => (res.ok ? res.json() : null))
+    .then((releaseData) => {
+      if (!releaseData || !Array.isArray(releaseData.assets)) return;
+      const apkAsset = releaseData.assets.find(
+        (asset) => asset.name && asset.name.toLowerCase().endsWith(".apk")
+      );
+      if (apkAsset && apkAsset.browser_download_url) {
+        apkBtn.href = apkAsset.browser_download_url;
+        apkBtn.setAttribute("title", `Download ${apkAsset.name}`);
       }
-
-      // No verified APK asset found -> prevent 404 navigation!
-      e.preventDefault();
-      if (deferredPwaInstallPrompt) {
-        try {
-          deferredPwaInstallPrompt.prompt();
-          await deferredPwaInstallPrompt.userChoice;
-          deferredPwaInstallPrompt = null;
-          return;
-        } catch (_) {}
-      }
-      showSmartWebInstallFallbackModal(owner, repo);
+    })
+    .catch(() => {
+      apkBtn.href = "https://github.com/MKRWeb/sunnah-24/releases/latest/download/Sunnah-24-v4.2-Enterprise-Signed.apk";
     });
-  }
 }
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -6580,7 +6377,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 });
-
 
 
 
