@@ -63,12 +63,14 @@
 
     <div class="header-right">
       <span id="integrity-badge" class="badge-verified" style="display:none;">🛡️ S24 যাচাইকৃত</span>
-      <!-- Website-Only 1-Click APK Download Button -->
+      <!-- Website-Only 1-Click APK & PWA Install Button (Never 404s) -->
       <a
         id="web-apk-download-btn"
-        href="https://github.com/MKRWeb/sunnah-24/releases/latest/download/Sunnah-24-v4.3-Enterprise-Signed.apk"
+        href="#install-app"
+        data-repo-owner="MKRWeb"
+        data-repo-name="sunnah-24"
         class="apk-install-btn hidden"
-        download
+        role="button"
       >
         📲 <span>Install App</span>
       </a>
@@ -5012,5 +5014,6 @@
   <script src="s24_apk_ota_manager.js"></script>
 </body>
 </html>
+
 
 
