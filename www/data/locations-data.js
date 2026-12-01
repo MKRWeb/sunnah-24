@@ -294,7 +294,16 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Kandahar", lat: 31.6289, lon: 65.7372 },
       { name: "Herat", lat: 34.3529, lon: 62.2040 },
       { name: "Mazar-i-Sharif", lat: 36.7069, lon: 67.1147 },
-      { name: "Jalalabad", lat: 34.4198, lon: 70.4474 }
+      { name: "Jalalabad", lat: 34.4198, lon: 70.4474 },
+      { name: "Kunduz", lat: 36.7286, lon: 68.8681 },
+      { name: "Ghazni", lat: 33.5451, lon: 68.4174 },
+      { name: "Baghlan", lat: 36.1393, lon: 68.7083 },
+      { name: "Khost", lat: 33.3338, lon: 69.9372 },
+      { name: "Bamyan", lat: 34.8100, lon: 67.8212 },
+      { name: "Farah", lat: 32.3745, lon: 62.1164 },
+      { name: "Lashkar Gah", lat: 31.5938, lon: 64.3716 },
+      { name: "Taloqan", lat: 36.7360, lon: 69.5345 },
+      { name: "Fayzabad", lat: 37.1166, lon: 70.5800 }
     ]
   },
   {
@@ -302,7 +311,11 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
     cities: [
       { name: "Tirana", lat: 41.3275, lon: 19.8187 },
       { name: "Durrës", lat: 41.3246, lon: 19.4565 },
-      { name: "Vlorë", lat: 40.4661, lon: 19.4914 }
+      { name: "Vlorë", lat: 40.4661, lon: 19.4914 },
+      { name: "Shkodër", lat: 42.0693, lon: 19.5033 },
+      { name: "Elbasan", lat: 41.1125, lon: 20.0822 },
+      { name: "Korçë", lat: 40.6186, lon: 20.7808 },
+      { name: "Berat", lat: 40.7058, lon: 19.9522 }
     ]
   },
   {
@@ -311,7 +324,17 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Algiers", lat: 36.7538, lon: 3.0588 },
       { name: "Oran", lat: 35.6971, lon: -0.6308 },
       { name: "Constantine", lat: 36.3650, lon: 6.6147 },
-      { name: "Annaba", lat: 36.9000, lon: 7.7667 }
+      { name: "Annaba", lat: 36.9000, lon: 7.7667 },
+      { name: "Batna", lat: 35.5559, lon: 6.1741 },
+      { name: "Sétif", lat: 36.1898, lon: 5.4108 },
+      { name: "Tlemcen", lat: 34.8828, lon: -1.3167 },
+      { name: "Béjaïa", lat: 36.7509, lon: 5.0567 },
+      { name: "Biskra", lat: 34.8504, lon: 5.7280 },
+      { name: "Ghardaïa", lat: 32.4909, lon: 3.6735 },
+      { name: "Tamanrasset", lat: 22.7850, lon: 5.5228 },
+      { name: "Ouargla", lat: 31.9493, lon: 5.3250 },
+      { name: "Béchar", lat: 31.6167, lon: -2.2167 },
+      { name: "Tindouf", lat: 27.6711, lon: -8.1474 }
     ]
   },
   {
@@ -323,11 +346,21 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
     cities: [{ name: "Luanda", lat: -8.8390, lon: 13.2894 }]
   },
   {
+    code: "AG", name: "Antigua and Barbuda", regionCode: "WEST", subRegion: "NORTH_AMERICA", tzHours: -4.0, fajrAngle: 15.0, ishaAngle: 15.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [{ name: "St. John's", lat: 17.1274, lon: -61.8468 }]
+  },
+  {
     code: "AR", name: "Argentina", regionCode: "WEST", subRegion: "NORTH_AMERICA", tzHours: -3.0, fajrAngle: 15.0, ishaAngle: 15.0, ishaFixedMins: 0, asrShadowFactor: 1,
     cities: [
       { name: "Buenos Aires", lat: -34.6037, lon: -58.3816 },
       { name: "Córdoba", lat: -31.4201, lon: -64.1888 },
-      { name: "Rosario", lat: -32.9442, lon: -60.6505 }
+      { name: "Rosario", lat: -32.9442, lon: -60.6505 },
+      { name: "Mendoza", lat: -32.8895, lon: -68.8458 },
+      { name: "San Miguel de Tucumán", lat: -26.8083, lon: -65.2176 },
+      { name: "La Plata", lat: -34.9205, lon: -57.9536 },
+      { name: "Mar del Plata", lat: -38.0055, lon: -57.5426 },
+      { name: "Salta", lat: -24.7821, lon: -65.4232 },
+      { name: "Ushuaia", lat: -54.8019, lon: -68.3030 }
     ]
   },
   {
@@ -342,7 +375,16 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Brisbane", lat: -27.4705, lon: 153.0260, tzHours: 10.0 },
       { name: "Perth", lat: -31.9505, lon: 115.8605, tzHours: 8.0 },
       { name: "Adelaide", lat: -34.9285, lon: 138.6007, tzHours: 9.5 },
-      { name: "Canberra", lat: -35.2809, lon: 149.1300, tzHours: 10.0 }
+      { name: "Canberra", lat: -35.2809, lon: 149.1300, tzHours: 10.0 },
+      { name: "Gold Coast", lat: -28.0167, lon: 153.4000, tzHours: 10.0 },
+      { name: "Newcastle", lat: -32.9283, lon: 151.7817, tzHours: 10.0 },
+      { name: "Wollongong", lat: -34.4278, lon: 150.8931, tzHours: 10.0 },
+      { name: "Hobart", lat: -42.8821, lon: 147.3272, tzHours: 10.0 },
+      { name: "Darwin", lat: -12.4634, lon: 130.8456, tzHours: 9.5 },
+      { name: "Cairns", lat: -16.9186, lon: 145.7781, tzHours: 10.0 },
+      { name: "Townsville", lat: -19.2590, lon: 146.8169, tzHours: 10.0 },
+      { name: "Geelong", lat: -38.1499, lon: 144.3617, tzHours: 10.0 },
+      { name: "Alice Springs", lat: -23.6980, lon: 133.8807, tzHours: 9.5 }
     ]
   },
   {
@@ -350,23 +392,41 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
     cities: [
       { name: "Vienna", lat: 48.2082, lon: 16.3738 },
       { name: "Graz", lat: 47.0707, lon: 15.4395 },
-      { name: "Salzburg", lat: 47.8095, lon: 13.0550 }
+      { name: "Salzburg", lat: 47.8095, lon: 13.0550 },
+      { name: "Linz", lat: 48.3069, lon: 14.2858 },
+      { name: "Innsbruck", lat: 47.2692, lon: 11.4041 },
+      { name: "Klagenfurt", lat: 46.6365, lon: 14.3122 }
     ]
   },
   {
     code: "AZ", name: "Azerbaijan", regionCode: "ME", subRegion: "CENTRAL_ASIA", tzHours: 4.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 2,
     cities: [
       { name: "Baku", lat: 40.4093, lon: 49.8671 },
-      { name: "Ganja", lat: 40.6828, lon: 46.3606 }
+      { name: "Ganja", lat: 40.6828, lon: 46.3606 },
+      { name: "Lankaran", lat: 38.7529, lon: 48.8475 },
+      { name: "Mingachevir", lat: 40.7703, lon: 47.0496 },
+      { name: "Nakhchivan", lat: 39.2089, lon: 45.4122 },
+      { name: "Shaki", lat: 41.1975, lon: 47.1706 }
     ]
   },
   {
-    code: "BH", name: "Bahrain", regionCode: "ME", subRegion: "MIDDLE_EAST", tzHours: 3.0, fajrAngle: 18.0, ishaAngle: 0, ishaFixedMins: 90, asrShadowFactor: 1,
+    code: "BS", name: "Bahamas", regionCode: "WEST", subRegion: "NORTH_AMERICA", tzHours: -5.0, fajrAngle: 15.0, ishaAngle: 15.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Nassau", lat: 25.0443, lon: -77.3504 },
+      { name: "Freeport", lat: 26.5285, lon: -78.6966 }
+    ]
+  },
+  {
+    code: "BH", name: "Bahrain", regionCode: "ME", subRegion: "MIDDLE_EAST", tzHours: 3.0, fajrAngle: 18.0, ishaAngle: 0.0, ishaFixedMins: 90, asrShadowFactor: 1,
     cities: [
       { name: "Manama", lat: 26.2285, lon: 50.5860 },
       { name: "Muharraq", lat: 26.2572, lon: 50.6119 },
       { name: "Riffa", lat: 26.1300, lon: 50.5550 }
     ]
+  },
+  {
+    code: "BB", name: "Barbados", regionCode: "WEST", subRegion: "NORTH_AMERICA", tzHours: -4.0, fajrAngle: 15.0, ishaAngle: 15.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [{ name: "Bridgetown", lat: 13.0975, lon: -59.6145 }]
   },
   {
     code: "BY", name: "Belarus", regionCode: "WEST", subRegion: "WESTERN_EUROPE", tzHours: 3.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
@@ -377,7 +437,24 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
     cities: [
       { name: "Brussels", lat: 50.8503, lon: 4.3517 },
       { name: "Antwerp", lat: 51.2194, lon: 4.4025 },
-      { name: "Ghent", lat: 51.0543, lon: 3.7174 }
+      { name: "Ghent", lat: 51.0543, lon: 3.7174 },
+      { name: "Charleroi", lat: 50.4108, lon: 4.4446 },
+      { name: "Liège", lat: 50.6326, lon: 5.5797 },
+      { name: "Bruges", lat: 51.2093, lon: 3.2247 }
+    ]
+  },
+  {
+    code: "BZ", name: "Belize", regionCode: "WEST", subRegion: "NORTH_AMERICA", tzHours: -6.0, fajrAngle: 15.0, ishaAngle: 15.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Belmopan", lat: 17.2510, lon: -88.7590 },
+      { name: "Belize City", lat: 17.5046, lon: -88.1962 }
+    ]
+  },
+  {
+    code: "BJ", name: "Benin", regionCode: "ME", subRegion: "AFRICA", tzHours: 1.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Porto-Novo", lat: 6.4969, lon: 2.6289 },
+      { name: "Parakou", lat: 9.3372, lon: 2.6303 }
     ]
   },
   {
@@ -385,11 +462,29 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
     cities: [{ name: "Thimphu", lat: 27.4728, lon: 89.6393 }]
   },
   {
+    code: "BO", name: "Bolivia", regionCode: "WEST", subRegion: "NORTH_AMERICA", tzHours: -4.0, fajrAngle: 15.0, ishaAngle: 15.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "La Paz", lat: -16.4897, lon: -68.1193 },
+      { name: "Santa Cruz de la Sierra", lat: -17.7833, lon: -63.1821 },
+      { name: "Cochabamba", lat: -17.4140, lon: -66.1653 }
+    ]
+  },
+  {
     code: "BA", name: "Bosnia and Herzegovina", regionCode: "WEST", subRegion: "WESTERN_EUROPE", tzHours: 1.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 2,
     cities: [
       { name: "Sarajevo", lat: 43.8563, lon: 18.4131 },
       { name: "Mostar", lat: 43.3438, lon: 17.8078 },
-      { name: "Tuzla", lat: 44.5384, lon: 18.6763 }
+      { name: "Tuzla", lat: 44.5384, lon: 18.6763 },
+      { name: "Banja Luka", lat: 44.7722, lon: 17.1910 },
+      { name: "Zenica", lat: 44.2017, lon: 17.9040 },
+      { name: "Bihać", lat: 44.8120, lon: 15.8686 }
+    ]
+  },
+  {
+    code: "BW", name: "Botswana", regionCode: "ME", subRegion: "AFRICA", tzHours: 2.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Gaborone", lat: -24.6282, lon: 25.9231 },
+      { name: "Francistown", lat: -21.1661, lon: 27.5144 }
     ]
   },
   {
@@ -397,16 +492,49 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
     cities: [
       { name: "São Paulo", lat: -23.5505, lon: -46.6333 },
       { name: "Rio de Janeiro", lat: -22.9068, lon: -43.1729 },
-      { name: "Brasília", lat: -15.7975, lon: -47.8919 }
+      { name: "Brasília", lat: -15.7975, lon: -47.8919 },
+      { name: "Salvador", lat: -12.9714, lon: -38.5014, tzHours: -3.0 },
+      { name: "Fortaleza", lat: -3.7172, lon: -38.5433, tzHours: -3.0 },
+      { name: "Belo Horizonte", lat: -19.9167, lon: -43.9345, tzHours: -3.0 },
+      { name: "Manaus", lat: -3.1190, lon: -60.0217, tzHours: -4.0 },
+      { name: "Curitiba", lat: -25.4284, lon: -49.2733, tzHours: -3.0 },
+      { name: "Recife", lat: -8.0476, lon: -34.8770, tzHours: -3.0 },
+      { name: "Porto Alegre", lat: -30.0346, lon: -51.2177, tzHours: -3.0 },
+      { name: "Foz do Iguaçu", lat: -25.5163, lon: -54.5854, tzHours: -3.0 }
     ]
   },
   {
     code: "BN", name: "Brunei Darussalam", regionCode: "ME", subRegion: "SE_ASIA", tzHours: 8.0, fajrAngle: 20.0, ishaAngle: 18.0, ishaFixedMins: 0, asrShadowFactor: 1,
-    cities: [{ name: "Bandar Seri Begawan", lat: 4.9031, lon: 114.9398 }]
+    cities: [
+      { name: "Bandar Seri Begawan", lat: 4.9031, lon: 114.9398 },
+      { name: "Kuala Belait", lat: 4.5836, lon: 114.2312 },
+      { name: "Tutong", lat: 4.8028, lon: 114.6492 }
+    ]
   },
   {
     code: "BG", name: "Bulgaria", regionCode: "WEST", subRegion: "WESTERN_EUROPE", tzHours: 2.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
     cities: [{ name: "Sofia", lat: 42.6977, lon: 23.3219 }]
+  },
+  {
+    code: "BF", name: "Burkina Faso", regionCode: "ME", subRegion: "AFRICA", tzHours: 0.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Ouagadougou", lat: 12.3714, lon: -1.5197 },
+      { name: "Bobo-Dioulasso", lat: 11.1771, lon: -4.2979 }
+    ]
+  },
+  {
+    code: "BI", name: "Burundi", regionCode: "ME", subRegion: "AFRICA", tzHours: 2.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Gitega", lat: -3.4271, lon: 29.9246 },
+      { name: "Bujumbura", lat: -3.3614, lon: 29.3599 }
+    ]
+  },
+  {
+    code: "CV", name: "Cabo Verde", regionCode: "ME", subRegion: "AFRICA", tzHours: -1.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Praia", lat: 14.9330, lon: -23.5133 },
+      { name: "Mindelo", lat: 16.8901, lon: -24.9804 }
+    ]
   },
   {
     code: "KH", name: "Cambodia", regionCode: "ME", subRegion: "SE_ASIA", tzHours: 7.0, fajrAngle: 20.0, ishaAngle: 18.0, ishaFixedMins: 0, asrShadowFactor: 1,
@@ -429,12 +557,38 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Calgary", lat: 51.0447, lon: -114.0719, tzHours: -7.0 },
       { name: "Edmonton", lat: 53.5461, lon: -113.4938, tzHours: -7.0 },
       { name: "Winnipeg", lat: 49.8951, lon: -97.1384, tzHours: -6.0 },
-      { name: "Halifax", lat: 44.6488, lon: -63.5752, tzHours: -4.0 }
+      { name: "Halifax", lat: 44.6488, lon: -63.5752, tzHours: -4.0 },
+      { name: "Mississauga", lat: 43.5890, lon: -79.6441, tzHours: -5.0 },
+      { name: "London (ON)", lat: 42.9849, lon: -81.2453, tzHours: -5.0 },
+      { name: "Windsor", lat: 42.3149, lon: -83.0364, tzHours: -5.0 },
+      { name: "Quebec City", lat: 46.8139, lon: -71.2080, tzHours: -5.0 },
+      { name: "Surrey", lat: 49.1913, lon: -122.8490, tzHours: -8.0 },
+      { name: "Victoria", lat: 48.4284, lon: -123.3656, tzHours: -8.0 },
+      { name: "Saskatoon", lat: 52.1579, lon: -106.6702, tzHours: -6.0 },
+      { name: "Regina", lat: 50.4452, lon: -104.6189, tzHours: -6.0 },
+      { name: "St. John's", lat: 47.5615, lon: -52.7126, tzHours: -3.5 }
+    ]
+  },
+  {
+    code: "CF", name: "Central African Republic", regionCode: "ME", subRegion: "AFRICA", tzHours: 1.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Bangui", lat: 4.3947, lon: 18.5582 },
+      { name: "Bambari", lat: 5.7679, lon: 20.6756 }
     ]
   },
   {
     code: "TD", name: "Chad", regionCode: "ME", subRegion: "AFRICA", tzHours: 1.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
     cities: [{ name: "N'Djamena", lat: 12.1348, lon: 15.0557 }]
+  },
+  {
+    code: "CL", name: "Chile", regionCode: "WEST", subRegion: "NORTH_AMERICA", tzHours: -4.0, fajrAngle: 15.0, ishaAngle: 15.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Santiago", lat: -33.4489, lon: -70.6693 },
+      { name: "Valparaíso", lat: -33.0472, lon: -71.6127 },
+      { name: "Concepción", lat: -36.8201, lon: -73.0444 },
+      { name: "Antofagasta", lat: -23.6509, lon: -70.3975 },
+      { name: "Punta Arenas", lat: -53.1638, lon: -70.9171 }
+    ]
   },
   {
     code: "CN", name: "China", regionCode: "ME", subRegion: "SE_ASIA", tzHours: 8.0, fajrAngle: 18.0, ishaAngle: 18.0, ishaFixedMins: 0, asrShadowFactor: 2,
@@ -444,7 +598,27 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Guangzhou", lat: 23.1291, lon: 113.2644 },
       { name: "Urumqi", lat: 43.8256, lon: 87.6168 },
       { name: "Yinchuan", lat: 38.4872, lon: 106.2309 },
-      { name: "Xi'an", lat: 34.3416, lon: 108.9398 }
+      { name: "Xi'an", lat: 34.3416, lon: 108.9398 },
+      { name: "Shenzhen", lat: 22.5431, lon: 114.0579 },
+      { name: "Chengdu", lat: 30.5728, lon: 104.0668 },
+      { name: "Wuhan", lat: 30.5928, lon: 114.3055 },
+      { name: "Lanzhou", lat: 36.0611, lon: 103.8343 },
+      { name: "Xining", lat: 36.6171, lon: 101.7782 },
+      { name: "Kashgar", lat: 39.4677, lon: 75.9898 },
+      { name: "Kunming", lat: 24.8801, lon: 102.8329 },
+      { name: "Hangzhou", lat: 30.2741, lon: 120.1551 },
+      { name: "Nanjing", lat: 32.0603, lon: 118.7969 },
+      { name: "Yiwu", lat: 29.3068, lon: 120.0750 }
+    ]
+  },
+  {
+    code: "CO", name: "Colombia", regionCode: "WEST", subRegion: "NORTH_AMERICA", tzHours: -5.0, fajrAngle: 15.0, ishaAngle: 15.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Bogotá", lat: 4.7110, lon: -74.0721 },
+      { name: "Medellín", lat: 6.2442, lon: -75.5812 },
+      { name: "Cali", lat: 3.4516, lon: -76.5320 },
+      { name: "Barranquilla", lat: 10.9685, lon: -74.7813 },
+      { name: "Cartagena", lat: 10.3910, lon: -75.4794 }
     ]
   },
   {
@@ -452,8 +626,38 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
     cities: [{ name: "Moroni", lat: -11.7172, lon: 43.2473 }]
   },
   {
+    code: "CG", name: "Congo", regionCode: "ME", subRegion: "AFRICA", tzHours: 1.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Brazzaville", lat: -4.2634, lon: 15.2429 },
+      { name: "Pointe-Noire", lat: -4.7692, lon: 11.8664 }
+    ]
+  },
+  {
+    code: "CD", name: "Congo (Democratic Republic)", regionCode: "ME", subRegion: "AFRICA", tzHours: 1.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Kinshasa", lat: -4.4419, lon: 15.2663, tzHours: 1.0 },
+      { name: "Lubumbashi", lat: -11.6876, lon: 27.5026, tzHours: 2.0 },
+      { name: "Goma", lat: -1.6585, lon: 29.2205, tzHours: 2.0 },
+      { name: "Kisangani", lat: 0.5153, lon: 25.1910, tzHours: 2.0 }
+    ]
+  },
+  {
+    code: "CR", name: "Costa Rica", regionCode: "WEST", subRegion: "NORTH_AMERICA", tzHours: -6.0, fajrAngle: 15.0, ishaAngle: 15.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "San José", lat: 9.9281, lon: -84.0907 },
+      { name: "Limón", lat: 9.9907, lon: -83.0360 }
+    ]
+  },
+  {
     code: "HR", name: "Croatia (Hrvatska)", regionCode: "WEST", subRegion: "WESTERN_EUROPE", tzHours: 1.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
     cities: [{ name: "Zagreb", lat: 45.8150, lon: 15.9819 }]
+  },
+  {
+    code: "CU", name: "Cuba", regionCode: "WEST", subRegion: "NORTH_AMERICA", tzHours: -5.0, fajrAngle: 15.0, ishaAngle: 15.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Havana", lat: 23.1136, lon: -82.3666 },
+      { name: "Santiago de Cuba", lat: 20.0247, lon: -75.8219 }
+    ]
   },
   {
     code: "CY", name: "Cyprus", regionCode: "ME", subRegion: "MIDDLE_EAST", tzHours: 2.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
@@ -462,6 +666,15 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
   {
     code: "CZ", name: "Czech Republic", regionCode: "WEST", subRegion: "WESTERN_EUROPE", tzHours: 1.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
     cities: [{ name: "Prague", lat: 50.0755, lon: 14.4378 }]
+  },
+  {
+    code: "CI", name: "Côte d'Ivoire", regionCode: "ME", subRegion: "AFRICA", tzHours: 0.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Abidjan", lat: 5.3600, lon: -4.0083 },
+      { name: "Yamoussoukro", lat: 6.8276, lon: -5.2893 },
+      { name: "Bouaké", lat: 7.6939, lon: -5.0303 },
+      { name: "Korhogo", lat: 9.4580, lon: -5.6296 }
+    ]
   },
   {
     code: "DK", name: "Denmark", regionCode: "WEST", subRegion: "WESTERN_EUROPE", tzHours: 1.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
@@ -475,6 +688,25 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
     cities: [{ name: "Djibouti City", lat: 11.8251, lon: 42.5903 }]
   },
   {
+    code: "DM", name: "Dominica", regionCode: "WEST", subRegion: "NORTH_AMERICA", tzHours: -4.0, fajrAngle: 15.0, ishaAngle: 15.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [{ name: "Roseau", lat: 15.3092, lon: -61.3794 }]
+  },
+  {
+    code: "DO", name: "Dominican Republic", regionCode: "WEST", subRegion: "NORTH_AMERICA", tzHours: -4.0, fajrAngle: 15.0, ishaAngle: 15.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Santo Domingo", lat: 18.4861, lon: -69.9312 },
+      { name: "Santiago de los Caballeros", lat: 19.4517, lon: -70.6970 }
+    ]
+  },
+  {
+    code: "EC", name: "Ecuador", regionCode: "WEST", subRegion: "NORTH_AMERICA", tzHours: -5.0, fajrAngle: 15.0, ishaAngle: 15.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Quito", lat: -0.1807, lon: -78.4678 },
+      { name: "Guayaquil", lat: -2.1710, lon: -79.9224 },
+      { name: "Cuenca", lat: -2.9001, lon: -79.0059 }
+    ]
+  },
+  {
     code: "EG", name: "Egypt", regionCode: "ME", subRegion: "AFRICA", tzHours: 2.0, fajrAngle: 19.5, ishaAngle: 17.5, ishaFixedMins: 0, asrShadowFactor: 1,
     cities: [
       { name: "Cairo", lat: 30.0444, lon: 31.2357 },
@@ -483,14 +715,66 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Port Said", lat: 31.2653, lon: 32.3019 },
       { name: "Suez", lat: 29.9668, lon: 32.5498 },
       { name: "Luxor", lat: 25.6872, lon: 32.6396 },
-      { name: "Aswan", lat: 24.0889, lon: 32.8998 }
+      { name: "Aswan", lat: 24.0889, lon: 32.8998 },
+      { name: "Mansoura", lat: 31.0409, lon: 31.3785 },
+      { name: "Tanta", lat: 30.7865, lon: 31.0004 },
+      { name: "Zagazig", lat: 30.5765, lon: 31.5041 },
+      { name: "Ismailia", lat: 30.5965, lon: 32.2715 },
+      { name: "Faiyum", lat: 29.3084, lon: 30.8428 },
+      { name: "Minya", lat: 28.0871, lon: 30.7618 },
+      { name: "Asyut", lat: 27.1783, lon: 31.1859 },
+      { name: "Sohag", lat: 26.5591, lon: 31.6957 },
+      { name: "Qena", lat: 26.1551, lon: 32.7160 },
+      { name: "Hurghada", lat: 27.2579, lon: 33.8116 },
+      { name: "Sharm El Sheikh", lat: 27.9158, lon: 34.3300 },
+      { name: "Marsa Matruh", lat: 31.3543, lon: 27.2373 }
     ]
+  },
+  {
+    code: "SV", name: "El Salvador", regionCode: "WEST", subRegion: "NORTH_AMERICA", tzHours: -6.0, fajrAngle: 15.0, ishaAngle: 15.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "San Salvador", lat: 13.6929, lon: -89.2182 },
+      { name: "Santa Ana", lat: 13.9942, lon: -89.5597 }
+    ]
+  },
+  {
+    code: "GQ", name: "Equatorial Guinea", regionCode: "ME", subRegion: "AFRICA", tzHours: 1.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Malabo", lat: 3.7504, lon: 8.7371 },
+      { name: "Bata", lat: 1.8639, lon: 9.7658 }
+    ]
+  },
+  {
+    code: "ER", name: "Eritrea", regionCode: "ME", subRegion: "AFRICA", tzHours: 3.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Asmara", lat: 15.3229, lon: 38.9251 },
+      { name: "Massawa", lat: 15.6081, lon: 39.4746 },
+      { name: "Assab", lat: 13.0092, lon: 42.7394 }
+    ]
+  },
+  {
+    code: "EE", name: "Estonia", regionCode: "WEST", subRegion: "WESTERN_EUROPE", tzHours: 2.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Tallinn", lat: 59.4370, lon: 24.7536 },
+      { name: "Tartu", lat: 58.3780, lon: 26.7290 }
+    ]
+  },
+  {
+    code: "SZ", name: "Eswatini", regionCode: "ME", subRegion: "AFRICA", tzHours: 2.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [{ name: "Mbabane", lat: -26.3054, lon: 31.1367 }]
   },
   {
     code: "ET", name: "Ethiopia", regionCode: "ME", subRegion: "AFRICA", tzHours: 3.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
     cities: [
       { name: "Addis Ababa", lat: 9.0320, lon: 38.7469 },
       { name: "Dire Dawa", lat: 9.6009, lon: 41.8501 }
+    ]
+  },
+  {
+    code: "FJ", name: "Fiji", regionCode: "WEST", subRegion: "OCEANIA", tzHours: 12.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Suva", lat: -18.1416, lon: 178.4419 },
+      { name: "Lautoka", lat: -17.6169, lon: 177.4505 }
     ]
   },
   {
@@ -508,7 +792,35 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Lyon", lat: 45.7640, lon: 4.8357 },
       { name: "Toulouse", lat: 43.6047, lon: 1.4442 },
       { name: "Nice", lat: 43.7102, lon: 7.2620 },
-      { name: "Lille", lat: 50.6292, lon: 3.0573 }
+      { name: "Lille", lat: 50.6292, lon: 3.0573 },
+      { name: "Nantes", lat: 47.2184, lon: -1.5536 },
+      { name: "Strasbourg", lat: 48.5734, lon: 7.7521 },
+      { name: "Montpellier", lat: 43.6108, lon: 3.8767 },
+      { name: "Bordeaux", lat: 44.8378, lon: -0.5792 },
+      { name: "Rennes", lat: 48.1173, lon: -1.6778 },
+      { name: "Grenoble", lat: 45.1885, lon: 5.7245 }
+    ]
+  },
+  {
+    code: "GA", name: "Gabon", regionCode: "ME", subRegion: "AFRICA", tzHours: 1.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Libreville", lat: 0.4162, lon: 9.4673 },
+      { name: "Port-Gentil", lat: -0.7193, lon: 8.7815 }
+    ]
+  },
+  {
+    code: "GM", name: "Gambia", regionCode: "ME", subRegion: "AFRICA", tzHours: 0.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Banjul", lat: 13.4549, lon: -16.5790 },
+      { name: "Basse Santa Su", lat: 13.3099, lon: -14.2137 }
+    ]
+  },
+  {
+    code: "GE", name: "Georgia", regionCode: "ME", subRegion: "CENTRAL_ASIA", tzHours: 4.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 2,
+    cities: [
+      { name: "Tbilisi", lat: 41.7151, lon: 44.8271 },
+      { name: "Batumi", lat: 41.6168, lon: 41.6367 },
+      { name: "Kutaisi", lat: 42.2662, lon: 42.7180 }
     ]
   },
   {
@@ -520,7 +832,13 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Cologne", lat: 50.9375, lon: 6.9603 },
       { name: "Frankfurt", lat: 50.1109, lon: 8.6821 },
       { name: "Stuttgart", lat: 48.7758, lon: 9.1829 },
-      { name: "Düsseldorf", lat: 51.2277, lon: 6.7735 }
+      { name: "Düsseldorf", lat: 51.2277, lon: 6.7735 },
+      { name: "Dortmund", lat: 51.5136, lon: 7.4653 },
+      { name: "Leipzig", lat: 51.3397, lon: 12.3731 },
+      { name: "Bremen", lat: 53.0793, lon: 8.8017 },
+      { name: "Dresden", lat: 51.0504, lon: 13.7373 },
+      { name: "Hanover", lat: 52.3759, lon: 9.7320 },
+      { name: "Nuremberg", lat: 49.4521, lon: 11.0767 }
     ]
   },
   {
@@ -538,8 +856,47 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
     ]
   },
   {
+    code: "GD", name: "Grenada", regionCode: "WEST", subRegion: "NORTH_AMERICA", tzHours: -4.0, fajrAngle: 15.0, ishaAngle: 15.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [{ name: "St. George's", lat: 12.0561, lon: -61.7488 }]
+  },
+  {
+    code: "GT", name: "Guatemala", regionCode: "WEST", subRegion: "NORTH_AMERICA", tzHours: -6.0, fajrAngle: 15.0, ishaAngle: 15.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Guatemala City", lat: 14.6349, lon: -90.5069 },
+      { name: "Quetzaltenango", lat: 14.8347, lon: -91.5181 }
+    ]
+  },
+  {
     code: "GN", name: "Guinea", regionCode: "ME", subRegion: "AFRICA", tzHours: 0.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
     cities: [{ name: "Conakry", lat: 9.6412, lon: -13.5784 }]
+  },
+  {
+    code: "GW", name: "Guinea-Bissau", regionCode: "ME", subRegion: "AFRICA", tzHours: 0.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Bissau", lat: 11.8817, lon: -15.6178 },
+      { name: "Bafatá", lat: 12.1658, lon: -14.6617 }
+    ]
+  },
+  {
+    code: "GY", name: "Guyana", regionCode: "WEST", subRegion: "NORTH_AMERICA", tzHours: -4.0, fajrAngle: 15.0, ishaAngle: 15.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Georgetown", lat: 6.8013, lon: -58.1551 },
+      { name: "New Amsterdam", lat: 6.2479, lon: -57.5171 }
+    ]
+  },
+  {
+    code: "HT", name: "Haiti", regionCode: "WEST", subRegion: "NORTH_AMERICA", tzHours: -5.0, fajrAngle: 15.0, ishaAngle: 15.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Port-au-Prince", lat: 18.5944, lon: -72.3074 },
+      { name: "Cap-Haïtien", lat: 19.7592, lon: -72.1982 }
+    ]
+  },
+  {
+    code: "HN", name: "Honduras", regionCode: "WEST", subRegion: "NORTH_AMERICA", tzHours: -6.0, fajrAngle: 15.0, ishaAngle: 15.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Tegucigalpa", lat: 14.0723, lon: -87.1921 },
+      { name: "San Pedro Sula", lat: 15.5050, lon: -88.0250 }
+    ]
   },
   {
     code: "HK", name: "Hong Kong", regionCode: "ME", subRegion: "SE_ASIA", tzHours: 8.0, fajrAngle: 18.0, ishaAngle: 18.0, ishaFixedMins: 0, asrShadowFactor: 1,
@@ -548,6 +905,13 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
   {
     code: "HU", name: "Hungary", regionCode: "WEST", subRegion: "WESTERN_EUROPE", tzHours: 1.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
     cities: [{ name: "Budapest", lat: 47.4979, lon: 19.0402 }]
+  },
+  {
+    code: "IS", name: "Iceland", regionCode: "WEST", subRegion: "WESTERN_EUROPE", tzHours: 0.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Reykjavik", lat: 64.1466, lon: -21.9426 },
+      { name: "Akureyri", lat: 65.6885, lon: -18.1262 }
+    ]
   },
   {
     code: "IN", name: "India", regionCode: "BD", subRegion: "SOUTH_ASIA", tzHours: 5.5, fajrAngle: 18.0, ishaAngle: 18.0, ishaFixedMins: 0, asrShadowFactor: 2,
@@ -574,7 +938,41 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Malda", lat: 25.0108, lon: 88.1411 },
       { name: "Srinagar", lat: 34.0837, lon: 74.7973 },
       { name: "Kochi", lat: 9.9312, lon: 76.2673 },
-      { name: "Kozhikode", lat: 11.2588, lon: 75.7804 }
+      { name: "Kozhikode", lat: 11.2588, lon: 75.7804 },
+      { name: "Asansol", lat: 23.6739, lon: 86.9524 },
+      { name: "Siliguri", lat: 26.7271, lon: 88.3953 },
+      { name: "Cooch Behar", lat: 26.3452, lon: 89.4482 },
+      { name: "Krishnanagar", lat: 23.4012, lon: 88.5015 },
+      { name: "Bardhaman", lat: 23.2324, lon: 87.8615 },
+      { name: "Kharagpur", lat: 22.3460, lon: 87.2320 },
+      { name: "Karimganj", lat: 24.8692, lon: 92.3574 },
+      { name: "Dhubri", lat: 26.0207, lon: 89.9743 },
+      { name: "Shillong", lat: 25.5788, lon: 91.8933 },
+      { name: "Imphal", lat: 24.8170, lon: 93.9368 },
+      { name: "Aizawl", lat: 23.7271, lon: 92.7176 },
+      { name: "Aligarh", lat: 27.8974, lon: 78.0880 },
+      { name: "Deoband", lat: 29.6922, lon: 77.6815 },
+      { name: "Varanasi", lat: 25.3176, lon: 82.9739 },
+      { name: "Prayagraj", lat: 25.4358, lon: 81.8463 },
+      { name: "Agra", lat: 27.1767, lon: 78.0081 },
+      { name: "Bareilly", lat: 28.3670, lon: 79.4304 },
+      { name: "Moradabad", lat: 28.8386, lon: 78.7733 },
+      { name: "Azamgarh", lat: 26.0739, lon: 83.1859 },
+      { name: "Gorakhpur", lat: 26.7606, lon: 83.3732 },
+      { name: "Kishanganj", lat: 26.0917, lon: 87.9384 },
+      { name: "Purnia", lat: 25.7771, lon: 87.4753 },
+      { name: "Ranchi", lat: 23.3441, lon: 85.3096 },
+      { name: "Indore", lat: 22.7196, lon: 75.8577 },
+      { name: "Aurangabad", lat: 19.8762, lon: 75.3433 },
+      { name: "Jammu", lat: 32.7266, lon: 74.8570 },
+      { name: "Amritsar", lat: 31.6340, lon: 74.8723 },
+      { name: "Chandigarh", lat: 30.7333, lon: 76.7794 },
+      { name: "Bhubaneswar", lat: 20.2961, lon: 85.8245 },
+      { name: "Visakhapatnam", lat: 17.6868, lon: 83.2185 },
+      { name: "Malappuram", lat: 11.0510, lon: 76.0711 },
+      { name: "Thiruvananthapuram", lat: 8.5241, lon: 76.9366 },
+      { name: "Mangaluru", lat: 12.9141, lon: 74.8560 },
+      { name: "Kalaburagi", lat: 17.3297, lon: 76.8343 }
     ]
   },
   {
@@ -587,7 +985,23 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Semarang", lat: -6.9667, lon: 110.4167, tzHours: 7.0 },
       { name: "Makassar", lat: -5.1477, lon: 119.4327, tzHours: 8.0 },
       { name: "Banda Aceh", lat: 5.5483, lon: 95.3238, tzHours: 7.0 },
-      { name: "Yogyakarta", lat: -7.7956, lon: 110.3695, tzHours: 7.0 }
+      { name: "Yogyakarta", lat: -7.7956, lon: 110.3695, tzHours: 7.0 },
+      { name: "Palembang", lat: -2.9761, lon: 104.7754, tzHours: 7.0 },
+      { name: "Batam", lat: 1.0456, lon: 104.0305, tzHours: 7.0 },
+      { name: "Pekanbaru", lat: 0.5071, lon: 101.4478, tzHours: 7.0 },
+      { name: "Bandar Lampung", lat: -5.4292, lon: 105.2610, tzHours: 7.0 },
+      { name: "Padang", lat: -0.9471, lon: 100.4172, tzHours: 7.0 },
+      { name: "Malang", lat: -7.9666, lon: 112.6326, tzHours: 7.0 },
+      { name: "Surakarta (Solo)", lat: -7.5755, lon: 110.8243, tzHours: 7.0 },
+      { name: "Banjarmasin", lat: -3.3186, lon: 114.5944, tzHours: 8.0 },
+      { name: "Samarinda", lat: -0.5022, lon: 117.1536, tzHours: 8.0 },
+      { name: "Balikpapan", lat: -1.2379, lon: 116.8529, tzHours: 8.0 },
+      { name: "Pontianak", lat: -0.0263, lon: 109.3425, tzHours: 7.0 },
+      { name: "Denpasar (Bali)", lat: -8.6705, lon: 115.2126, tzHours: 8.0 },
+      { name: "Mataram (Lombok)", lat: -8.5833, lon: 116.1167, tzHours: 8.0 },
+      { name: "Manado", lat: 1.4748, lon: 124.8421, tzHours: 8.0 },
+      { name: "Ambon", lat: -3.6954, lon: 128.1814, tzHours: 9.0 },
+      { name: "Jayapura", lat: -2.5916, lon: 140.6690, tzHours: 9.0 }
     ]
   },
   {
@@ -602,7 +1016,13 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Abadan", lat: 30.3392, lon: 48.3043 },
       { name: "Ahvaz", lat: 31.3183, lon: 48.6706 },
       { name: "Kermanshah", lat: 34.3142, lon: 47.0650 },
-      { name: "Rasht", lat: 37.2808, lon: 49.5832 }
+      { name: "Rasht", lat: 37.2808, lon: 49.5832 },
+      { name: "Karaj", lat: 35.8400, lon: 50.9391 },
+      { name: "Urmia", lat: 37.5527, lon: 45.0761 },
+      { name: "Zahedan", lat: 29.4963, lon: 60.8629 },
+      { name: "Kerman", lat: 30.2839, lon: 57.0834 },
+      { name: "Yazd", lat: 31.8974, lon: 54.3569 },
+      { name: "Bandar Abbas", lat: 27.1832, lon: 56.2666 }
     ]
   },
   {
@@ -614,7 +1034,11 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Erbil", lat: 36.1901, lon: 44.0091 },
       { name: "Kirkuk", lat: 35.4681, lon: 44.3922 },
       { name: "Najaf", lat: 32.0000, lon: 44.3333 },
-      { name: "Karbala", lat: 32.6160, lon: 44.0249 }
+      { name: "Karbala", lat: 32.6160, lon: 44.0249 },
+      { name: "Sulaymaniyah", lat: 35.5613, lon: 45.4304 },
+      { name: "Nasiriyah", lat: 31.0439, lon: 46.2573 },
+      { name: "Ramadi", lat: 33.4271, lon: 43.2992 },
+      { name: "Duhok", lat: 36.8669, lon: 42.9503 }
     ]
   },
   {
@@ -634,7 +1058,17 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Turin", lat: 45.0703, lon: 7.6869 },
       { name: "Venice", lat: 45.4408, lon: 12.3155 },
       { name: "Florence", lat: 43.7696, lon: 11.2558 },
-      { name: "Bologna", lat: 44.4949, lon: 11.3426 }
+      { name: "Bologna", lat: 44.4949, lon: 11.3426 },
+      { name: "Palermo", lat: 38.1157, lon: 13.3615 },
+      { name: "Genoa", lat: 44.4056, lon: 8.9463 },
+      { name: "Bari", lat: 41.1171, lon: 16.8719 }
+    ]
+  },
+  {
+    code: "JM", name: "Jamaica", regionCode: "WEST", subRegion: "NORTH_AMERICA", tzHours: -5.0, fajrAngle: 15.0, ishaAngle: 15.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Kingston", lat: 17.9714, lon: -76.7931 },
+      { name: "Montego Bay", lat: 18.4762, lon: -77.8939 }
     ]
   },
   {
@@ -644,7 +1078,12 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Osaka", lat: 34.6937, lon: 135.5023 },
       { name: "Nagoya", lat: 35.1815, lon: 136.9066 },
       { name: "Kyoto", lat: 35.0116, lon: 135.7681 },
-      { name: "Fukuoka", lat: 33.5902, lon: 130.4017 }
+      { name: "Fukuoka", lat: 33.5902, lon: 130.4017 },
+      { name: "Sapporo", lat: 43.0618, lon: 141.3545 },
+      { name: "Kobe", lat: 34.6901, lon: 135.1956 },
+      { name: "Sendai", lat: 38.2682, lon: 140.8694 },
+      { name: "Hiroshima", lat: 34.3853, lon: 132.4553 },
+      { name: "Naha (Okinawa)", lat: 26.2124, lon: 127.6809 }
     ]
   },
   {
@@ -653,7 +1092,9 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Amman", lat: 31.9454, lon: 35.9284 },
       { name: "Zarqa", lat: 32.0608, lon: 36.0942 },
       { name: "Irbid", lat: 32.5568, lon: 35.8469 },
-      { name: "Aqaba", lat: 29.5321, lon: 35.0063 }
+      { name: "Aqaba", lat: 29.5321, lon: 35.0063 },
+      { name: "Karak", lat: 31.1853, lon: 35.7048 },
+      { name: "Ma'an", lat: 30.1949, lon: 35.7342 }
     ]
   },
   {
@@ -661,22 +1102,37 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
     cities: [
       { name: "Almaty", lat: 43.2220, lon: 76.8512 },
       { name: "Astana", lat: 51.1694, lon: 71.4491 },
-      { name: "Shymkent", lat: 42.3417, lon: 69.5901 }
+      { name: "Shymkent", lat: 42.3417, lon: 69.5901 },
+      { name: "Aktobe", lat: 50.2839, lon: 57.1670 },
+      { name: "Karaganda", lat: 49.8047, lon: 73.1094 },
+      { name: "Atyrau", lat: 47.1164, lon: 51.8830 },
+      { name: "Aktau", lat: 43.6532, lon: 51.1575 },
+      { name: "Turkistan", lat: 43.2973, lon: 68.2517 },
+      { name: "Oskemen", lat: 49.9483, lon: 82.6285 }
     ]
   },
   {
     code: "KE", name: "Kenya", regionCode: "ME", subRegion: "AFRICA", tzHours: 3.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
     cities: [
       { name: "Nairobi", lat: -1.2921, lon: 36.8219 },
-      { name: "Mombasa", lat: -4.0435, lon: 39.6682 }
+      { name: "Mombasa", lat: -4.0435, lon: 39.6682 },
+      { name: "Kisumu", lat: -0.0917, lon: 34.7680 },
+      { name: "Nakuru", lat: -0.3031, lon: 36.0800 },
+      { name: "Eldoret", lat: 0.5143, lon: 35.2698 },
+      { name: "Garissa", lat: -0.4532, lon: 39.6461 },
+      { name: "Malindi", lat: -3.2192, lon: 40.1169 }
     ]
   },
   {
-    code: "KR", name: "South Korea", regionCode: "ME", subRegion: "SE_ASIA", tzHours: 9.0, fajrAngle: 18.0, ishaAngle: 18.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    code: "KI", name: "Kiribati", regionCode: "WEST", subRegion: "OCEANIA", tzHours: 12.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [{ name: "Tarawa", lat: 1.3382, lon: 173.0176 }]
+  },
+  {
+    code: "XK", name: "Kosovo", regionCode: "WEST", subRegion: "WESTERN_EUROPE", tzHours: 1.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 2,
     cities: [
-      { name: "Seoul", lat: 37.5665, lon: 126.9780 },
-      { name: "Busan", lat: 35.1796, lon: 129.0756 },
-      { name: "Incheon", lat: 37.4563, lon: 126.7052 }
+      { name: "Pristina", lat: 42.6629, lon: 21.1655 },
+      { name: "Prizren", lat: 42.2153, lon: 20.7415 },
+      { name: "Peja", lat: 42.6593, lon: 20.2887 }
     ]
   },
   {
@@ -685,7 +1141,8 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Kuwait City", lat: 29.3759, lon: 47.9774 },
       { name: "Al Ahmadi", lat: 29.0769, lon: 48.0839 },
       { name: "Hawalli", lat: 29.3328, lon: 48.0286 },
-      { name: "Salmiya", lat: 29.3340, lon: 48.0768 }
+      { name: "Salmiya", lat: 29.3340, lon: 48.0768 },
+      { name: "Al Jahra", lat: 29.3375, lon: 47.6581 }
     ]
   },
   {
@@ -696,11 +1153,38 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
     ]
   },
   {
+    code: "LA", name: "Laos", regionCode: "ME", subRegion: "SE_ASIA", tzHours: 7.0, fajrAngle: 18.0, ishaAngle: 18.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Vientiane", lat: 17.9757, lon: 102.6331 },
+      { name: "Luang Prabang", lat: 19.8833, lon: 102.1333 }
+    ]
+  },
+  {
+    code: "LV", name: "Latvia", regionCode: "WEST", subRegion: "WESTERN_EUROPE", tzHours: 2.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Riga", lat: 56.9496, lon: 24.1052 },
+      { name: "Daugavpils", lat: 55.8747, lon: 26.5362 }
+    ]
+  },
+  {
     code: "LB", name: "Lebanon", regionCode: "ME", subRegion: "MIDDLE_EAST", tzHours: 2.0, fajrAngle: 18.0, ishaAngle: 17.5, ishaFixedMins: 0, asrShadowFactor: 1,
     cities: [
       { name: "Beirut", lat: 33.8938, lon: 35.5018 },
       { name: "Tripoli", lat: 34.4367, lon: 35.8497 },
-      { name: "Sidon", lat: 33.5571, lon: 35.3729 }
+      { name: "Sidon", lat: 33.5571, lon: 35.3729 },
+      { name: "Zahlé", lat: 33.8463, lon: 35.9020 },
+      { name: "Baalbek", lat: 34.0042, lon: 36.2110 }
+    ]
+  },
+  {
+    code: "LS", name: "Lesotho", regionCode: "ME", subRegion: "AFRICA", tzHours: 2.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [{ name: "Maseru", lat: -29.3151, lon: 27.4869 }]
+  },
+  {
+    code: "LR", name: "Liberia", regionCode: "ME", subRegion: "AFRICA", tzHours: 0.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Monrovia", lat: 6.3156, lon: -10.8074 },
+      { name: "Gbarnga", lat: 6.9956, lon: -9.4722 }
     ]
   },
   {
@@ -708,7 +1192,40 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
     cities: [
       { name: "Tripoli", lat: 32.8872, lon: 13.1913 },
       { name: "Benghazi", lat: 32.1194, lon: 20.0868 },
-      { name: "Misrata", lat: 32.3754, lon: 15.0925 }
+      { name: "Misrata", lat: 32.3754, lon: 15.0925 },
+      { name: "Sabha", lat: 27.0377, lon: 14.4283 },
+      { name: "Zawiya", lat: 32.7571, lon: 12.7276 },
+      { name: "Tobruk", lat: 32.0836, lon: 23.9764 }
+    ]
+  },
+  {
+    code: "LI", name: "Liechtenstein", regionCode: "WEST", subRegion: "WESTERN_EUROPE", tzHours: 1.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [{ name: "Vaduz", lat: 47.1410, lon: 9.5209 }]
+  },
+  {
+    code: "LT", name: "Lithuania", regionCode: "WEST", subRegion: "WESTERN_EUROPE", tzHours: 2.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Vilnius", lat: 54.6872, lon: 25.2797 },
+      { name: "Kaunas", lat: 54.8985, lon: 23.9036 }
+    ]
+  },
+  {
+    code: "LU", name: "Luxembourg", regionCode: "WEST", subRegion: "WESTERN_EUROPE", tzHours: 1.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [{ name: "Luxembourg City", lat: 49.6116, lon: 6.1319 }]
+  },
+  {
+    code: "MG", name: "Madagascar", regionCode: "ME", subRegion: "AFRICA", tzHours: 3.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Antananarivo", lat: -18.8792, lon: 47.5079 },
+      { name: "Toamasina", lat: -18.1492, lon: 49.4023 },
+      { name: "Mahajanga", lat: -15.7167, lon: 46.3167 }
+    ]
+  },
+  {
+    code: "MW", name: "Malawi", regionCode: "ME", subRegion: "AFRICA", tzHours: 2.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Lilongwe", lat: -13.9626, lon: 33.7741 },
+      { name: "Blantyre", lat: -15.7861, lon: 35.0058 }
     ]
   },
   {
@@ -721,14 +1238,25 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Shah Alam", lat: 3.0733, lon: 101.5185 },
       { name: "Malacca City", lat: 2.1896, lon: 102.2501 },
       { name: "Kota Kinabalu", lat: 5.9804, lon: 116.0735 },
-      { name: "Kuching", lat: 1.5533, lon: 110.3592 }
+      { name: "Kuching", lat: 1.5533, lon: 110.3592 },
+      { name: "Seremban", lat: 2.7258, lon: 101.9424 },
+      { name: "Kuantan", lat: 3.8077, lon: 103.3260 },
+      { name: "Kota Bharu", lat: 6.1254, lon: 102.2381 },
+      { name: "Kuala Terengganu", lat: 5.3117, lon: 103.1324 },
+      { name: "Alor Setar", lat: 6.1248, lon: 100.3678 },
+      { name: "Sandakan", lat: 5.8402, lon: 118.1179 },
+      { name: "Tawau", lat: 4.2447, lon: 117.8912 },
+      { name: "Miri", lat: 4.3995, lon: 113.9914 },
+      { name: "Sibu", lat: 2.2873, lon: 111.8305 }
     ]
   },
   {
     code: "MV", name: "Maldives", regionCode: "BD", subRegion: "SOUTH_ASIA", tzHours: 5.0, fajrAngle: 18.0, ishaAngle: 18.0, ishaFixedMins: 0, asrShadowFactor: 1,
     cities: [
       { name: "Malé", lat: 4.1755, lon: 73.5093 },
-      { name: "Addu City", lat: -0.6301, lon: 73.1586 }
+      { name: "Addu City", lat: -0.6301, lon: 73.1586 },
+      { name: "Fuvahmulah", lat: -0.2988, lon: 73.4240 },
+      { name: "Kulhudhuffushi", lat: 6.6221, lon: 73.0700 }
     ]
   },
   {
@@ -739,6 +1267,14 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
     ]
   },
   {
+    code: "MT", name: "Malta", regionCode: "WEST", subRegion: "WESTERN_EUROPE", tzHours: 1.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [{ name: "Valletta", lat: 35.8989, lon: 14.5146 }]
+  },
+  {
+    code: "MH", name: "Marshall Islands", regionCode: "WEST", subRegion: "OCEANIA", tzHours: 12.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [{ name: "Majuro", lat: 7.1164, lon: 171.1858 }]
+  },
+  {
     code: "MR", name: "Mauritania", regionCode: "ME", subRegion: "AFRICA", tzHours: 0.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
     cities: [{ name: "Nouakchott", lat: 18.0735, lon: -15.9582 }]
   },
@@ -747,13 +1283,64 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
     cities: [{ name: "Port Louis", lat: -20.1609, lon: 57.5012 }]
   },
   {
+    code: "MX", name: "Mexico", regionCode: "WEST", subRegion: "NORTH_AMERICA", tzHours: -6.0, fajrAngle: 15.0, ishaAngle: 15.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Mexico City", lat: 19.4326, lon: -99.1332, tzHours: -6.0 },
+      { name: "Guadalajara", lat: 20.6597, lon: -103.3496, tzHours: -6.0 },
+      { name: "Monterrey", lat: 25.6866, lon: -100.3161, tzHours: -6.0 },
+      { name: "Tijuana", lat: 32.5149, lon: -117.0382, tzHours: -8.0 },
+      { name: "Cancún", lat: 21.1619, lon: -86.8515, tzHours: -5.0 }
+    ]
+  },
+  {
+    code: "FM", name: "Micronesia", regionCode: "WEST", subRegion: "OCEANIA", tzHours: 11.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [{ name: "Palikir", lat: 6.9248, lon: 158.1611 }]
+  },
+  {
+    code: "MD", name: "Moldova", regionCode: "WEST", subRegion: "WESTERN_EUROPE", tzHours: 2.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Chișinău", lat: 47.0105, lon: 28.8638 },
+      { name: "Bălți", lat: 47.7617, lon: 27.9289 }
+    ]
+  },
+  {
+    code: "MC", name: "Monaco", regionCode: "WEST", subRegion: "WESTERN_EUROPE", tzHours: 1.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [{ name: "Monaco", lat: 43.7384, lon: 7.4246 }]
+  },
+  {
+    code: "MN", name: "Mongolia", regionCode: "ME", subRegion: "CENTRAL_ASIA", tzHours: 8.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 2,
+    cities: [
+      { name: "Ulaanbaatar", lat: 47.8864, lon: 106.9057 },
+      { name: "Ölgii", lat: 48.9683, lon: 89.9625, tzHours: 7.0 }
+    ]
+  },
+  {
+    code: "ME", name: "Montenegro", regionCode: "WEST", subRegion: "WESTERN_EUROPE", tzHours: 1.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [{ name: "Podgorica", lat: 42.4304, lon: 19.2594 }]
+  },
+  {
     code: "MA", name: "Morocco", regionCode: "ME", subRegion: "AFRICA", tzHours: 1.0, fajrAngle: 19.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
     cities: [
       { name: "Casablanca", lat: 33.5731, lon: -7.5898 },
       { name: "Rabat", lat: 34.0209, lon: -6.8416 },
       { name: "Marrakesh", lat: 31.6295, lon: -7.9811 },
       { name: "Fes", lat: 34.0181, lon: -5.0078 },
-      { name: "Tangier", lat: 35.7595, lon: -5.8340 }
+      { name: "Tangier", lat: 35.7595, lon: -5.8340 },
+      { name: "Agadir", lat: 30.4278, lon: -9.5981 },
+      { name: "Meknes", lat: 33.8730, lon: -5.5407 },
+      { name: "Oujda", lat: 34.6814, lon: -1.9086 },
+      { name: "Kenitra", lat: 34.2610, lon: -6.5802 },
+      { name: "Tetouan", lat: 35.5889, lon: -5.3626 },
+      { name: "Laayoune", lat: 27.1253, lon: -13.1625 }
+    ]
+  },
+  {
+    code: "MZ", name: "Mozambique", regionCode: "ME", subRegion: "AFRICA", tzHours: 2.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Maputo", lat: -25.9692, lon: 32.5732 },
+      { name: "Beira", lat: -19.8436, lon: 34.8389 },
+      { name: "Nampula", lat: -15.1165, lon: 39.2666 },
+      { name: "Pemba", lat: -12.9740, lon: 40.5178 }
     ]
   },
   {
@@ -761,14 +1348,31 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
     cities: [
       { name: "Yangon", lat: 16.8409, lon: 96.1735 },
       { name: "Mandalay", lat: 21.9588, lon: 96.0891 },
-      { name: "Naypyidaw", lat: 19.7633, lon: 96.0785 }
+      { name: "Naypyidaw", lat: 19.7633, lon: 96.0785 },
+      { name: "Sittwe", lat: 20.1462, lon: 92.8984 },
+      { name: "Maungdaw", lat: 20.8167, lon: 92.3667 },
+      { name: "Mawlamyine", lat: 16.4905, lon: 97.6283 }
     ]
+  },
+  {
+    code: "NA", name: "Namibia", regionCode: "ME", subRegion: "AFRICA", tzHours: 2.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Windhoek", lat: -22.5609, lon: 17.0658 },
+      { name: "Walvis Bay", lat: -22.9575, lon: 14.5053 }
+    ]
+  },
+  {
+    code: "NR", name: "Nauru", regionCode: "WEST", subRegion: "OCEANIA", tzHours: 12.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [{ name: "Yaren", lat: -0.5477, lon: 166.9209 }]
   },
   {
     code: "NP", name: "Nepal", regionCode: "BD", subRegion: "SOUTH_ASIA", tzHours: 5.75, fajrAngle: 18.0, ishaAngle: 18.0, ishaFixedMins: 0, asrShadowFactor: 2,
     cities: [
       { name: "Kathmandu", lat: 27.7172, lon: 85.3240 },
-      { name: "Pokhara", lat: 28.2096, lon: 83.9856 }
+      { name: "Pokhara", lat: 28.2096, lon: 83.9856 },
+      { name: "Biratnagar", lat: 26.4525, lon: 87.2718 },
+      { name: "Birgunj", lat: 27.0104, lon: 84.8777 },
+      { name: "Nepalgunj", lat: 28.0500, lon: 81.6167 }
     ]
   },
   {
@@ -777,7 +1381,9 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Amsterdam", lat: 52.3676, lon: 4.9041 },
       { name: "Rotterdam", lat: 51.9244, lon: 4.4777 },
       { name: "The Hague", lat: 52.0705, lon: 4.3007 },
-      { name: "Utrecht", lat: 52.0907, lon: 5.1214 }
+      { name: "Utrecht", lat: 52.0907, lon: 5.1214 },
+      { name: "Eindhoven", lat: 51.4416, lon: 5.4697 },
+      { name: "Groningen", lat: 53.2194, lon: 6.5665 }
     ]
   },
   {
@@ -786,6 +1392,13 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Auckland", lat: -36.8485, lon: 174.7633 },
       { name: "Wellington", lat: -41.2866, lon: 174.7756 },
       { name: "Christchurch", lat: -43.5320, lon: 172.6306 }
+    ]
+  },
+  {
+    code: "NI", name: "Nicaragua", regionCode: "WEST", subRegion: "NORTH_AMERICA", tzHours: -6.0, fajrAngle: 15.0, ishaAngle: 15.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Managua", lat: 12.1150, lon: -86.2362 },
+      { name: "León", lat: 12.4379, lon: -86.8780 }
     ]
   },
   {
@@ -799,7 +1412,20 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Abuja", lat: 9.0765, lon: 7.3986 },
       { name: "Kano", lat: 12.0022, lon: 8.5920 },
       { name: "Ibadan", lat: 7.3775, lon: 3.9470 },
-      { name: "Kaduna", lat: 10.5105, lon: 7.4165 }
+      { name: "Kaduna", lat: 10.5105, lon: 7.4165 },
+      { name: "Port Harcourt", lat: 4.8156, lon: 7.0498 },
+      { name: "Maiduguri", lat: 11.8311, lon: 13.1510 },
+      { name: "Sokoto", lat: 13.0059, lon: 5.2476 },
+      { name: "Ilorin", lat: 8.4799, lon: 4.5418 },
+      { name: "Zaria", lat: 11.0855, lon: 7.7199 }
+    ]
+  },
+  {
+    code: "MK", name: "North Macedonia", regionCode: "WEST", subRegion: "WESTERN_EUROPE", tzHours: 1.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 2,
+    cities: [
+      { name: "Skopje", lat: 41.9973, lon: 21.4280 },
+      { name: "Tetovo", lat: 42.0069, lon: 20.9715 },
+      { name: "Bitola", lat: 41.0297, lon: 21.3292 }
     ]
   },
   {
@@ -816,7 +1442,10 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Muscat", lat: 23.5880, lon: 58.3829 },
       { name: "Salalah", lat: 17.0151, lon: 54.0924 },
       { name: "Sohar", lat: 24.3461, lon: 56.7075 },
-      { name: "Nizwa", lat: 22.9333, lon: 57.5333 }
+      { name: "Nizwa", lat: 22.9333, lon: 57.5333 },
+      { name: "Sur", lat: 22.5667, lon: 59.5289 },
+      { name: "Ibri", lat: 23.2257, lon: 56.5157 },
+      { name: "Khasab", lat: 26.1799, lon: 56.2477 }
     ]
   },
   {
@@ -831,8 +1460,22 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Peshawar", lat: 34.0151, lon: 71.5249 },
       { name: "Quetta", lat: 30.1798, lon: 66.9750 },
       { name: "Sialkot", lat: 32.4945, lon: 74.5229 },
-      { name: "Gujranwala", lat: 32.1877, lon: 74.1945 }
+      { name: "Gujranwala", lat: 32.1877, lon: 74.1945 },
+      { name: "Hyderabad (PK)", lat: 25.3960, lon: 68.3578 },
+      { name: "Bahawalpur", lat: 29.3544, lon: 71.6911 },
+      { name: "Sargodha", lat: 32.0740, lon: 72.6861 },
+      { name: "Sukkur", lat: 27.7131, lon: 68.8492 },
+      { name: "Larkana", lat: 27.5570, lon: 68.2028 },
+      { name: "Abbottabad", lat: 34.1688, lon: 73.2215 },
+      { name: "Mardan", lat: 34.1986, lon: 72.0404 },
+      { name: "Swat (Mingora)", lat: 34.7717, lon: 72.3602 },
+      { name: "Gilgit", lat: 35.9208, lon: 74.3144 },
+      { name: "Gwadar", lat: 25.1264, lon: 62.3225 }
     ]
+  },
+  {
+    code: "PW", name: "Palau", regionCode: "WEST", subRegion: "OCEANIA", tzHours: 9.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [{ name: "Ngerulmud", lat: 7.5006, lon: 134.6243 }]
   },
   {
     code: "PS", name: "Palestine", regionCode: "ME", subRegion: "MIDDLE_EAST", tzHours: 2.0, fajrAngle: 18.0, ishaAngle: 18.0, ishaFixedMins: 0, asrShadowFactor: 1,
@@ -842,6 +1485,35 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Ramallah", lat: 31.9038, lon: 35.2034 },
       { name: "Hebron (Al-Khalil)", lat: 31.5326, lon: 35.0998 },
       { name: "Nablus", lat: 32.2211, lon: 35.2544 }
+    ]
+  },
+  {
+    code: "PA", name: "Panama", regionCode: "WEST", subRegion: "NORTH_AMERICA", tzHours: -5.0, fajrAngle: 15.0, ishaAngle: 15.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Panama City", lat: 8.9824, lon: -79.5199 },
+      { name: "Colón", lat: 9.3545, lon: -79.9001 }
+    ]
+  },
+  {
+    code: "PG", name: "Papua New Guinea", regionCode: "WEST", subRegion: "OCEANIA", tzHours: 10.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Port Moresby", lat: -9.4438, lon: 147.1803 },
+      { name: "Lae", lat: -6.7303, lon: 147.0008 }
+    ]
+  },
+  {
+    code: "PY", name: "Paraguay", regionCode: "WEST", subRegion: "NORTH_AMERICA", tzHours: -4.0, fajrAngle: 15.0, ishaAngle: 15.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Asunción", lat: -25.2637, lon: -57.5759 },
+      { name: "Ciudad del Este", lat: -25.5097, lon: -54.6111 }
+    ]
+  },
+  {
+    code: "PE", name: "Peru", regionCode: "WEST", subRegion: "NORTH_AMERICA", tzHours: -5.0, fajrAngle: 15.0, ishaAngle: 15.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Lima", lat: -12.0464, lon: -77.0428 },
+      { name: "Arequipa", lat: -16.4090, lon: -71.5375 },
+      { name: "Cusco", lat: -13.5320, lon: -71.9675 }
     ]
   },
   {
@@ -867,12 +1539,13 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
     ]
   },
   {
-    code: "QA", name: "Qatar", regionCode: "ME", subRegion: "MIDDLE_EAST", tzHours: 3.0, fajrAngle: 18.0, ishaAngle: 0, ishaFixedMins: 90, asrShadowFactor: 1,
+    code: "QA", name: "Qatar", regionCode: "ME", subRegion: "MIDDLE_EAST", tzHours: 3.0, fajrAngle: 18.0, ishaAngle: 0.0, ishaFixedMins: 90, asrShadowFactor: 1,
     cities: [
       { name: "Doha", lat: 25.2854, lon: 51.5310 },
       { name: "Al Rayyan", lat: 25.2919, lon: 51.4244 },
       { name: "Al Wakrah", lat: 25.1715, lon: 51.6034 },
-      { name: "Al Khor", lat: 25.6804, lon: 51.4969 }
+      { name: "Al Khor", lat: 25.6804, lon: 51.4969 },
+      { name: "Dukhan", lat: 25.4278, lon: 50.7833 }
     ]
   },
   {
@@ -887,11 +1560,43 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Kazan", lat: 55.7961, lon: 49.1064, tzHours: 3.0 },
       { name: "Makhachkala", lat: 42.9849, lon: 47.5047, tzHours: 3.0 },
       { name: "Grozny", lat: 43.3189, lon: 45.6981, tzHours: 3.0 },
-      { name: "Ufa", lat: 54.7388, lon: 55.9721, tzHours: 5.0 }
+      { name: "Ufa", lat: 54.7388, lon: 55.9721, tzHours: 5.0 },
+      { name: "Nazran", lat: 43.2258, lon: 44.7731, tzHours: 3.0 },
+      { name: "Nalchik", lat: 43.4846, lon: 43.6071, tzHours: 3.0 },
+      { name: "Yekaterinburg", lat: 56.8389, lon: 60.6057, tzHours: 5.0 },
+      { name: "Novosibirsk", lat: 55.0084, lon: 82.9357, tzHours: 7.0 },
+      { name: "Vladivostok", lat: 43.1332, lon: 131.9113, tzHours: 10.0 }
     ]
   },
   {
-    code: "SA", name: "Saudi Arabia", regionCode: "ME", subRegion: "MIDDLE_EAST", tzHours: 3.0, fajrAngle: 18.5, ishaAngle: 0, ishaFixedMins: 90, asrShadowFactor: 1,
+    code: "RW", name: "Rwanda", regionCode: "ME", subRegion: "AFRICA", tzHours: 2.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Kigali", lat: -1.9441, lon: 30.0619 },
+      { name: "Gisenyi", lat: -1.7028, lon: 29.2564 }
+    ]
+  },
+  {
+    code: "KN", name: "Saint Kitts and Nevis", regionCode: "WEST", subRegion: "NORTH_AMERICA", tzHours: -4.0, fajrAngle: 15.0, ishaAngle: 15.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [{ name: "Basseterre", lat: 17.3026, lon: -62.7177 }]
+  },
+  {
+    code: "LC", name: "Saint Lucia", regionCode: "WEST", subRegion: "NORTH_AMERICA", tzHours: -4.0, fajrAngle: 15.0, ishaAngle: 15.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [{ name: "Castries", lat: 14.0101, lon: -60.9875 }]
+  },
+  {
+    code: "VC", name: "Saint Vincent and the Grenadines", regionCode: "WEST", subRegion: "NORTH_AMERICA", tzHours: -4.0, fajrAngle: 15.0, ishaAngle: 15.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [{ name: "Kingstown", lat: 13.1579, lon: -61.2248 }]
+  },
+  {
+    code: "WS", name: "Samoa", regionCode: "WEST", subRegion: "OCEANIA", tzHours: 13.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [{ name: "Apia", lat: -13.8507, lon: -171.7514 }]
+  },
+  {
+    code: "SM", name: "San Marino", regionCode: "WEST", subRegion: "WESTERN_EUROPE", tzHours: 1.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [{ name: "San Marino", lat: 43.9424, lon: 12.4578 }]
+  },
+  {
+    code: "SA", name: "Saudi Arabia", regionCode: "ME", subRegion: "MIDDLE_EAST", tzHours: 3.0, fajrAngle: 18.5, ishaAngle: 0.0, ishaFixedMins: 90, asrShadowFactor: 1,
     cities: [
       { name: "Makkah", lat: 21.4225, lon: 39.8262 },
       { name: "Madinah", lat: 24.4672, lon: 39.6112 },
@@ -907,7 +1612,12 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Hail", lat: 27.5114, lon: 41.7208 },
       { name: "Najran", lat: 17.4924, lon: 44.1277 },
       { name: "Jazan", lat: 16.8892, lon: 42.5511 },
-      { name: "Yanbu", lat: 24.0891, lon: 38.0637 }
+      { name: "Yanbu", lat: 24.0891, lon: 38.0637 },
+      { name: "Khamis Mushait", lat: 18.3093, lon: 42.7662 },
+      { name: "Hofuf (Al-Ahsa)", lat: 25.3833, lon: 49.5833 },
+      { name: "Al Baha", lat: 20.0129, lon: 41.4677 },
+      { name: "Sakaka", lat: 29.9697, lon: 40.2064 },
+      { name: "Arar", lat: 30.9753, lon: 41.0381 }
     ]
   },
   {
@@ -915,8 +1625,46 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
     cities: [{ name: "Dakar", lat: 14.7167, lon: -17.4677 }]
   },
   {
+    code: "RS", name: "Serbia", regionCode: "WEST", subRegion: "WESTERN_EUROPE", tzHours: 1.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Belgrade", lat: 44.7866, lon: 20.4489 },
+      { name: "Novi Pazar", lat: 43.1367, lon: 20.5122 },
+      { name: "Novi Sad", lat: 45.2671, lon: 19.8335 }
+    ]
+  },
+  {
+    code: "SC", name: "Seychelles", regionCode: "ME", subRegion: "AFRICA", tzHours: 4.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [{ name: "Victoria", lat: -4.6191, lon: 55.4513 }]
+  },
+  {
+    code: "SL", name: "Sierra Leone", regionCode: "ME", subRegion: "AFRICA", tzHours: 0.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Freetown", lat: 8.4657, lon: -13.2317 },
+      { name: "Bo", lat: 7.9647, lon: -11.7383 },
+      { name: "Kenema", lat: 7.8767, lon: -11.1875 }
+    ]
+  },
+  {
     code: "SG", name: "Singapore", regionCode: "ME", subRegion: "SE_ASIA", tzHours: 8.0, fajrAngle: 20.0, ishaAngle: 18.0, ishaFixedMins: 0, asrShadowFactor: 1,
     cities: [{ name: "Singapore", lat: 1.3521, lon: 103.8198 }]
+  },
+  {
+    code: "SK", name: "Slovakia", regionCode: "WEST", subRegion: "WESTERN_EUROPE", tzHours: 1.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Bratislava", lat: 48.1486, lon: 17.1077 },
+      { name: "Košice", lat: 48.7164, lon: 21.2611 }
+    ]
+  },
+  {
+    code: "SI", name: "Slovenia", regionCode: "WEST", subRegion: "WESTERN_EUROPE", tzHours: 1.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Ljubljana", lat: 46.0569, lon: 14.5058 },
+      { name: "Maribor", lat: 46.5547, lon: 15.6459 }
+    ]
+  },
+  {
+    code: "SB", name: "Solomon Islands", regionCode: "WEST", subRegion: "OCEANIA", tzHours: 11.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [{ name: "Honiara", lat: -9.4456, lon: 159.9729 }]
   },
   {
     code: "SO", name: "Somalia", regionCode: "ME", subRegion: "AFRICA", tzHours: 3.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
@@ -931,7 +1679,24 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Johannesburg", lat: -26.2041, lon: 28.0473 },
       { name: "Cape Town", lat: -33.9249, lon: 18.4241 },
       { name: "Durban", lat: -29.8587, lon: 31.0218 },
-      { name: "Pretoria", lat: -25.7479, lon: 28.2293 }
+      { name: "Pretoria", lat: -25.7479, lon: 28.2293 },
+      { name: "Gqeberha (Port Elizabeth)", lat: -33.9608, lon: 25.6022 },
+      { name: "Bloemfontein", lat: -29.0852, lon: 26.1596 }
+    ]
+  },
+  {
+    code: "KR", name: "South Korea", regionCode: "ME", subRegion: "SE_ASIA", tzHours: 9.0, fajrAngle: 18.0, ishaAngle: 18.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Seoul", lat: 37.5665, lon: 126.9780 },
+      { name: "Busan", lat: 35.1796, lon: 129.0756 },
+      { name: "Incheon", lat: 37.4563, lon: 126.7052 }
+    ]
+  },
+  {
+    code: "SS", name: "South Sudan", regionCode: "ME", subRegion: "AFRICA", tzHours: 2.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Juba", lat: 4.8594, lon: 31.5713 },
+      { name: "Malakal", lat: 9.5334, lon: 31.6605 }
     ]
   },
   {
@@ -942,7 +1707,11 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Valencia", lat: 39.4699, lon: -0.3763 },
       { name: "Seville", lat: 37.3891, lon: -5.9845 },
       { name: "Granada", lat: 37.1773, lon: -3.5986 },
-      { name: "Cordoba", lat: 37.8882, lon: -4.7794 }
+      { name: "Cordoba", lat: 37.8882, lon: -4.7794 },
+      { name: "Málaga", lat: 36.7213, lon: -4.4214 },
+      { name: "Bilbao", lat: 43.2630, lon: -2.9350 },
+      { name: "Ceuta", lat: 35.8894, lon: -5.3213 },
+      { name: "Melilla", lat: 35.2923, lon: -2.9381 }
     ]
   },
   {
@@ -950,7 +1719,10 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
     cities: [
       { name: "Colombo", lat: 6.9271, lon: 79.8612 },
       { name: "Kandy", lat: 7.2906, lon: 80.6337 },
-      { name: "Galle", lat: 6.0535, lon: 80.2210 }
+      { name: "Galle", lat: 6.0535, lon: 80.2210 },
+      { name: "Batticaloa", lat: 7.7310, lon: 81.6747 },
+      { name: "Trincomalee", lat: 8.5874, lon: 81.2152 },
+      { name: "Jaffna", lat: 9.6615, lon: 80.0255 }
     ]
   },
   {
@@ -958,7 +1730,17 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
     cities: [
       { name: "Khartoum", lat: 15.5007, lon: 32.5599 },
       { name: "Omdurman", lat: 15.6445, lon: 32.4777 },
-      { name: "Port Sudan", lat: 19.6158, lon: 37.2164 }
+      { name: "Port Sudan", lat: 19.6158, lon: 37.2164 },
+      { name: "Kassala", lat: 15.4510, lon: 36.4000 },
+      { name: "Nyala", lat: 12.0489, lon: 24.8807 },
+      { name: "El Obeid", lat: 13.1842, lon: 30.2167 }
+    ]
+  },
+  {
+    code: "SR", name: "Suriname", regionCode: "WEST", subRegion: "NORTH_AMERICA", tzHours: -3.0, fajrAngle: 15.0, ishaAngle: 15.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Paramaribo", lat: 5.8520, lon: -55.2038 },
+      { name: "Nieuw Nickerie", lat: 5.9261, lon: -56.9730 }
     ]
   },
   {
@@ -966,7 +1748,10 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
     cities: [
       { name: "Stockholm", lat: 59.3293, lon: 18.0686 },
       { name: "Gothenburg", lat: 57.7089, lon: 11.9746 },
-      { name: "Malmö", lat: 55.6050, lon: 13.0038 }
+      { name: "Malmö", lat: 55.6050, lon: 13.0038 },
+      { name: "Uppsala", lat: 59.8586, lon: 17.6389 },
+      { name: "Örebro", lat: 59.2753, lon: 15.2134 },
+      { name: "Umeå", lat: 63.8258, lon: 20.2630 }
     ]
   },
   {
@@ -983,7 +1768,23 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
     cities: [
       { name: "Damascus", lat: 33.5138, lon: 36.2765 },
       { name: "Aleppo", lat: 36.2021, lon: 37.1343 },
-      { name: "Homs", lat: 34.7324, lon: 36.7137 }
+      { name: "Homs", lat: 34.7324, lon: 36.7137 },
+      { name: "Hama", lat: 35.1318, lon: 36.7578 },
+      { name: "Latakia", lat: 35.5317, lon: 35.7901 },
+      { name: "Deir ez-Zor", lat: 35.3359, lon: 40.1408 },
+      { name: "Idlib", lat: 35.9306, lon: 36.6339 }
+    ]
+  },
+  {
+    code: "ST", name: "São Tomé and Príncipe", regionCode: "ME", subRegion: "AFRICA", tzHours: 0.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [{ name: "São Tomé", lat: 0.3365, lon: 6.7273 }]
+  },
+  {
+    code: "TW", name: "Taiwan", regionCode: "ME", subRegion: "SE_ASIA", tzHours: 8.0, fajrAngle: 18.0, ishaAngle: 18.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Taipei", lat: 25.0330, lon: 121.5654 },
+      { name: "Taichung", lat: 24.1477, lon: 120.6736 },
+      { name: "Kaohsiung", lat: 22.6273, lon: 120.3014 }
     ]
   },
   {
@@ -1006,6 +1807,28 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
     ]
   },
   {
+    code: "TL", name: "Timor-Leste", regionCode: "ME", subRegion: "SE_ASIA", tzHours: 9.0, fajrAngle: 20.0, ishaAngle: 18.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [{ name: "Dili", lat: -8.5569, lon: 125.5603 }]
+  },
+  {
+    code: "TG", name: "Togo", regionCode: "ME", subRegion: "AFRICA", tzHours: 0.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Lomé", lat: 6.1256, lon: 1.2254 },
+      { name: "Sokodé", lat: 8.9833, lon: 1.1333 }
+    ]
+  },
+  {
+    code: "TO", name: "Tonga", regionCode: "WEST", subRegion: "OCEANIA", tzHours: 13.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [{ name: "Nukuʻalofa", lat: -21.1393, lon: -175.2049 }]
+  },
+  {
+    code: "TT", name: "Trinidad and Tobago", regionCode: "WEST", subRegion: "NORTH_AMERICA", tzHours: -4.0, fajrAngle: 15.0, ishaAngle: 15.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Port of Spain", lat: 10.6603, lon: -61.5086 },
+      { name: "San Fernando", lat: 10.2797, lon: -61.4583 }
+    ]
+  },
+  {
     code: "TN", name: "Tunisia", regionCode: "ME", subRegion: "AFRICA", tzHours: 1.0, fajrAngle: 18.0, ishaAngle: 18.0, ishaFixedMins: 0, asrShadowFactor: 1,
     cities: [
       { name: "Tunis", lat: 36.8065, lon: 10.1815 },
@@ -1022,7 +1845,16 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Konya", lat: 37.8746, lon: 32.4932 },
       { name: "Antalya", lat: 36.8969, lon: 30.7133 },
       { name: "Adana", lat: 37.0000, lon: 35.3213 },
-      { name: "Gaziantep", lat: 37.0662, lon: 37.3833 }
+      { name: "Gaziantep", lat: 37.0662, lon: 37.3833 },
+      { name: "Şanlıurfa", lat: 37.1674, lon: 38.7955 },
+      { name: "Kayseri", lat: 38.7312, lon: 35.4787 },
+      { name: "Diyarbakır", lat: 37.9144, lon: 40.2306 },
+      { name: "Mersin", lat: 36.8121, lon: 34.6415 },
+      { name: "Samsun", lat: 41.2867, lon: 36.3300 },
+      { name: "Trabzon", lat: 41.0027, lon: 39.7168 },
+      { name: "Erzurum", lat: 39.9043, lon: 41.2679 },
+      { name: "Van", lat: 38.4891, lon: 43.4089 },
+      { name: "Edirne", lat: 41.6818, lon: 26.5623 }
     ]
   },
   {
@@ -1030,8 +1862,22 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
     cities: [{ name: "Ashgabat", lat: 37.9601, lon: 58.3261 }]
   },
   {
+    code: "TV", name: "Tuvalu", regionCode: "WEST", subRegion: "OCEANIA", tzHours: 12.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [{ name: "Funafuti", lat: -8.5211, lon: 179.1962 }]
+  },
+  {
     code: "UG", name: "Uganda", regionCode: "ME", subRegion: "AFRICA", tzHours: 3.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
     cities: [{ name: "Kampala", lat: 0.3476, lon: 32.5825 }]
+  },
+  {
+    code: "UA", name: "Ukraine", regionCode: "WEST", subRegion: "WESTERN_EUROPE", tzHours: 2.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Kyiv", lat: 50.4501, lon: 30.5234 },
+      { name: "Kharkiv", lat: 49.9935, lon: 36.2304 },
+      { name: "Odesa", lat: 46.4825, lon: 30.7233 },
+      { name: "Lviv", lat: 49.8397, lon: 24.0297 },
+      { name: "Simferopol", lat: 44.9521, lon: 34.1024 }
+    ]
   },
   {
     code: "AE", name: "United Arab Emirates", regionCode: "ME", subRegion: "MIDDLE_EAST", tzHours: 4.0, fajrAngle: 18.2, ishaAngle: 18.2, ishaFixedMins: 0, asrShadowFactor: 1,
@@ -1057,7 +1903,14 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Liverpool", lat: 53.4084, lon: -2.9916 },
       { name: "Sheffield", lat: 53.3811, lon: -1.4701 },
       { name: "Edinburgh", lat: 55.9533, lon: -3.1883 },
-      { name: "Cardiff", lat: 51.4816, lon: -3.1791 }
+      { name: "Cardiff", lat: 51.4816, lon: -3.1791 },
+      { name: "Leicester", lat: 52.6369, lon: -1.1398 },
+      { name: "Luton", lat: 51.8787, lon: -0.4200 },
+      { name: "Bristol", lat: 51.4545, lon: -2.5879 },
+      { name: "Newcastle upon Tyne", lat: 54.9783, lon: -1.6178 },
+      { name: "Belfast", lat: 54.5973, lon: -5.9301 },
+      { name: "Oxford", lat: 51.7520, lon: -1.2577 },
+      { name: "Cambridge", lat: 52.2053, lon: 0.1218 }
     ]
   },
   {
@@ -1075,7 +1928,41 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
       { name: "Atlanta", lat: 33.7490, lon: -84.3880, tzHours: -5.0 },
       { name: "Miami", lat: 25.7617, lon: -80.1918, tzHours: -5.0 },
       { name: "Boston", lat: 42.3601, lon: -71.0589, tzHours: -5.0 },
-      { name: "Seattle", lat: 47.6062, lon: -122.3321, tzHours: -8.0 }
+      { name: "Seattle", lat: 47.6062, lon: -122.3321, tzHours: -8.0 },
+      { name: "Buffalo", lat: 42.8864, lon: -78.8784, tzHours: -5.0 },
+      { name: "Pittsburgh", lat: 40.4406, lon: -79.9959, tzHours: -5.0 },
+      { name: "Baltimore", lat: 39.2904, lon: -76.6122, tzHours: -5.0 },
+      { name: "Charlotte", lat: 35.2271, lon: -80.8431, tzHours: -5.0 },
+      { name: "Orlando", lat: 28.5383, lon: -81.3792, tzHours: -5.0 },
+      { name: "Tampa", lat: 27.9506, lon: -82.4572, tzHours: -5.0 },
+      { name: "Columbus", lat: 39.9612, lon: -82.9988, tzHours: -5.0 },
+      { name: "Cleveland", lat: 41.4993, lon: -81.6944, tzHours: -5.0 },
+      { name: "Indianapolis", lat: 39.7684, lon: -86.1581, tzHours: -5.0 },
+      { name: "Milwaukee", lat: 43.0389, lon: -87.9065, tzHours: -6.0 },
+      { name: "Minneapolis", lat: 44.9778, lon: -93.2650, tzHours: -6.0 },
+      { name: "St. Louis", lat: 38.6270, lon: -90.1994, tzHours: -6.0 },
+      { name: "Kansas City", lat: 39.0997, lon: -94.5786, tzHours: -6.0 },
+      { name: "Nashville", lat: 36.1627, lon: -86.7816, tzHours: -6.0 },
+      { name: "New Orleans", lat: 29.9511, lon: -90.0715, tzHours: -6.0 },
+      { name: "Austin", lat: 30.2672, lon: -97.7431, tzHours: -6.0 },
+      { name: "San Antonio", lat: 29.4241, lon: -98.4936, tzHours: -6.0 },
+      { name: "Denver", lat: 39.7392, lon: -104.9903, tzHours: -7.0 },
+      { name: "Salt Lake City", lat: 40.7608, lon: -111.8910, tzHours: -7.0 },
+      { name: "Phoenix", lat: 33.4484, lon: -112.0740, tzHours: -7.0 },
+      { name: "Las Vegas", lat: 36.1699, lon: -115.1398, tzHours: -8.0 },
+      { name: "San Diego", lat: 32.7157, lon: -117.1611, tzHours: -8.0 },
+      { name: "San Jose", lat: 37.3382, lon: -121.8863, tzHours: -8.0 },
+      { name: "Sacramento", lat: 38.5816, lon: -121.4944, tzHours: -8.0 },
+      { name: "Portland (OR)", lat: 45.5152, lon: -122.6784, tzHours: -8.0 },
+      { name: "Anchorage", lat: 61.2181, lon: -149.9003, tzHours: -9.0 },
+      { name: "Honolulu", lat: 21.3069, lon: -157.8583, tzHours: -10.0 }
+    ]
+  },
+  {
+    code: "UY", name: "Uruguay", regionCode: "WEST", subRegion: "NORTH_AMERICA", tzHours: -3.0, fajrAngle: 15.0, ishaAngle: 15.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Montevideo", lat: -34.9011, lon: -56.1645 },
+      { name: "Salto", lat: -31.3833, lon: -57.9667 }
     ]
   },
   {
@@ -1083,7 +1970,28 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
     cities: [
       { name: "Tashkent", lat: 41.2995, lon: 69.2401 },
       { name: "Samarkand", lat: 39.6542, lon: 66.9597 },
-      { name: "Bukhara", lat: 39.7747, lon: 64.4286 }
+      { name: "Bukhara", lat: 39.7747, lon: 64.4286 },
+      { name: "Namangan", lat: 40.9983, lon: 71.6726 },
+      { name: "Andijan", lat: 40.7821, lon: 72.3442 },
+      { name: "Fergana", lat: 40.3842, lon: 71.7843 },
+      { name: "Nukus", lat: 42.4531, lon: 59.6103 },
+      { name: "Termez", lat: 37.2242, lon: 67.2783 }
+    ]
+  },
+  {
+    code: "VU", name: "Vanuatu", regionCode: "WEST", subRegion: "OCEANIA", tzHours: 11.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [{ name: "Port Vila", lat: -17.7333, lon: 168.3273 }]
+  },
+  {
+    code: "VA", name: "Vatican City", regionCode: "WEST", subRegion: "WESTERN_EUROPE", tzHours: 1.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [{ name: "Vatican City", lat: 41.9029, lon: 12.4534 }]
+  },
+  {
+    code: "VE", name: "Venezuela", regionCode: "WEST", subRegion: "NORTH_AMERICA", tzHours: -4.0, fajrAngle: 15.0, ishaAngle: 15.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Caracas", lat: 10.4806, lon: -66.9036 },
+      { name: "Maracaibo", lat: 10.6666, lon: -71.6124 },
+      { name: "Valencia (VE)", lat: 10.1620, lon: -68.0077 }
     ]
   },
   {
@@ -1094,12 +2002,30 @@ const GLOBAL_COUNTRIES_DIRECTORY = deepFreeze([
     ]
   },
   {
-    code: "YE", name: "Yemen", regionCode: "ME", subRegion: "MIDDLE_EAST", tzHours: 3.0, fajrAngle: 18.5, ishaAngle: 0, ishaFixedMins: 90, asrShadowFactor: 1,
+    code: "YE", name: "Yemen", regionCode: "ME", subRegion: "MIDDLE_EAST", tzHours: 3.0, fajrAngle: 18.5, ishaAngle: 0.0, ishaFixedMins: 90, asrShadowFactor: 1,
     cities: [
       { name: "Sana'a", lat: 15.3694, lon: 44.1910 },
       { name: "Aden", lat: 12.7855, lon: 45.0187 },
       { name: "Taiz", lat: 13.5795, lon: 44.0209 },
-      { name: "Mukalla", lat: 14.5425, lon: 49.1242 }
+      { name: "Mukalla", lat: 14.5425, lon: 49.1242 },
+      { name: "Al Hudaydah", lat: 14.7978, lon: 42.9545 },
+      { name: "Ibb", lat: 13.9667, lon: 44.1833 },
+      { name: "Marib", lat: 15.4622, lon: 45.3258 }
+    ]
+  },
+  {
+    code: "ZM", name: "Zambia", regionCode: "ME", subRegion: "AFRICA", tzHours: 2.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Lusaka", lat: -15.3875, lon: 28.3228 },
+      { name: "Ndola", lat: -12.9587, lon: 28.6366 },
+      { name: "Livingstone", lat: -17.8419, lon: 25.8543 }
+    ]
+  },
+  {
+    code: "ZW", name: "Zimbabwe", regionCode: "ME", subRegion: "AFRICA", tzHours: 2.0, fajrAngle: 18.0, ishaAngle: 17.0, ishaFixedMins: 0, asrShadowFactor: 1,
+    cities: [
+      { name: "Harare", lat: -17.8252, lon: 31.0335 },
+      { name: "Bulawayo", lat: -20.1325, lon: 28.6265 }
     ]
   }
 ]);
