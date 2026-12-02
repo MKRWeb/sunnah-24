@@ -1101,63 +1101,168 @@ function evaluateHabitTimeWindow(habit, now = new Date()) {
 }
 
 // Evaluates Morning/Evening Masnoon Dua Time Windows using seasonal Fajr, Zawal, Asr & Isha
-function evaluateDuaTimeWindow(dua, now = new Date()) {
+// ============================================================================
+// SESSION-AWARE MASNOON ADHKAR & DUAS TIME-WINDOW ENGINE (MORNING <-> EVENING RESET)
+// Automatically resets dual-session (Morning & Evening) Duas when the Evening
+// session begins at Asr so the user can recite and mark them completed anew
+// in the Evening session without losing their Morning completion history!
+// ============================================================================
+const DUAL_SESSION_DUA_IDS = new Set([
+  "dua_02_tahlil",
+  "dua_03_sayyidul_istighfar",
+  "dua_04_bismillahi_la_yadurru",
+  "dua_05_hasbiyallah",
+  "dua_06_afiyah_badan",
+  "dua_07_afiyah_six_directions",
+  "dua_08_raditu_billahi",
+  "dua_09_ya_hayyu_ya_qayyum",
+  "dua_12_bika_asbahna_sleep",
+  "dua_13_surah_hashr_last3",
+  "dua_14_ayatul_kursi"
+]);
+
+const MORNING_ONLY_DUA_IDS = new Set([
+  "dua_10_subhanallahi_adada",
+  "dua_11_ilman_nafia"
+]);
+
+const EVENING_ONLY_DUA_IDS = new Set([
+  "dua_01_kalimat_tammat",
+  "dua_15_baqarah_last2"
+]);
+
+function getActiveAdhkarSessionInfo(now = new Date()) {
   const s = computeSeasonalPrayerSchedule(now);
   const nowMins = now.getHours() * 60 + now.getMinutes();
-
   const morningStart = s.fajr;
   const morningEnd = s.zawal;
   const eveningStart = s.asr;
   const eveningEnd = 23 * 60 + 59;
 
-  // Morning-only Duas (dua_10_subhanallahi_adada, dua_11_ilman_nafia)
-  if (dua.id === "dua_10_subhanallahi_adada" || dua.id === "dua_11_ilman_nafia") {
+  if (nowMins < morningStart) {
+    return {
+      session: "pre_dawn",
+      morningStart,
+      morningEnd,
+      eveningStart,
+      eveningEnd
+    };
+  }
+  if (nowMins <= morningEnd) {
+    return {
+      session: "morning",
+      morningStart,
+      morningEnd,
+      eveningStart,
+      eveningEnd
+    };
+  }
+  if (nowMins < eveningStart) {
+    return {
+      session: "midday_break",
+      morningStart,
+      morningEnd,
+      eveningStart,
+      eveningEnd
+    };
+  }
+  return {
+    session: "evening",
+    morningStart,
+    morningEnd,
+    eveningStart,
+    eveningEnd
+  };
+}
+
+function getDuaStorageEntryKey(duaId, session) {
+  if (DUAL_SESSION_DUA_IDS.has(duaId) && session === "evening") {
+    return `${duaId}::evening`;
+  }
+  return duaId;
+}
+
+function isDuaCompletedInCurrentSession(dua, now = new Date(), dateKey = getLocalDateKey(now)) {
+  const completedList = (appState.duaCompletionsByDate && appState.duaCompletionsByDate[dateKey]) || [];
+  if (!dua) return false;
+  const duaId = dua.id;
+
+  if (MORNING_ONLY_DUA_IDS.has(duaId) || EVENING_ONLY_DUA_IDS.has(duaId) || !DUAL_SESSION_DUA_IDS.has(duaId)) {
+    return completedList.includes(duaId);
+  }
+
+  const { session } = getActiveAdhkarSessionInfo(now);
+  if (session === "evening") {
+    return completedList.includes(`${duaId}::evening`);
+  }
+  // During pre_dawn, morning, or midday_break, check the Morning session entry
+  return completedList.includes(duaId);
+}
+
+function getActiveSessionDuasStats(now = new Date(), dateKey = getLocalDateKey(now)) {
+  const { session } = getActiveAdhkarSessionInfo(now);
+  let total = 0;
+  let done = 0;
+
+  SUNNAH_24_DUAS.forEach((dua) => {
+    total += 1;
+    if (isDuaCompletedInCurrentSession(dua, now, dateKey)) {
+      done += 1;
+    }
+  });
+
+  return { done, total, session };
+}
+
+function evaluateDuaTimeWindow(dua, now = new Date()) {
+  const { session, morningStart, morningEnd, eveningStart, eveningEnd } = getActiveAdhkarSessionInfo(now);
+  const nowMins = now.getHours() * 60 + now.getMinutes();
+
+  // 1. Morning-only Duas (dua_10_subhanallahi_adada, dua_11_ilman_nafia)
+  if (MORNING_ONLY_DUA_IDS.has(dua.id)) {
     const lbl = formatWindowRangeLabel(morningStart, morningEnd, appState.locale);
-    if (nowMins < morningStart) return { status: "upcoming", canTick: false, windowLabel: lbl };
-    if (nowMins > morningEnd) return { status: "expired", canTick: false, windowLabel: lbl };
-    return { status: "open", canTick: true, windowLabel: lbl };
+    if (nowMins < morningStart) return { status: "upcoming", canTick: false, windowLabel: lbl, session };
+    if (nowMins > morningEnd) return { status: "expired", canTick: false, windowLabel: lbl, session };
+    return { status: "open", canTick: true, windowLabel: lbl, session };
   }
 
-  // Evening/Night-only Duas (dua_01_kalimat_tammat, dua_15_baqarah_last2)
-  if (dua.id === "dua_01_kalimat_tammat" || dua.id === "dua_15_baqarah_last2") {
+  // 2. Evening/Night-only Duas (dua_01_kalimat_tammat, dua_15_baqarah_last2)
+  if (EVENING_ONLY_DUA_IDS.has(dua.id)) {
     const lbl = formatWindowRangeLabel(eveningStart, eveningEnd, appState.locale);
-    if (nowMins < eveningStart) return { status: "upcoming", canTick: false, windowLabel: lbl };
-    return { status: "open", canTick: true, windowLabel: lbl };
+    if (nowMins < eveningStart) return { status: "upcoming", canTick: false, windowLabel: lbl, session };
+    return { status: "open", canTick: true, windowLabel: lbl, session };
   }
 
-  // Ayat al-Kursi (dua_14_ayatul_kursi) — Recited Morning, Evening, Bedtime & After Every Fard Salah (Open from Fajr to Midnight)
-  if (dua.id === "dua_14_ayatul_kursi") {
-    const lbl = formatWindowRangeLabel(morningStart, eveningEnd, appState.locale);
-    if (nowMins < morningStart) return { status: "upcoming", canTick: false, windowLabel: lbl };
-    return { status: "open", canTick: true, windowLabel: lbl };
-  }
-
-  // Morning & Evening Duas (Open during Seasonal Morning Fajr..Zawal OR Seasonal Evening Asr..Midnight)
-  const inMorning = nowMins >= morningStart && nowMins <= morningEnd;
-  const inEvening = nowMins >= eveningStart && nowMins <= eveningEnd;
-
-  if (inMorning) {
+  // 3. Dual-Session Morning & Evening Duas (Including Ayat al-Kursi)
+  // Morning Session: Fajr -> Zawal | Midday Break: Zawal -> Asr (Locked) | Evening Session: Asr -> 11:59 PM (Auto-Reset for New Evening Session)
+  if (session === "morning") {
     return {
       status: "open",
       canTick: true,
+      session: "morning",
       windowLabel: formatWindowRangeLabel(morningStart, morningEnd, appState.locale)
     };
   }
-  if (inEvening) {
+
+  if (session === "evening") {
     return {
       status: "open",
       canTick: true,
+      session: "evening",
       windowLabel: formatWindowRangeLabel(eveningStart, eveningEnd, appState.locale)
     };
   }
-  if (nowMins < morningStart) {
+
+  if (session === "pre_dawn") {
     return {
       status: "upcoming",
       canTick: false,
+      session: "pre_dawn",
       windowLabel: formatWindowRangeLabel(morningStart, morningEnd, appState.locale)
     };
   }
-  // Between Zawal and Asr -> Morning window expired, Evening window opens at Asr
+
+  // Midday break (between Zawal and Asr) -> Morning window expired & locked, Evening session opens & resets at Asr
   const nextAsrTime = formatMinutesToLocalizedTime(eveningStart, appState.locale);
   const midDayLbl =
     appState.locale === "ar"
@@ -1165,7 +1270,7 @@ function evaluateDuaTimeWindow(dua, now = new Date()) {
       : appState.locale === "en"
       ? `Morning Ended • Evening at ${nextAsrTime}`
       : `সকালের ওয়াক্ত শেষ • সন্ধ্যা শুরু ${nextAsrTime}`;
-  return { status: "expired", canTick: false, windowLabel: midDayLbl };
+  return { status: "expired", canTick: false, session: "midday_break", windowLabel: midDayLbl };
 }
 
 function showTimeLockToast(message) {
@@ -1244,13 +1349,15 @@ function renderTasbihOptions() {
 async function toggleDuaCompletion(duaId) {
   const dua = SUNNAH_24_DUAS.find((d) => d.id === duaId);
   if (!dua) return;
+  const now = new Date();
   const todayKey = getTodayKey();
   if (!appState.duaCompletionsByDate) appState.duaCompletionsByDate = {};
   if (!appState.duaCompletionsByDate[todayKey]) appState.duaCompletionsByDate[todayKey] = [];
 
   const list = appState.duaCompletionsByDate[todayKey];
-  const isDone = list.includes(duaId);
-  const winState = evaluateDuaTimeWindow(dua, new Date());
+  const winState = evaluateDuaTimeWindow(dua, now);
+  const storageKey = getDuaStorageEntryKey(duaId, winState.session);
+  const isDone = isDuaCompletedInCurrentSession(dua, now, todayKey);
 
   if (!winState.canTick) {
     const lockMsg =
@@ -1264,9 +1371,12 @@ async function toggleDuaCompletion(duaId) {
   }
 
   if (isDone) {
-    list.splice(list.indexOf(duaId), 1);
+    const idx = list.indexOf(storageKey);
+    if (idx !== -1) list.splice(idx, 1);
   } else {
-    list.push(duaId);
+    if (!list.includes(storageKey)) {
+      list.push(storageKey);
+    }
     if (navigator.vibrate) navigator.vibrate(20);
   }
   await saveAndSealState();
@@ -1879,4 +1989,5 @@ function getNaflPrayersScheduleList(now = new Date()) {
     }
   ];
 }
+
 
