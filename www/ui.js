@@ -1342,8 +1342,8 @@ function renderDuas() {
 
   const lang = appState.locale || "bn";
   const todayKey = getTodayKey();
-  const completedDuas = (appState.duaCompletionsByDate && appState.duaCompletionsByDate[todayKey]) || [];
   const now = new Date();
+  const sessionInfo = getActiveAdhkarSessionInfo(now);
 
   SUNNAH_24_DUAS.forEach((dua) => {
     const title = lang === "bn" ? dua.title_bn : lang === "ar" ? dua.title_ar : dua.title_en;
@@ -1352,13 +1352,20 @@ function renderDuas() {
     const meaning = lang === "bn" ? dua.meaning_bn : lang === "ar" ? dua.meaning_ar : dua.meaning_en;
     const virtue = lang === "bn" ? dua.virtue_bn : lang === "ar" ? dua.virtue_ar : dua.virtue_en;
 
-    const isDone = completedDuas.includes(dua.id);
+    const isDone = isDuaCompletedInCurrentSession(dua, now, todayKey);
     const winState = evaluateDuaTimeWindow(dua, now);
     const isLocked = !winState.canTick && !isDone;
+    const isEveningSession = sessionInfo.session === "evening" && DUAL_SESSION_DUA_IDS.has(dua.id);
 
     let btnLabel = "";
     if (isDone) {
-      btnLabel = lang === "ar" ? "✓ تم الذكر اليوم" : lang === "en" ? "✓ Recited Today" : "✓ আজ পাঠ সম্পন্ন";
+      if (isEveningSession) {
+        btnLabel = lang === "ar" ? "✓ تم الذكر مساءً" : lang === "en" ? "✓ Recited (Evening)" : "✓ সন্ধ্যার পাঠ সম্পন্ন";
+      } else if (sessionInfo.session === "morning" && DUAL_SESSION_DUA_IDS.has(dua.id)) {
+        btnLabel = lang === "ar" ? "✓ تم الذكر صباحاً" : lang === "en" ? "✓ Recited (Morning)" : "✓ সকালের পাঠ সম্পন্ন";
+      } else {
+        btnLabel = lang === "ar" ? "✓ تم الذكر اليوم" : lang === "en" ? "✓ Recited Today" : "✓ আজ পাঠ সম্পন্ন";
+      }
     } else if (winState.status === "expired") {
       btnLabel = lang === "ar" ? "🔒 انتهى الوقت" : lang === "en" ? "🔒 Window Expired" : "🔒 সময় সমাপ্ত";
     } else if (winState.status === "upcoming") {
@@ -1394,8 +1401,7 @@ function renderDuas() {
     container.appendChild(card);
   });
 
-  const totalDuas = SUNNAH_24_DUAS.length;
-  const doneDuasCount = completedDuas.length;
+  const { done: doneDuasCount, total: totalDuas } = getActiveSessionDuasStats(now, todayKey);
   const duaPct = totalDuas > 0 ? Math.round((doneDuasCount / totalDuas) * 100) : 0;
   updateSvgCircleProgress("dua-progress-ring-circle", duaPct, DUA_RING_CIRCUMFERENCE);
   const duaLabelEl = document.getElementById("dua-progress-text");
@@ -1744,7 +1750,7 @@ function renderCategoryBreakdownGraph(dateKeysArray, barsContainerId, adviceCont
       ? ["dua_10_subhanallahi_adada", "dua_11_ilman_nafia", "dua_14_ayatul_kursi"]
       : [];
     const eveningDuaIds = cat.includeEveningDuas
-      ? ["dua_01_kalimat_tammat", "dua_15_baqarah_last2"]
+      ? ["dua_01_kalimat_tammat", "dua_15_baqarah_last2", "dua_14_ayatul_kursi::evening"]
       : [];
     const trackedDuaIds = [...morningDuaIds, ...eveningDuaIds];
 
@@ -4711,11 +4717,9 @@ function syncMasterSectionsLiveProgress() {
     hubSummaryPillEl.classList.toggle("all-completed", isAllComplete);
   }
 
-  // Sync Masnoon Adhkar launcher card progress (3-state color-coded pill)
+  // Sync Masnoon Adhkar launcher card progress (3-state color-coded pill, session-aware)
   const todayKey = getTodayKey();
-  const completedDuas = (appState.duaCompletionsByDate && appState.duaCompletionsByDate[todayKey]) || [];
-  const totalDuas = SUNNAH_24_DUAS.length;
-  const doneDuas = completedDuas.length;
+  const { done: doneDuas, total: totalDuas } = getActiveSessionDuasStats(now, todayKey);
 
   const adhkarBadgeEl = document.getElementById("badge-count-adhkar");
   if (adhkarBadgeEl) {
@@ -4825,8 +4829,7 @@ function updateActiveMasterHeaderUI(sectionId) {
     }
   } else if (sectionId === "sec-adhkar") {
     const todayKey = getTodayKey();
-    const doneDuas = ((appState.duaCompletionsByDate && appState.duaCompletionsByDate[todayKey]) || []).length;
-    const totalDuas = SUNNAH_24_DUAS.length;
+    const { done: doneDuas, total: totalDuas } = getActiveSessionDuasStats(now, todayKey);
     if (badgeEl) {
       badgeEl.textContent = `${localizeDigits(doneDuas, lang)}/${localizeDigits(totalDuas, lang)}`;
     }
@@ -6377,6 +6380,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 });
+
 
 
 
