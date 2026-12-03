@@ -2920,7 +2920,7 @@ jobs:
           cat << 'EOF' > "$WIDGET_DRAWABLE_DIR/widget_unified_bg_light.xml"
           <?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-              <gradient android:startColor="#FFFFFF" android:centerColor="#F5FAF7" android:endColor="#EAF5EE" android:angle="135" />
+              <solid android:color="#F6FBF8" />
               <corners android:radius="22dp" />
               <stroke android:width="1.2dp" android:color="#CBE3D4" />
           </shape>
@@ -2930,7 +2930,7 @@ jobs:
           cat << 'EOF' > "$WIDGET_DRAWABLE_DIR/widget_unified_bg_dark.xml"
           <?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-              <gradient android:startColor="#0C1C16" android:centerColor="#10251D" android:endColor="#152E24" android:angle="135" />
+              <solid android:color="#10251D" />
               <corners android:radius="22dp" />
               <stroke android:width="1.2dp" android:color="#234D3C" />
           </shape>
@@ -2980,7 +2980,7 @@ jobs:
           cat << 'EOF' > "$WIDGET_DRAWABLE_DIR/widget_active_pill_light.xml"
           <?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-              <gradient android:startColor="#D1FAE5" android:endColor="#A7F3D0" android:angle="90" />
+              <solid android:color="#C6F0D8" />
               <corners android:radius="14dp" />
               <stroke android:width="1.4dp" android:color="#10B981" />
           </shape>
@@ -2990,7 +2990,7 @@ jobs:
           cat << 'EOF' > "$WIDGET_DRAWABLE_DIR/widget_active_pill_dark.xml"
           <?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-              <gradient android:startColor="#065F46" android:endColor="#047857" android:angle="90" />
+              <solid android:color="#0A5C43" />
               <corners android:radius="14dp" />
               <stroke android:width="1.4dp" android:color="#34D399" />
           </shape>
@@ -3000,7 +3000,7 @@ jobs:
           cat << 'EOF' > "$WIDGET_DRAWABLE_DIR/widget_inspected_pill_light.xml"
           <?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-              <gradient android:startColor="#FEF3C7" android:endColor="#FDE68A" android:angle="90" />
+              <solid android:color="#FDEAA8" />
               <corners android:radius="14dp" />
               <stroke android:width="1.4dp" android:color="#F59E0B" />
           </shape>
@@ -3010,7 +3010,7 @@ jobs:
           cat << 'EOF' > "$WIDGET_DRAWABLE_DIR/widget_inspected_pill_dark.xml"
           <?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-              <gradient android:startColor="#78350F" android:endColor="#92400E" android:angle="90" />
+              <solid android:color="#7C3A12" />
               <corners android:radius="14dp" />
               <stroke android:width="1.4dp" android:color="#FBBF24" />
           </shape>
@@ -3050,7 +3050,7 @@ jobs:
           cat << 'EOF' > "$WIDGET_DRAWABLE_DIR/widget_brand_badge_bg.xml"
           <?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-              <gradient android:startColor="#10B981" android:centerColor="#059669" android:endColor="#064E3B" android:angle="135" />
+              <solid android:color="#065F46" />
               <corners android:radius="15dp" />
               <stroke android:width="1.2dp" android:color="#FDE047" />
           </shape>
@@ -3157,15 +3157,18 @@ jobs:
               android:padding="12dp">
 
               <!-- 1. TOP HEADER: Triple Calendar Info Area (Left) + Sunnah 24 App Logo Launcher (Right) -->
-              <RelativeLayout
+              <LinearLayout
                   android:layout_width="match_parent"
-                  android:layout_height="wrap_content">
+                  android:layout_height="wrap_content"
+                  android:baselineAligned="false"
+                  android:gravity="center_vertical"
+                  android:orientation="horizontal">
 
                   <LinearLayout
                       android:id="@+id/w_calendar_info_area"
-                      android:layout_width="match_parent"
+                      android:layout_width="0dp"
                       android:layout_height="wrap_content"
-                      android:layout_toStartOf="@id/w_right_controls"
+                      android:layout_weight="1"
                       android:layout_marginEnd="8dp"
                       android:orientation="vertical">
 
@@ -3237,8 +3240,6 @@ jobs:
                       android:id="@+id/w_right_controls"
                       android:layout_width="wrap_content"
                       android:layout_height="wrap_content"
-                      android:layout_alignParentEnd="true"
-                      android:layout_centerVertical="true"
                       android:gravity="center_vertical"
                       android:orientation="horizontal">
 
@@ -3278,7 +3279,7 @@ jobs:
                               android:includeFontPadding="false" />
                       </LinearLayout>
                   </LinearLayout>
-              </RelativeLayout>
+              </LinearLayout>
 
               <!-- 2. MIDDLE SOLAR & DUHA TELEMETRY BAR (Tap to toggle Light/Dark widget theme) -->
               <LinearLayout
