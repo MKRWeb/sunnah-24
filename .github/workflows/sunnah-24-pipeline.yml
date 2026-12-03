@@ -589,8 +589,20 @@ jobs:
                 statusEl.textContent = !hasPerm ? strings.subPerm : strings.subReady;
               }
 
-              banner.style.display = "block";
+              banner.style.display = "flex";
+              banner.style.flexDirection = "column";
               banner.classList.remove("hidden");
+
+              const bridge = getNativeBridge();
+              if (bridge && typeof bridge.showUpdateNotification === "function") {
+                try {
+                  bridge.showUpdateNotification(
+                    String(info.versionTag || ""),
+                    String(strings.title || ""),
+                    String(!hasPerm ? strings.subPerm : strings.subReady)
+                  );
+                } catch (_) {}
+              }
             }
 
             function triggerNativeInstallation(info) {
@@ -941,7 +953,7 @@ jobs:
               startInstall: handleActionButtonClick
             });
 
-            document.addEventListener("DOMContentLoaded", () => {
+            function initOtaManager() {
               const webApkBtn = document.getElementById("web-apk-download-btn");
               if (webApkBtn && !isNativeAndroidContext()) {
                 webApkBtn.classList.remove("hidden");
@@ -951,8 +963,14 @@ jobs:
               }
 
               injectManualUpdateCheckButton();
-              scheduleUpdateCheck(1200);
-            });
+              scheduleUpdateCheck(800);
+            }
+
+            if (document.readyState === "loading") {
+              document.addEventListener("DOMContentLoaded", initOtaManager);
+            } else {
+              initOtaManager();
+            }
 
             document.addEventListener("visibilitychange", () => {
               if (document.visibilityState === "visible") {
@@ -960,6 +978,7 @@ jobs:
               }
             });
           })(window);
+
           S24_OTA_MANAGER_EOF
 
           # Keep s24_apk_ota_manager.js conditionally loaded only when self-update is supported (sideload/web)
@@ -1183,6 +1202,7 @@ jobs:
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
               <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
           </manifest>
           EOF
           sed -i 's/^          //' "$SIDELOAD_MANIFEST_DIR/AndroidManifest.xml"
@@ -1379,6 +1399,9 @@ jobs:
           package com.mkrweb.sunnah24;
 
           import android.app.DownloadManager;
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.app.PendingIntent;
           import android.content.BroadcastReceiver;
           import android.content.ContentValues;
           import android.content.Context;
@@ -1401,6 +1424,7 @@ jobs:
           import android.webkit.WebView;
           import android.widget.Toast;
           import androidx.activity.OnBackPressedCallback;
+          import androidx.core.app.NotificationCompat;
           import androidx.core.content.FileProvider;
           import com.getcapacitor.BridgeActivity;
           import java.io.BufferedInputStream;
@@ -1433,9 +1457,14 @@ jobs:
               private final AtomicBoolean isDownloadInProgress = new AtomicBoolean(false);
               private final AtomicBoolean installerLaunchedGuard = new AtomicBoolean(false);
 
+              private static final String OTA_CHANNEL_ID = "sunnah24_ota_updates";
+              private static final int OTA_NOTIFICATION_ID = 2402;
+              private static final int REQ_POST_NOTIFICATIONS = 2401;
+
               private volatile File currentTargetApk = null;
               private volatile File pendingResumeApk = null;
               private volatile String pendingResumeSha256 = "";
+              private volatile String lastNotifiedVersionTag = "";
 
               private final BroadcastReceiver downloadCompleteReceiver = new BroadcastReceiver() {
                   @Override
@@ -1466,6 +1495,13 @@ jobs:
                   IntentFilter filter = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
                   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                       registerReceiver(downloadCompleteReceiver, filter, Context.RECEIVER_EXPORTED);
+                      if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                          != PackageManager.PERMISSION_GRANTED) {
+                          requestPermissions(
+                              new String[]{android.Manifest.permission.POST_NOTIFICATIONS},
+                              REQ_POST_NOTIFICATIONS
+                          );
+                      }
                   } else {
                       registerReceiver(downloadCompleteReceiver, filter);
                   }
@@ -1821,6 +1857,58 @@ jobs:
                   @JavascriptInterface
                   public boolean isSelfUpdateSupported() {
                       return true;
+                  }
+
+                  @JavascriptInterface
+                  public void showUpdateNotification(String versionTag, String title, String body) {
+                      if (versionTag == null || versionTag.trim().isEmpty()) return;
+                      String cleanTag = versionTag.trim();
+                      if (cleanTag.equals(lastNotifiedVersionTag)) {
+                          return;
+                      }
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                          && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                          != PackageManager.PERMISSION_GRANTED) {
+                          return;
+                      }
+
+                      NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                      if (nm == null) return;
+
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                          NotificationChannel channel = new NotificationChannel(
+                              OTA_CHANNEL_ID,
+                              "App Updates",
+                              NotificationManager.IMPORTANCE_HIGH
+                          );
+                          channel.setDescription("Notifications when a new Sunnah 24 APK release is available");
+                          nm.createNotificationChannel(channel);
+                      }
+
+                      Intent launchIntent = new Intent(MainActivity.this, MainActivity.class);
+                      launchIntent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                      launchIntent.putExtra("s24_trigger_ota", true);
+
+                      int pendingFlags = PendingIntent.FLAG_UPDATE_CURRENT
+                          | (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? PendingIntent.FLAG_IMMUTABLE : 0);
+                      PendingIntent pi = PendingIntent.getActivity(
+                          MainActivity.this,
+                          OTA_NOTIFICATION_ID,
+                          launchIntent,
+                          pendingFlags
+                      );
+
+                      NotificationCompat.Builder builder =
+                          new NotificationCompat.Builder(MainActivity.this, OTA_CHANNEL_ID)
+                              .setSmallIcon(getApplicationInfo().icon)
+                              .setContentTitle(title != null && !title.isEmpty() ? title : "Sunnah 24 Update Available")
+                              .setContentText(body != null && !body.isEmpty() ? body : ("Tap to download and install " + cleanTag))
+                              .setPriority(NotificationCompat.PRIORITY_HIGH)
+                              .setAutoCancel(true)
+                              .setContentIntent(pi);
+
+                      nm.notify(OTA_NOTIFICATION_ID, builder.build());
+                      lastNotifiedVersionTag = cleanTag;
                   }
 
                   @JavascriptInterface
@@ -2197,6 +2285,7 @@ jobs:
               sleep 4
             done
           fi
+
 
 
 
