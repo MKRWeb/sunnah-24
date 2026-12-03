@@ -2614,17 +2614,14 @@ jobs:
               }
 
               // ====================================================================
-              // INTERNATIONAL-STANDARD SOLAR & TIMEZONE PRAYER ENGINE FOR WIDGET
-              // - Uses the exact target city's `tzHours` (UTC offset from JS payload or
-              //   TimeZone.getTimeZone) so Makkah (UTC+3), London (UTC+0), New York
-              //   (UTC-5), Dubai (UTC+4), etc. compute prayer times in THAT city's
-              //   local clock & solar noon (`solarNoonMins = 720 - 4*lon - eqTime + tzHours*60`).
-              // - Evaluates the active/ongoing Waqt at the target city's current local
-              //   time (`cityNowMins` / `cityNowSecs` = device UTC time + city `tzHours`),
-              //   and converts the remaining seconds until the target city's Waqt ends
-              //   accurately without timezone-offset mismatch!
-              // - Supports standard international prayer twilight angles (`fajrAngle`,
-              //   `ishaAngle`, `ishaFixedMins`, `asrShadowFactor`) sent by the app.
+              // INTERNATIONAL-STANDARD SOLAR, TIMEZONE & CIRCULAR-WAQT ENGINE
+              // 1. Pure UTC Offset Clock: Computes `cityMillis = utcMillis + tzHours * 3600000L`
+              //    and reads via `TimeZone.getTimeZone("UTC")` so device timezone/DST never
+              //    introduces offset errors for any country/city worldwide.
+              // 2. Circular 24-Hour Waqt Timeline: Maps `nowSecs` into `[fajrBase, fajrBase+86400)`
+              //    so every ongoing Waqt (`Fajr`, `Duha`, `Dhuhr/Jumu'ah`, `Asr`, `Maghrib`,
+              //    `Isha`, and the 3 Prohibited windows) has exact monotonic bounds:
+              //    `elapsedSecs + remainingSecs == totalWinSecs`.
               // ====================================================================
               private static JSONObject recomputeLiveSolarState(JSONObject cached, String themeOverride, String inspectedWaqt, int timerMode) {
                   JSONObject out = new JSONObject();
@@ -2645,8 +2642,10 @@ jobs:
                       double deviceTzHours = (localCal.get(Calendar.ZONE_OFFSET) + localCal.get(Calendar.DST_OFFSET)) / 3600000.0;
                       double tzHours = cached != null ? cached.optDouble("tzHours", deviceTzHours) : deviceTzHours;
 
-                      // Shift current instant into the selected city's local timezone
-                      long cityNowEpochMs = System.currentTimeMillis() + Math.round((tzHours - deviceTzHours) * 3600000.0);
+                      long utcNowMs = System.currentTimeMillis();
+                      long tzOffsetMs = Math.round(tzHours * 3600000.0);
+                      long cityNowEpochMs = utcNowMs + tzOffsetMs;
+
                       Calendar cityCal = Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"));
                       cityCal.setTimeInMillis(cityNowEpochMs);
 
@@ -2674,41 +2673,48 @@ jobs:
                       int solarNoonMins = (int) Math.round(720.0 - 4.0 * lon - eqTime + tzHours * 60.0);
 
                       int sunHalfDayMins = calcSolarOffsetMins(-0.833, latRad, declRad);
-                      int sunriseMins = solarNoonMins - sunHalfDayMins;
-                      int sunsetMins = solarNoonMins + sunHalfDayMins;
-                      int nightDur = 1440 - (sunsetMins - sunriseMins);
+                      int sunriseMins = ((solarNoonMins - sunHalfDayMins) % 1440 + 1440) % 1440;
+                      int sunsetMins = ((solarNoonMins + sunHalfDayMins) % 1440 + 1440) % 1440;
+                      int nightDur = 1440 - (((sunsetMins - sunriseMins) % 1440 + 1440) % 1440);
 
                       int fajrOff = calcSolarOffsetMins(-fajrAngle, latRad, declRad);
                       int maxFajrOff = sunHalfDayMins + (int) Math.round(nightDur / 7.0) + 35;
-                      int fajrMins = Math.max(120, solarNoonMins - Math.min(fajrOff, maxFajrOff));
+                      int fajrMins = ((solarNoonMins - Math.min(fajrOff, maxFajrOff)) % 1440 + 1440) % 1440;
 
-                      int zawalMins = solarNoonMins - 6;
-                      int dhuhrMins = solarNoonMins + 3;
+                      int zawalMins = ((solarNoonMins - 6) % 1440 + 1440) % 1440;
+                      int dhuhrMins = ((solarNoonMins + 3) % 1440 + 1440) % 1440;
 
                       double zenithDiff = Math.abs(latRad - declRad);
                       double asrAltDeg = Math.toDegrees(Math.atan(1.0 / (asrFactor + Math.tan(zenithDiff))));
-                      int asrMins = solarNoonMins + calcSolarOffsetMins(asrAltDeg, latRad, declRad);
+                      int asrMins = ((solarNoonMins + calcSolarOffsetMins(asrAltDeg, latRad, declRad)) % 1440 + 1440) % 1440;
 
-                      int maghribMins = sunsetMins + 2;
+                      int maghribMins = ((sunsetMins + 2) % 1440 + 1440) % 1440;
                       int ishaMins;
                       if (ishaFixedMins > 0) {
-                          ishaMins = maghribMins + ishaFixedMins;
+                          ishaMins = ((maghribMins + ishaFixedMins) % 1440 + 1440) % 1440;
                       } else {
                           int ishaOff = calcSolarOffsetMins(-ishaAngle, latRad, declRad);
                           int maxIshaOff = sunHalfDayMins + (int) Math.round(nightDur / 7.0) + 35;
-                          ishaMins = Math.min(23 * 60, solarNoonMins + Math.min(ishaOff, maxIshaOff));
+                          ishaMins = ((solarNoonMins + Math.min(ishaOff, maxIshaOff)) % 1440 + 1440) % 1440;
                       }
 
-                      int pSunriseStart = sunriseMins;
-                      int pSunriseEnd = sunriseMins + 15;
-                      int pZawalStart = zawalMins;
-                      int pZawalEnd = dhuhrMins;
-                      int pSunsetStart = sunsetMins - 15;
+                      // Build strictly ordered circular day timeline starting at Fajr (`fajrBaseSec`)
+                      int fajrBaseSec = fajrMins * 60;
+                      int pSunriseStartSec = fajrBaseSec + (((sunriseMins - fajrMins) % 1440 + 1440) % 1440) * 60;
+                      int pSunriseEndSec = pSunriseStartSec + 15 * 60;
+                      int pZawalStartSec = fajrBaseSec + (((zawalMins - fajrMins) % 1440 + 1440) % 1440) * 60;
+                      int pZawalEndSec = fajrBaseSec + (((dhuhrMins - fajrMins) % 1440 + 1440) % 1440) * 60;
+                      int asrStartSec = fajrBaseSec + (((asrMins - fajrMins) % 1440 + 1440) % 1440) * 60;
+                      int pSunsetStartSec = fajrBaseSec + (((sunsetMins - 15 - fajrMins) % 1440 + 1440) % 1440) * 60;
+                      int maghribStartSec = fajrBaseSec + (((maghribMins - fajrMins) % 1440 + 1440) % 1440) * 60;
+                      int ishaStartSec = fajrBaseSec + (((ishaMins - fajrMins) % 1440 + 1440) % 1440) * 60;
+                      int cycleEndSec = fajrBaseSec + 86400;
 
-                      // Use target city's exact local time-of-day (hours, minutes, seconds)
                       int nowMins = cityCal.get(Calendar.HOUR_OF_DAY) * 60 + cityCal.get(Calendar.MINUTE);
-                      int nowSecs = nowMins * 60 + cityCal.get(Calendar.SECOND);
-                      boolean isAfterMaghrib = nowMins >= sunsetMins;
+                      int rawNowSec = nowMins * 60 + cityCal.get(Calendar.SECOND);
+                      int tSec = (rawNowSec < fajrBaseSec) ? (rawNowSec + 86400) : rawNowSec;
+
+                      boolean isAfterMaghrib = (tSec >= maghribStartSec);
                       boolean isJumuah = (dayOfWeek == Calendar.FRIDAY);
 
                       String fajrName = "ar".equals(lang) ? "الفجر" : "en".equals(lang) ? "Fajr" : "ফজর";
@@ -2719,85 +2725,84 @@ jobs:
                       String maghribName = "ar".equals(lang) ? "المغرب" : "en".equals(lang) ? "Maghrib" : "মাগরিব";
                       String ishaName = "ar".equals(lang) ? "العشاء" : "en".equals(lang) ? "Isha" : "ইশা";
 
-                      String fajrRange = formatShortClock(fajrMins, lang) + "-" + formatShortClock((pSunriseStart - 1 + 1440) % 1440, lang);
+                      int pSunriseStartMins = ((pSunriseStartSec / 60) % 1440 + 1440) % 1440;
+                      int pZawalStartMins = ((pZawalStartSec / 60) % 1440 + 1440) % 1440;
+                      int pSunsetStartMins = ((pSunsetStartSec / 60) % 1440 + 1440) % 1440;
+
+                      String fajrRange = formatShortClock(fajrMins, lang) + "-" + formatShortClock((pSunriseStartMins - 1 + 1440) % 1440, lang);
                       String dhuhrRange = formatShortClock(dhuhrMins, lang) + "-" + formatShortClock((asrMins - 1 + 1440) % 1440, lang);
-                      String asrRange = formatShortClock(asrMins, lang) + "-" + formatShortClock((pSunsetStart - 1 + 1440) % 1440, lang);
+                      String asrRange = formatShortClock(asrMins, lang) + "-" + formatShortClock((pSunsetStartMins - 1 + 1440) % 1440, lang);
                       String maghribRange = formatShortClock(maghribMins, lang) + "-" + formatShortClock((ishaMins - 1 + 1440) % 1440, lang);
                       String ishaRange = formatShortClock(ishaMins, lang) + "-" + formatShortClock((fajrMins - 1 + 1440) % 1440, lang);
 
-                      // Live active/ongoing Waqt detection in the target city's local time window
+                      // Identify exact ongoing window `[winStartSec, winEndSec)` on circular timeline
                       String liveActiveWaqtKey = "isha";
                       String liveActiveTitle = ishaName;
-                      int winStartMins = ishaMins;
-                      int winEndMins = fajrMins + 1440;
-                      int posSecs = nowSecs;
+                      int winStartSec = ishaStartSec;
+                      int winEndSec = cycleEndSec;
                       boolean isProhibitedNow = false;
 
-                      if (nowMins >= fajrMins && nowMins < pSunriseStart) {
+                      if (tSec >= fajrBaseSec && tSec < pSunriseStartSec) {
                           liveActiveWaqtKey = "fajr";
                           liveActiveTitle = fajrName;
-                          winStartMins = fajrMins;
-                          winEndMins = pSunriseStart;
-                      } else if (nowMins >= pSunriseStart && nowMins < pSunriseEnd) {
+                          winStartSec = fajrBaseSec;
+                          winEndSec = pSunriseStartSec;
+                      } else if (tSec >= pSunriseStartSec && tSec < pSunriseEndSec) {
                           liveActiveWaqtKey = "prohibited";
                           liveActiveTitle = "bn".equals(lang) ? "নিষিদ্ধ সময় (সূর্যোদয়)" : "ar".equals(lang) ? "وقت نهي" : "Forbidden (Sunrise)";
-                          winStartMins = pSunriseStart;
-                          winEndMins = pSunriseEnd;
+                          winStartSec = pSunriseStartSec;
+                          winEndSec = pSunriseEndSec;
                           isProhibitedNow = true;
-                      } else if (nowMins >= pSunriseEnd && nowMins < pZawalStart) {
+                      } else if (tSec >= pSunriseEndSec && tSec < pZawalStartSec) {
                           liveActiveWaqtKey = "duha";
                           liveActiveTitle = "bn".equals(lang) ? "চাশত / ইশরাক" : "ar".equals(lang) ? "الضحى" : "Chasht / Duha";
-                          winStartMins = pSunriseEnd;
-                          winEndMins = pZawalStart;
-                      } else if (nowMins >= pZawalStart && nowMins < pZawalEnd) {
+                          winStartSec = pSunriseEndSec;
+                          winEndSec = pZawalStartSec;
+                      } else if (tSec >= pZawalStartSec && tSec < pZawalEndSec) {
                           liveActiveWaqtKey = "prohibited";
                           liveActiveTitle = "bn".equals(lang) ? "নিষিদ্ধ সময় (দ্বিপ্রহর)" : "ar".equals(lang) ? "وقت نهي" : "Forbidden (Zawal)";
-                          winStartMins = pZawalStart;
-                          winEndMins = pZawalEnd;
+                          winStartSec = pZawalStartSec;
+                          winEndSec = pZawalEndSec;
                           isProhibitedNow = true;
-                      } else if (nowMins >= pZawalEnd && nowMins < asrMins) {
+                      } else if (tSec >= pZawalEndSec && tSec < asrStartSec) {
                           liveActiveWaqtKey = "dhuhr";
                           liveActiveTitle = dhuhrName;
-                          winStartMins = pZawalEnd;
-                          winEndMins = asrMins;
-                      } else if (nowMins >= asrMins && nowMins < pSunsetStart) {
+                          winStartSec = pZawalEndSec;
+                          winEndSec = asrStartSec;
+                      } else if (tSec >= asrStartSec && tSec < pSunsetStartSec) {
                           liveActiveWaqtKey = "asr";
                           liveActiveTitle = asrName;
-                          winStartMins = asrMins;
-                          winEndMins = pSunsetStart;
-                      } else if (nowMins >= pSunsetStart && nowMins < maghribMins) {
+                          winStartSec = asrStartSec;
+                          winEndSec = pSunsetStartSec;
+                      } else if (tSec >= pSunsetStartSec && tSec < maghribStartSec) {
                           liveActiveWaqtKey = "prohibited";
                           liveActiveTitle = "bn".equals(lang) ? "নিষিদ্ধ সময় (সূর্যাস্ত)" : "ar".equals(lang) ? "وقت نهي" : "Forbidden (Sunset)";
-                          winStartMins = pSunsetStart;
-                          winEndMins = maghribMins;
+                          winStartSec = pSunsetStartSec;
+                          winEndSec = maghribStartSec;
                           isProhibitedNow = true;
-                      } else if (nowMins >= maghribMins && nowMins < ishaMins) {
+                      } else if (tSec >= maghribStartSec && tSec < ishaStartSec) {
                           liveActiveWaqtKey = "maghrib";
                           liveActiveTitle = maghribName;
-                          winStartMins = maghribMins;
-                          winEndMins = ishaMins;
+                          winStartSec = maghribStartSec;
+                          winEndSec = ishaStartSec;
                       } else {
                           liveActiveWaqtKey = "isha";
                           liveActiveTitle = ishaName;
-                          winStartMins = ishaMins;
-                          winEndMins = fajrMins + 1440;
-                          if (nowMins < fajrMins) {
-                              posSecs = nowSecs + 86400;
-                          }
+                          winStartSec = ishaStartSec;
+                          winEndSec = cycleEndSec;
                       }
 
-                      // Map target city's window end back onto real device epoch milliseconds for AlarmManager
-                      Calendar cityStartOfDay = (Calendar) cityCal.clone();
-                      cityStartOfDay.set(Calendar.HOUR_OF_DAY, 0);
-                      cityStartOfDay.set(Calendar.MINUTE, 0);
-                      cityStartOfDay.set(Calendar.SECOND, 0);
-                      cityStartOfDay.set(Calendar.MILLISECOND, 0);
-                      long nextTransitionCityMs = cityStartOfDay.getTimeInMillis() + (winEndMins * 60000L);
-                      long nextTransitionEpochMs = nextTransitionCityMs - Math.round((tzHours - deviceTzHours) * 3600000.0);
+                      // Convert next boundary back to real device UTC epoch ms for AlarmManager
+                      Calendar cityMidnight = (Calendar) cityCal.clone();
+                      cityMidnight.set(Calendar.HOUR_OF_DAY, 0);
+                      cityMidnight.set(Calendar.MINUTE, 0);
+                      cityMidnight.set(Calendar.SECOND, 0);
+                      cityMidnight.set(Calendar.MILLISECOND, 0);
+                      long nextTransitionEpochMs = cityMidnight.getTimeInMillis() + (winEndSec * 1000L) - tzOffsetMs;
 
-                      int elapsedSecs = Math.max(0, posSecs - winStartMins * 60);
-                      int remainingSecs = Math.max(0, winEndMins * 60 - posSecs);
-                      int totalWinSecs = Math.max(1, (winEndMins - winStartMins) * 60);
+                      int totalWinSecs = Math.max(1, winEndSec - winStartSec);
+                      int elapsedSecs = Math.max(0, Math.min(totalWinSecs, tSec - winStartSec));
+                      int remainingSecs = Math.max(0, winEndSec - tSec);
                       int progressPct = Math.max(4, Math.min(100, (int) Math.round((elapsedSecs * 100.0) / totalWinSecs)));
 
                       String elapsedTimerStr = formatLiveCountdownWithSeconds(elapsedSecs, lang);
@@ -2811,48 +2816,34 @@ jobs:
                       boolean hasManualInspection = inspectedWaqt != null && !inspectedWaqt.isEmpty();
                       if (hasManualInspection) {
                           highlightedWaqtKey = inspectedWaqt;
-                          int targetStart = fajrMins;
-                          int targetEnd = pSunriseStart;
+                          int targetStartSec = fajrBaseSec;
+                          int targetEndSec = pSunriseStartSec;
                           String targetName = fajrName;
                           if ("dhuhr".equals(inspectedWaqt)) {
-                              targetStart = dhuhrMins;
-                              targetEnd = asrMins;
+                              targetStartSec = pZawalEndSec;
+                              targetEndSec = asrStartSec;
                               targetName = dhuhrName;
                           } else if ("asr".equals(inspectedWaqt)) {
-                              targetStart = asrMins;
-                              targetEnd = pSunsetStart;
+                              targetStartSec = asrStartSec;
+                              targetEndSec = pSunsetStartSec;
                               targetName = asrName;
                           } else if ("maghrib".equals(inspectedWaqt)) {
-                              targetStart = maghribMins;
-                              targetEnd = ishaMins;
+                              targetStartSec = maghribStartSec;
+                              targetEndSec = ishaStartSec;
                               targetName = maghribName;
                           } else if ("isha".equals(inspectedWaqt)) {
-                              targetStart = ishaMins;
-                              targetEnd = fajrMins + 1440;
+                              targetStartSec = ishaStartSec;
+                              targetEndSec = cycleEndSec;
                               targetName = ishaName;
                           }
 
-                          boolean isTargetCurrentlyActive = false;
-                          int secsTarget = 0;
-                          if ("isha".equals(inspectedWaqt)) {
-                              int adjNow = nowMins < fajrMins ? nowMins + 1440 : nowMins;
-                              if (adjNow >= targetStart && adjNow < targetEnd) {
-                                  isTargetCurrentlyActive = true;
-                                  secsTarget = Math.max(0, targetEnd * 60 - adjNow * 60 - cityCal.get(Calendar.SECOND));
-                              } else {
-                                  int minsUntil = targetStart - nowMins;
-                                  if (minsUntil < 0) minsUntil += 1440;
-                                  secsTarget = Math.max(0, minsUntil * 60 - cityCal.get(Calendar.SECOND));
-                              }
+                          boolean isTargetCurrentlyActive = (tSec >= targetStartSec && tSec < targetEndSec);
+                          int secsTarget;
+                          if (isTargetCurrentlyActive) {
+                              secsTarget = Math.max(0, targetEndSec - tSec);
                           } else {
-                              if (nowMins >= targetStart && nowMins < targetEnd) {
-                                  isTargetCurrentlyActive = true;
-                                  secsTarget = Math.max(0, targetEnd * 60 - nowSecs);
-                              } else {
-                                  int minsUntil = targetStart - nowMins;
-                                  if (minsUntil < 0) minsUntil += 1440;
-                                  secsTarget = Math.max(0, minsUntil * 60 - cityCal.get(Calendar.SECOND));
-                              }
+                              int adjStart = (targetStartSec > tSec) ? targetStartSec : (targetStartSec + 86400);
+                              secsTarget = Math.max(0, adjStart - tSec);
                           }
 
                           String liveTargetTimer = formatLiveCountdownWithSeconds(secsTarget, lang);
@@ -2938,7 +2929,8 @@ jobs:
                       gregFmt.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
                       String gregLine = gregFmt.format(new Date(cityNowEpochMs));
 
-                      String duhaRange = formatShortClock(pSunriseEnd, lang) + "-" + formatShortClock(pZawalStart, lang);
+                      int pSunriseEndMins = ((pSunriseEndSec / 60) % 1440 + 1440) % 1440;
+                      String duhaRange = formatShortClock(pSunriseEndMins, lang) + "-" + formatShortClock(pZawalStartMins, lang);
                       String duhaPillText = "bn".equals(lang) ? ("চাশত " + duhaRange)
                           : "ar".equals(lang) ? ("الضحى " + duhaRange)
                           : ("Duha " + duhaRange);
