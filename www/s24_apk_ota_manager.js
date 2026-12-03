@@ -295,8 +295,20 @@
       statusEl.textContent = !hasPerm ? strings.subPerm : strings.subReady;
     }
 
-    banner.style.display = "block";
+    banner.style.display = "flex";
+    banner.style.flexDirection = "column";
     banner.classList.remove("hidden");
+
+    const bridge = getNativeBridge();
+    if (bridge && typeof bridge.showUpdateNotification === "function") {
+      try {
+        bridge.showUpdateNotification(
+          String(info.versionTag || ""),
+          String(strings.title || ""),
+          String(!hasPerm ? strings.subPerm : strings.subReady)
+        );
+      } catch (_) {}
+    }
   }
 
   function triggerNativeInstallation(info) {
@@ -647,7 +659,7 @@
     startInstall: handleActionButtonClick
   });
 
-  document.addEventListener("DOMContentLoaded", () => {
+  function initOtaManager() {
     const webApkBtn = document.getElementById("web-apk-download-btn");
     if (webApkBtn && !isNativeAndroidContext()) {
       webApkBtn.classList.remove("hidden");
@@ -657,8 +669,14 @@
     }
 
     injectManualUpdateCheckButton();
-    scheduleUpdateCheck(1200);
-  });
+    scheduleUpdateCheck(800);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initOtaManager);
+  } else {
+    initOtaManager();
+  }
 
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") {
@@ -666,4 +684,5 @@
     }
   });
 })(window);
+
 
