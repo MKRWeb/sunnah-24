@@ -2224,7 +2224,10 @@ jobs:
                       || Intent.ACTION_DATE_CHANGED.equals(action) || Intent.ACTION_BOOT_COMPLETED.equals(action)) {
                       // Clear manual waqt inspection on automatic prayer transition / explicit refresh so live active Waqt always shines
                       if (ACTION_WIDGET_REFRESH.equals(action)) {
-                          prefs.edit().putString(KEY_INSPECTED_WAQT, "").apply();
+                          prefs.edit()
+                              .putString(KEY_INSPECTED_WAQT, "")
+                              .putString(KEY_WIDGET_THEME_OVERRIDE, "")
+                              .apply();
                       }
                   }
 
@@ -2507,36 +2510,67 @@ jobs:
                       String highlightedWaqtKey = liveActiveWaqtKey;
                       boolean isInspectingOther = inspectedWaqt != null && !inspectedWaqt.isEmpty() && !inspectedWaqt.equals(liveActiveWaqtKey);
 
-                      if (isInspectingOther) {
+                      boolean hasManualInspection = inspectedWaqt != null && !inspectedWaqt.isEmpty();
+                      if (hasManualInspection) {
                           highlightedWaqtKey = inspectedWaqt;
                           int targetStart = fajrMins;
+                          int targetEnd = pSunriseStart;
                           String targetName = fajrName;
-                          String targetRange = fajrRange;
                           if ("dhuhr".equals(inspectedWaqt)) {
                               targetStart = dhuhrMins;
+                              targetEnd = asrMins;
                               targetName = dhuhrName;
-                              targetRange = dhuhrRange;
                           } else if ("asr".equals(inspectedWaqt)) {
                               targetStart = asrMins;
+                              targetEnd = pSunsetStart;
                               targetName = asrName;
-                              targetRange = asrRange;
                           } else if ("maghrib".equals(inspectedWaqt)) {
                               targetStart = maghribMins;
+                              targetEnd = ishaMins;
                               targetName = maghribName;
-                              targetRange = maghribRange;
                           } else if ("isha".equals(inspectedWaqt)) {
                               targetStart = ishaMins;
+                              targetEnd = fajrMins + 1440;
                               targetName = ishaName;
-                              targetRange = ishaRange;
                           }
-                          int minsUntil = targetStart - nowMins;
-                          if (minsUntil < 0) minsUntil += 1440;
-                          String untilStr = String.format(Locale.US, "%d:%02d", minsUntil / 60, minsUntil % 60);
-                          footerStatusLine = "bn".equals(lang)
-                              ? ("📌 " + targetName + " (" + targetRange + ") • শুরু হতে বাকি " + localizeDigits(untilStr, lang))
-                              : "ar".equals(lang)
-                              ? ("📌 " + targetName + " (" + targetRange + ") • يبدأ بعد " + localizeDigits(untilStr, lang))
-                              : ("📌 " + targetName + " (" + targetRange + ") • Starts in " + untilStr);
+
+                          boolean isTargetCurrentlyActive = false;
+                          int secsTarget = 0;
+                          if ("isha".equals(inspectedWaqt)) {
+                              int adjNow = nowMins < fajrMins ? nowMins + 1440 : nowMins;
+                              if (adjNow >= targetStart && adjNow < targetEnd) {
+                                  isTargetCurrentlyActive = true;
+                                  secsTarget = Math.max(0, targetEnd * 60 - adjNow * 60 - cal.get(Calendar.SECOND));
+                              } else {
+                                  int minsUntil = targetStart - nowMins;
+                                  if (minsUntil < 0) minsUntil += 1440;
+                                  secsTarget = Math.max(0, minsUntil * 60 - cal.get(Calendar.SECOND));
+                              }
+                          } else {
+                              if (nowMins >= targetStart && nowMins < targetEnd) {
+                                  isTargetCurrentlyActive = true;
+                                  secsTarget = Math.max(0, targetEnd * 60 - nowSecs);
+                              } else {
+                                  int minsUntil = targetStart - nowMins;
+                                  if (minsUntil < 0) minsUntil += 1440;
+                                  secsTarget = Math.max(0, minsUntil * 60 - cal.get(Calendar.SECOND));
+                              }
+                          }
+
+                          String liveTargetTimer = String.format(Locale.US, "%d:%02d", secsTarget / 3600, (secsTarget % 3600) / 60);
+                          if (isTargetCurrentlyActive) {
+                              footerStatusLine = "bn".equals(lang)
+                                  ? ("⏳ " + targetName + " শেষ হতে বাকি " + localizeDigits(liveTargetTimer, lang))
+                                  : "ar".equals(lang)
+                                  ? ("⏳ المتبقي لانتهاء " + targetName + " " + localizeDigits(liveTargetTimer, lang))
+                                  : ("⏳ " + targetName + " ends in " + liveTargetTimer);
+                          } else {
+                              footerStatusLine = "bn".equals(lang)
+                                  ? ("📌 " + targetName + " শুরু হতে বাকি " + localizeDigits(liveTargetTimer, lang))
+                                  : "ar".equals(lang)
+                                  ? ("📌 " + targetName + " يبدأ بعد " + localizeDigits(liveTargetTimer, lang))
+                                  : ("📌 " + targetName + " starts in " + liveTargetTimer);
+                          }
                       } else {
                           if (timerMode == 1) {
                               footerStatusLine = "bn".equals(lang)
@@ -3259,7 +3293,7 @@ jobs:
                           android:background="@drawable/widget_brand_badge_bg"
                           android:gravity="center"
                           android:orientation="vertical"
-                          android:padding="3dp">
+                          android:paddingStart="1dp" android:paddingEnd="1dp" android:paddingTop="3dp" android:paddingBottom="3dp">
 
                           <TextView
                               android:layout_width="wrap_content"
@@ -3362,10 +3396,10 @@ jobs:
                       android:background="@drawable/widget_idle_pill_light"
                       android:gravity="center"
                       android:orientation="vertical"
-                      android:padding="3dp">
+                      android:paddingStart="1dp" android:paddingEnd="1dp" android:paddingTop="3dp" android:paddingBottom="3dp">
                       <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_w_fajr" android:contentDescription="Fajr" />
                       <TextView android:id="@+id/w_fajr_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="ফজর" android:textSize="11sp" android:textStyle="bold" android:maxLines="1" />
-                      <TextView android:id="@+id/w_fajr_range" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:text="০৫:১৫-০৬:৩৬" android:textSize="8.3sp" android:maxLines="1" />
+                      <TextView android:id="@+id/w_fajr_range" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:text="০৫:১৫-০৬:৩৬" android:textSize="7.4sp" android:maxLines="1" android:includeFontPadding="false" />
                   </LinearLayout>
 
                   <LinearLayout
@@ -3377,10 +3411,10 @@ jobs:
                       android:background="@drawable/widget_idle_pill_light"
                       android:gravity="center"
                       android:orientation="vertical"
-                      android:padding="3dp">
+                      android:paddingStart="1dp" android:paddingEnd="1dp" android:paddingTop="3dp" android:paddingBottom="3dp">
                       <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_w_dhuhr" android:contentDescription="Dhuhr" />
                       <TextView android:id="@+id/w_dhuhr_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="জুমু'আ" android:textSize="11sp" android:textStyle="bold" android:maxLines="1" />
-                      <TextView android:id="@+id/w_dhuhr_range" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:text="১১:৫৭-০২:৫৪" android:textSize="8.3sp" android:maxLines="1" />
+                      <TextView android:id="@+id/w_dhuhr_range" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:text="১১:৫৭-০২:৫৪" android:textSize="7.4sp" android:maxLines="1" android:includeFontPadding="false" />
                   </LinearLayout>
 
                   <LinearLayout
@@ -3392,10 +3426,10 @@ jobs:
                       android:background="@drawable/widget_idle_pill_light"
                       android:gravity="center"
                       android:orientation="vertical"
-                      android:padding="3dp">
+                      android:paddingStart="1dp" android:paddingEnd="1dp" android:paddingTop="3dp" android:paddingBottom="3dp">
                       <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_w_asr" android:contentDescription="Asr" />
                       <TextView android:id="@+id/w_asr_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="আসর" android:textSize="11sp" android:textStyle="bold" android:maxLines="1" />
-                      <TextView android:id="@+id/w_asr_range" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:text="০২:৫৫-০৫:১৪" android:textSize="8.3sp" android:maxLines="1" />
+                      <TextView android:id="@+id/w_asr_range" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:text="০২:৫৫-০৫:১৪" android:textSize="7.4sp" android:maxLines="1" android:includeFontPadding="false" />
                   </LinearLayout>
 
                   <LinearLayout
@@ -3407,10 +3441,10 @@ jobs:
                       android:background="@drawable/widget_idle_pill_light"
                       android:gravity="center"
                       android:orientation="vertical"
-                      android:padding="3dp">
+                      android:paddingStart="1dp" android:paddingEnd="1dp" android:paddingTop="3dp" android:paddingBottom="3dp">
                       <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_w_maghrib" android:contentDescription="Maghrib" />
                       <TextView android:id="@+id/w_maghrib_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="মাগরিব" android:textSize="11sp" android:textStyle="bold" android:maxLines="1" />
-                      <TextView android:id="@+id/w_maghrib_range" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:text="০৫:১৭-০৬:৩৫" android:textSize="8.3sp" android:maxLines="1" />
+                      <TextView android:id="@+id/w_maghrib_range" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:text="০৫:১৭-০৬:৩৫" android:textSize="7.4sp" android:maxLines="1" android:includeFontPadding="false" />
                   </LinearLayout>
 
                   <LinearLayout
@@ -3421,10 +3455,10 @@ jobs:
                       android:background="@drawable/widget_active_pill_light"
                       android:gravity="center"
                       android:orientation="vertical"
-                      android:padding="3dp">
+                      android:paddingStart="1dp" android:paddingEnd="1dp" android:paddingTop="3dp" android:paddingBottom="3dp">
                       <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_w_isha" android:contentDescription="Isha" />
                       <TextView android:id="@+id/w_isha_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="ইশা" android:textSize="11sp" android:textStyle="bold" android:maxLines="1" />
-                      <TextView android:id="@+id/w_isha_range" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:text="০৬:৩৬-০৫:১০" android:textSize="8.3sp" android:maxLines="1" />
+                      <TextView android:id="@+id/w_isha_range" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:text="০৬:৩৬-০৫:১০" android:textSize="7.4sp" android:maxLines="1" android:includeFontPadding="false" />
                   </LinearLayout>
               </LinearLayout>
 
