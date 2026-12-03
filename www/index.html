@@ -4999,18 +4999,35 @@
 
 
 
-  <!-- ========================================================================
-     1) ADD THIS SINGLE LINE AT THE BOTTOM OF `www/index.html` RIGHT AFTER
-        `<script src="ui.js"></script>` AND BEFORE `</body>`:
-     ======================================================================== -->
   <script src="data/i18n-data.js"></script>
   <script src="data/habits-duas-data.js"></script>
   <script src="data/locations-data.js"></script>
   <script src="storage.js"></script>
   <script src="astronomy.js"></script>
   <script src="ui.js"></script>
-  <script src="s24_apk_ota_manager.js"></script>
+  <script>
+    (function () {
+      var isNativeShell =
+        Boolean(window.AndroidDownloader) ||
+        Boolean(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) ||
+        window.location.protocol === "capacitor:" ||
+        window.location.protocol === "file:";
+      var allowOta =
+        !isNativeShell ||
+        Boolean(
+          window.AndroidDownloader &&
+          typeof window.AndroidDownloader.isSelfUpdateSupported === "function" &&
+          window.AndroidDownloader.isSelfUpdateSupported()
+        );
+      if (allowOta) {
+        var s = document.createElement("script");
+        s.src = "s24_apk_ota_manager.js";
+        document.body.appendChild(s);
+      }
+    })();
+  </script>
 </body>
 </html>
+
 
 
