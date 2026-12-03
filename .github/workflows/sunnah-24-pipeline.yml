@@ -2613,7 +2613,19 @@ jobs:
                   return new int[]{hYear, Math.max(1, Math.min(12, hMonth)), Math.max(1, Math.min(30, hDay))};
               }
 
-              // Autonomous NOAA Solar & Regional Calendar Engine synchronized with App Telemetry
+              // ====================================================================
+              // INTERNATIONAL-STANDARD SOLAR & TIMEZONE PRAYER ENGINE FOR WIDGET
+              // - Uses the exact target city's `tzHours` (UTC offset from JS payload or
+              //   TimeZone.getTimeZone) so Makkah (UTC+3), London (UTC+0), New York
+              //   (UTC-5), Dubai (UTC+4), etc. compute prayer times in THAT city's
+              //   local clock & solar noon (`solarNoonMins = 720 - 4*lon - eqTime + tzHours*60`).
+              // - Evaluates the active/ongoing Waqt at the target city's current local
+              //   time (`cityNowMins` / `cityNowSecs` = device UTC time + city `tzHours`),
+              //   and converts the remaining seconds until the target city's Waqt ends
+              //   accurately without timezone-offset mismatch!
+              // - Supports standard international prayer twilight angles (`fajrAngle`,
+              //   `ishaAngle`, `ishaFixedMins`, `asrShadowFactor`) sent by the app.
+              // ====================================================================
               private static JSONObject recomputeLiveSolarState(JSONObject cached, String themeOverride, String inspectedWaqt, int timerMode) {
                   JSONObject out = new JSONObject();
                   try {
@@ -2629,13 +2641,20 @@ jobs:
                       int asrFactor = cached != null ? cached.optInt("asrShadowFactor", 2) : 2;
                       String regionCode = cached != null ? cached.optString("regionCode", "BD") : "BD";
 
-                      Calendar cal = Calendar.getInstance();
-                      int year = cal.get(Calendar.YEAR);
-                      int month = cal.get(Calendar.MONTH);
-                      int day = cal.get(Calendar.DAY_OF_MONTH);
-                      int dayOfYear = cal.get(Calendar.DAY_OF_YEAR);
-                      int dayOfWeek = cal.get(Calendar.DAY_OF_WEEK);
-                      double tzHours = (cal.get(Calendar.ZONE_OFFSET) + cal.get(Calendar.DST_OFFSET)) / 3600000.0;
+                      Calendar localCal = Calendar.getInstance();
+                      double deviceTzHours = (localCal.get(Calendar.ZONE_OFFSET) + localCal.get(Calendar.DST_OFFSET)) / 3600000.0;
+                      double tzHours = cached != null ? cached.optDouble("tzHours", deviceTzHours) : deviceTzHours;
+
+                      // Shift current instant into the selected city's local timezone
+                      long cityNowEpochMs = System.currentTimeMillis() + Math.round((tzHours - deviceTzHours) * 3600000.0);
+                      Calendar cityCal = Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"));
+                      cityCal.setTimeInMillis(cityNowEpochMs);
+
+                      int year = cityCal.get(Calendar.YEAR);
+                      int month = cityCal.get(Calendar.MONTH);
+                      int day = cityCal.get(Calendar.DAY_OF_MONTH);
+                      int dayOfYear = cityCal.get(Calendar.DAY_OF_YEAR);
+                      int dayOfWeek = cityCal.get(Calendar.DAY_OF_WEEK);
 
                       double gamma = ((2.0 * Math.PI) / 365.25) * (dayOfYear - 1 + 0.5);
                       double eqTime = 229.18 * (0.000075
@@ -2686,8 +2705,9 @@ jobs:
                       int pZawalEnd = dhuhrMins;
                       int pSunsetStart = sunsetMins - 15;
 
-                      int nowMins = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE);
-                      int nowSecs = nowMins * 60 + cal.get(Calendar.SECOND);
+                      // Use target city's exact local time-of-day (hours, minutes, seconds)
+                      int nowMins = cityCal.get(Calendar.HOUR_OF_DAY) * 60 + cityCal.get(Calendar.MINUTE);
+                      int nowSecs = nowMins * 60 + cityCal.get(Calendar.SECOND);
                       boolean isAfterMaghrib = nowMins >= sunsetMins;
                       boolean isJumuah = (dayOfWeek == Calendar.FRIDAY);
 
@@ -2705,7 +2725,7 @@ jobs:
                       String maghribRange = formatShortClock(maghribMins, lang) + "-" + formatShortClock((ishaMins - 1 + 1440) % 1440, lang);
                       String ishaRange = formatShortClock(ishaMins, lang) + "-" + formatShortClock((fajrMins - 1 + 1440) % 1440, lang);
 
-                      // Live active Waqt detection
+                      // Live active/ongoing Waqt detection in the target city's local time window
                       String liveActiveWaqtKey = "isha";
                       String liveActiveTitle = ishaName;
                       int winStartMins = ishaMins;
@@ -2766,13 +2786,14 @@ jobs:
                           }
                       }
 
-                      // Compute exact epoch milliseconds for the next Waqt transition so AlarmManager fires right on time
-                      Calendar startOfDay = (Calendar) cal.clone();
-                      startOfDay.set(Calendar.HOUR_OF_DAY, 0);
-                      startOfDay.set(Calendar.MINUTE, 0);
-                      startOfDay.set(Calendar.SECOND, 0);
-                      startOfDay.set(Calendar.MILLISECOND, 0);
-                      long nextTransitionEpochMs = startOfDay.getTimeInMillis() + (winEndMins * 60000L);
+                      // Map target city's window end back onto real device epoch milliseconds for AlarmManager
+                      Calendar cityStartOfDay = (Calendar) cityCal.clone();
+                      cityStartOfDay.set(Calendar.HOUR_OF_DAY, 0);
+                      cityStartOfDay.set(Calendar.MINUTE, 0);
+                      cityStartOfDay.set(Calendar.SECOND, 0);
+                      cityStartOfDay.set(Calendar.MILLISECOND, 0);
+                      long nextTransitionCityMs = cityStartOfDay.getTimeInMillis() + (winEndMins * 60000L);
+                      long nextTransitionEpochMs = nextTransitionCityMs - Math.round((tzHours - deviceTzHours) * 3600000.0);
 
                       int elapsedSecs = Math.max(0, posSecs - winStartMins * 60);
                       int remainingSecs = Math.max(0, winEndMins * 60 - posSecs);
@@ -2817,11 +2838,11 @@ jobs:
                               int adjNow = nowMins < fajrMins ? nowMins + 1440 : nowMins;
                               if (adjNow >= targetStart && adjNow < targetEnd) {
                                   isTargetCurrentlyActive = true;
-                                  secsTarget = Math.max(0, targetEnd * 60 - adjNow * 60 - cal.get(Calendar.SECOND));
+                                  secsTarget = Math.max(0, targetEnd * 60 - adjNow * 60 - cityCal.get(Calendar.SECOND));
                               } else {
                                   int minsUntil = targetStart - nowMins;
                                   if (minsUntil < 0) minsUntil += 1440;
-                                  secsTarget = Math.max(0, minsUntil * 60 - cal.get(Calendar.SECOND));
+                                  secsTarget = Math.max(0, minsUntil * 60 - cityCal.get(Calendar.SECOND));
                               }
                           } else {
                               if (nowMins >= targetStart && nowMins < targetEnd) {
@@ -2830,7 +2851,7 @@ jobs:
                               } else {
                                   int minsUntil = targetStart - nowMins;
                                   if (minsUntil < 0) minsUntil += 1440;
-                                  secsTarget = Math.max(0, minsUntil * 60 - cal.get(Calendar.SECOND));
+                                  secsTarget = Math.max(0, minsUntil * 60 - cityCal.get(Calendar.SECOND));
                               }
                           }
 
@@ -2886,7 +2907,7 @@ jobs:
                           };
                       } else {
                           int offsetDays = "BD".equals(regionCode) ? -1 : 0;
-                          Calendar c1 = (Calendar) cal.clone();
+                          Calendar c1 = (Calendar) cityCal.clone();
                           c1.add(Calendar.DAY_OF_MONTH, offsetDays);
                           Calendar c2 = (Calendar) c1.clone();
                           c2.add(Calendar.DAY_OF_MONTH, 1);
@@ -2911,9 +2932,11 @@ jobs:
                       // Bangla Academy Calendar
                       String banglaFull = computeBanglaDateLine(year, month, day, dayOfWeek, lang);
 
-                      // Gregorian Date Line
+                      // Gregorian Date Line in target city's local date/timezone
                       Locale locObj = "ar".equals(lang) ? new Locale("ar", "SA") : "en".equals(lang) ? Locale.US : new Locale("bn", "BD");
-                      String gregLine = new SimpleDateFormat("EEEE, dd MMMM yyyy", locObj).format(new Date());
+                      SimpleDateFormat gregFmt = new SimpleDateFormat("EEEE, dd MMMM yyyy", locObj);
+                      gregFmt.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+                      String gregLine = gregFmt.format(new Date(cityNowEpochMs));
 
                       String duhaRange = formatShortClock(pSunriseEnd, lang) + "-" + formatShortClock(pZawalStart, lang);
                       String duhaPillText = "bn".equals(lang) ? ("চাশত " + duhaRange)
