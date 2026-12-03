@@ -1246,6 +1246,7 @@ jobs:
           package com.mkrweb.sunnah24;
 
           import android.content.ContentValues;
+          import android.content.Intent;
           import android.content.pm.PackageInfo;
           import android.graphics.Color;
           import android.net.Uri;
@@ -2127,6 +2128,12 @@ jobs:
           }
           DBG_JAVA_EOF
           sed -i 's/^          //' "$SIDELOAD_JAVA_DIR/MainActivity.java"
+          rm -f android/app/src/main/java/com/mkrweb/sunnah24/MainActivity.java
+          for ma_file in "$PLAYSTORE_JAVA_DIR/MainActivity.java" "$SIDELOAD_JAVA_DIR/MainActivity.java"; do
+            if [ -f "$ma_file" ] && grep -q "Intent" "$ma_file" && ! grep -q "import android.content.Intent;" "$ma_file"; then
+              sed -i 's/import android.content.ContentValues;/import android.content.ContentValues;\nimport android.content.Intent;/' "$ma_file"
+            fi
+          done
 
 
           # ============================================================================
