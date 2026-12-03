@@ -962,10 +962,7 @@ jobs:
           })(window);
           S24_OTA_MANAGER_EOF
 
-          # Guarantee www/index.html loads s24_apk_ota_manager.js before </body>
-          if [ -f "www/index.html" ] && ! grep -q "s24_apk_ota_manager.js" www/index.html; then
-            sed -i 's|</body>|  <script src="s24_apk_ota_manager.js"></script>\n</body>|' www/index.html
-          fi
+          # Keep s24_apk_ota_manager.js conditionally loaded only when self-update is supported (sideload/web)
 
           REQUIRED_FILES="
             www/index.html
@@ -2027,11 +2024,11 @@ jobs:
             sed -i 's/^          //' "$GRADLE_PROPS"
           fi
 
-      - name: 7. Compile Sideload Release APK (assembleSideloadRelease) & Play Store Signed AAB (bundlePlaystoreRelease)
+      - name: 7. Compile Sideload Release APK (assembleSideloadRelease) & Strip OTA Script from Play Store AAB (bundlePlaystoreRelease)
         working-directory: ./android
         run: |
           chmod +x gradlew
-          ./gradlew assembleSideloadRelease bundlePlaystoreRelease \
+          ./gradlew assembleSideloadRelease \
             --init-script maven-mirror.init.gradle \
             --no-daemon \
             -Dorg.gradle.internal.http.connectionTimeout=120000 \
@@ -2040,7 +2037,29 @@ jobs:
             -Dorg.gradle.internal.repository.initial.backoff=3000 || \
           (echo "⏳ Transient network/Maven hiccup detected; waiting 12s and retrying..." && \
            sleep 12 && \
-           ./gradlew assembleSideloadRelease bundlePlaystoreRelease \
+           ./gradlew assembleSideloadRelease \
+             --init-script maven-mirror.init.gradle \
+             --no-daemon \
+             --max-workers=2 \
+             -Dorg.gradle.internal.repository.max.tentatives=8 \
+             -Dorg.gradle.internal.repository.initial.backoff=5000)
+
+          # Remove sideload-only s24_apk_ota_manager.js from Play Store assets before building Play Store AAB
+          rm -f app/src/main/assets/public/s24_apk_ota_manager.js ../www/s24_apk_ota_manager.js
+          if [ -f "app/src/main/assets/public/index.html" ]; then
+            sed -i '/s24_apk_ota_manager.js/d' app/src/main/assets/public/index.html || true
+          fi
+
+          ./gradlew bundlePlaystoreRelease \
+            --init-script maven-mirror.init.gradle \
+            --no-daemon \
+            -Dorg.gradle.internal.http.connectionTimeout=120000 \
+            -Dorg.gradle.internal.http.socketTimeout=120000 \
+            -Dorg.gradle.internal.repository.max.tentatives=6 \
+            -Dorg.gradle.internal.repository.initial.backoff=3000 || \
+          (echo "⏳ Transient network/Maven hiccup detected; waiting 12s and retrying..." && \
+           sleep 12 && \
+           ./gradlew bundlePlaystoreRelease \
              --init-script maven-mirror.init.gradle \
              --no-daemon \
              --max-workers=2 \
@@ -2178,5 +2197,6 @@ jobs:
               sleep 4
             done
           fi
+
 
 
