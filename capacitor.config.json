@@ -5,8 +5,7 @@
   "bundledWebRuntime": false,
   "backgroundColor": "#F1F6F3",
   "server": {
-    "androidScheme": "http",
-    "cleartext": true
+    "androidScheme": "https"
   }
 }
 
