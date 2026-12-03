@@ -2614,13 +2614,12 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 // ============================================================================
-// WEBSITE-ONLY 1-CLICK LATEST APK INSTALLER ENGINE (HIDDEN INSIDE APK)
+// WEBSITE-ONLY 1-CLICK LATEST APK INSTALLER ENGINE (HIDDEN INSIDE NATIVE APPS)
 // ============================================================================
 function initWebsiteOnlyApkInstaller() {
   const apkBtn = document.getElementById("web-apk-download-btn");
   if (!apkBtn) return;
 
-  // 1. Detect if running inside the installed Android APK / Capacitor Native Shell
   const isInsideNativeApk =
     Boolean(window.AndroidDownloader) ||
     Boolean(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) ||
@@ -2628,16 +2627,15 @@ function initWebsiteOnlyApkInstaller() {
     window.location.protocol === "file:" ||
     (window.location.hostname === "localhost" && Boolean(window.Capacitor));
 
-  // If inside the APK, keep the button strictly hidden
   if (isInsideNativeApk) {
     apkBtn.classList.add("hidden");
+    apkBtn.removeAttribute("href");
     return;
   }
 
-  // 2. Running on the Website (https://mkrweb.github.io/sunnah-24/) -> Show Button!
   apkBtn.classList.remove("hidden");
 
-    const updateApkButtonLabel = () => {
+  const updateApkButtonLabel = () => {
     const span = apkBtn.querySelector("span");
     if (span) span.textContent = "Install App";
   };
@@ -2648,8 +2646,6 @@ function initWebsiteOnlyApkInstaller() {
     langSwitcher.addEventListener("change", updateApkButtonLabel);
   }
 
-  // 3. Dynamically fetch the exact latest .apk asset URL from GitHub Releases API
-  // so 1-click download always grabs the newest APK regardless of version number
   fetch("https://api.github.com/repos/MKRWeb/sunnah-24/releases/latest")
     .then((res) => (res.ok ? res.json() : null))
     .then((releaseData) => {
@@ -2662,9 +2658,7 @@ function initWebsiteOnlyApkInstaller() {
         apkBtn.setAttribute("title", `Download ${apkAsset.name}`);
       }
     })
-    .catch(() => {
-      apkBtn.href = "https://github.com/MKRWeb/sunnah-24/releases/latest/download/Sunnah-24-v4.2-Enterprise-Signed.apk";
-    });
+    .catch(() => {});
 }
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -2672,16 +2666,8 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 // ============================================================================
-// PLAY-STORE COMPLIANT VERSION BADGE & SIDELOAD-ONLY UPDATE ENGINE (v4.2)
-// Google Play Device & Network Abuse Policy Guarantee:
-// - Release Play Store AAB (`isSelfUpdateSupported() === false`) NEVER queries
-//   GitHub Releases or downloads external APKs; updates are handled 100% by Google Play.
-// - Sideloaded Debug APK (`isSelfUpdateSupported() === true`) retains full
-//   in-app update checking and installation.
+// PLAY-STORE COMPLIANT VERSION BADGE & SIDELOAD-ONLY DELEGATION
 // ============================================================================
-let latestRemoteApkUrl = "";
-let latestRemoteVersionTag = "";
-
 function isSideloadSelfUpdateEnabled() {
   try {
     if (
@@ -2689,13 +2675,6 @@ function isSideloadSelfUpdateEnabled() {
       typeof window.AndroidDownloader.isSelfUpdateSupported === "function"
     ) {
       return Boolean(window.AndroidDownloader.isSelfUpdateSupported());
-    }
-    // Backward compatibility only if native bridge explicitly exposes downloadAndAutoInstallVersionApk
-    if (
-      window.AndroidDownloader &&
-      typeof window.AndroidDownloader.downloadAndAutoInstallVersionApk === "function"
-    ) {
-      return true;
     }
   } catch {}
   return false;
@@ -2711,7 +2690,7 @@ function getInstalledAppVersionTag() {
       if (nativeVer) return nativeVer.startsWith("v") ? nativeVer : `v${nativeVer}`;
     }
   } catch {}
-  return "v4.2.0";
+  return "v4.7.0";
 }
 
 function renderInstalledVersionBadge() {
@@ -2721,235 +2700,8 @@ function renderInstalledVersionBadge() {
   }
 }
 
-function initInAppUpdateChecker(manualTrigger = false) {
-  // Strictly disabled inside Play Store Release AAB builds to satisfy Google Play Device & Network Abuse Policy
-  if (!isSideloadSelfUpdateEnabled()) return;
-
-  const isInsideNativeApk =
-    Boolean(window.AndroidDownloader) ||
-    Boolean(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) ||
-    window.location.protocol === "capacitor:" ||
-    window.location.protocol === "file:";
-
-  if (!isInsideNativeApk && !manualTrigger) return;
-
-  const installedTag = getInstalledAppVersionTag();
-
-  fetch("https://api.github.com/repos/MKRWeb/sunnah-24/releases/latest", { cache: "no-store" })
-    .then((res) => (res.ok ? res.json() : null))
-    .then((release) => {
-      if (!release || !release.tag_name) return;
-      const latestTag = release.tag_name.trim();
-
-      if (latestTag !== installedTag) {
-        const apkAsset = (release.assets || []).find(
-          (a) => a.name && a.name.toLowerCase().endsWith(".apk")
-        );
-        if (!apkAsset || !apkAsset.browser_download_url) return;
-
-        latestRemoteApkUrl = apkAsset.browser_download_url;
-        latestRemoteVersionTag = latestTag;
-
-        let alreadyOnDevice = false;
-        if (
-          window.AndroidDownloader &&
-          typeof window.AndroidDownloader.isVersionApkCached === "function"
-        ) {
-          alreadyOnDevice = Boolean(window.AndroidDownloader.isVersionApkCached(latestTag));
-        }
-
-        showUpdateNotificationBanner(latestTag, alreadyOnDevice);
-      } else if (manualTrigger) {
-        alert(
-          appState.locale === "bn"
-            ? `✅ আলহামদুলিল্লাহ! আপনি সর্বশেষ সংস্করণ (${installedTag}) ব্যবহার করছেন।`
-            : `✅ Alhamdulillah! You are on the latest version (${installedTag}).`
-        );
-      }
-    })
-    .catch(() => {});
-}
-
-function showUpdateNotificationBanner(newVersion, isAlreadyOnDevice) {
-  if (!isSideloadSelfUpdateEnabled()) return;
-
-  const existing = document.getElementById("s24-update-banner");
-  if (existing) existing.remove();
-
-  const banner = document.createElement("div");
-  banner.id = "s24-update-banner";
-  banner.className = "update-banner-card";
-  banner.setAttribute("data-cached", isAlreadyOnDevice ? "true" : "false");
-
-  const safeVersion = escapeHtml(newVersion);
-  const msgText =
-    appState.locale === "ar"
-      ? `✨ تحديث جديد (${safeVersion}) متاح لتطبيق سنة ٢٤!`
-      : appState.locale === "en"
-      ? `✨ Update (${safeVersion}) Available for Sunnah 24!`
-      : `✨ সুন্নাহ ২৪-এর নতুন আপডেট (${safeVersion}) প্রস্তুত!`;
-
-  const subText = isAlreadyOnDevice
-    ? appState.locale === "bn"
-      ? "আপডেট ফাইলটি আপনার ফোনে প্রস্তুত আছে। সরাসরি ইনস্টল করুন।"
-      : "Update APK is already saved on your phone. Tap to install."
-    : appState.locale === "bn"
-    ? "ডাউনলোড শেষ হওয়ার সাথে সাথেই স্বয়ংক্রিয়ভাবে ইনস্টলার চালু হবে।"
-    : "Automatically triggers the package installer right after download finishes.";
-
-  const btnText = isAlreadyOnDevice
-    ? appState.locale === "bn"
-      ? "📦 এখনই ইনস্টল করুন"
-      : "📦 Install Now"
-    : appState.locale === "bn"
-    ? "🚀 আপডেট করুন"
-    : "🚀 Update Now";
-
-  const dismissText =
-    appState.locale === "ar" ? "لاحقاً" : appState.locale === "en" ? "Later" : "পরে";
-
-  banner.innerHTML = `
-    <div class="update-banner-content">
-      <span>🚀</span>
-      <div style="flex:1;">
-        <strong id="s24-update-title">${msgText}</strong>
-        <small id="s24-update-status">${subText}</small>
-        <div id="s24-update-progress-wrap" class="progress-track" style="display:none;height:6px;margin:6px 0 2px;">
-          <div id="s24-update-progress-bar" class="progress-fill" style="width:0%;"></div>
-        </div>
-      </div>
-    </div>
-    <div class="update-banner-actions">
-      <button id="trigger-native-update-btn" class="btn-update-action" style="background:var(--accent-gold);color:#05130e;font-weight:800;">${btnText}</button>
-      <button class="btn-update-dismiss" onclick="document.getElementById('s24-update-banner').remove()">${dismissText}</button>
-    </div>
-  `;
-
-  document.body.appendChild(banner);
-
-  document.getElementById("trigger-native-update-btn").addEventListener("click", () => {
-    const btn = document.getElementById("trigger-native-update-btn");
-    const statusEl = document.getElementById("s24-update-status");
-    const progWrap = document.getElementById("s24-update-progress-wrap");
-
-    if (
-      window.AndroidDownloader &&
-      typeof window.AndroidDownloader.canRequestPackageInstalls === "function" &&
-      !window.AndroidDownloader.canRequestPackageInstalls() &&
-      typeof window.AndroidDownloader.openUnknownSourceSettings === "function" &&
-      banner.getAttribute("data-needs-perm") === "true"
-    ) {
-      window.AndroidDownloader.openUnknownSourceSettings();
-      return;
-    }
-
-    if (banner.getAttribute("data-cached") === "true") {
-      if (
-        window.AndroidDownloader &&
-        typeof window.AndroidDownloader.installCachedVersionApk === "function"
-      ) {
-        window.AndroidDownloader.installCachedVersionApk(latestRemoteVersionTag);
-        return;
-      }
-      if (
-        window.AndroidDownloader &&
-        typeof window.AndroidDownloader.installLocalApk === "function"
-      ) {
-        window.AndroidDownloader.installLocalApk();
-        return;
-      }
-    }
-
-    if (
-      window.AndroidDownloader &&
-      typeof window.AndroidDownloader.downloadAndAutoInstallVersionApk === "function"
-    ) {
-      btn.disabled = true;
-      btn.textContent = appState.locale === "bn" ? "⏳ ০% ডাউনলোড হচ্ছে..." : "⏳ Downloading 0%...";
-      if (progWrap) progWrap.style.display = "block";
-      if (statusEl) {
-        statusEl.textContent =
-          appState.locale === "bn"
-            ? "ডাউনলোড শেষ হলে স্বয়ংক্রিয়ভাবে ইনস্টল স্ক্রিন ওপেন হবে..."
-            : "Package installer will launch automatically at 100%...";
-      }
-      window.AndroidDownloader.downloadAndAutoInstallVersionApk(
-        latestRemoteApkUrl,
-        latestRemoteVersionTag
-      );
-      return;
-    }
-
-    if (
-      window.AndroidDownloader &&
-      typeof window.AndroidDownloader.downloadAndInstallApk === "function"
-    ) {
-      btn.disabled = true;
-      if (progWrap) progWrap.style.display = "block";
-      window.AndroidDownloader.downloadAndInstallApk(latestRemoteApkUrl);
-    }
-  });
-}
-
-// Live Progress Bar & Automatic Installer Trigger Callback
-window.onSunnahApkDownloadProgress = function (percent, statusText) {
-  const btn = document.getElementById("trigger-native-update-btn");
-  const statusEl = document.getElementById("s24-update-status");
-  const banner = document.getElementById("s24-update-banner");
-  const progWrap = document.getElementById("s24-update-progress-wrap");
-  const progBar = document.getElementById("s24-update-progress-bar");
-
-  if (progWrap && percent >= 0) {
-    progWrap.style.display = "block";
-  }
-  if (progBar && percent >= 0) {
-    progBar.style.width = `${Math.min(100, percent)}%`;
-  }
-
-  if (btn && percent >= 0 && percent < 100) {
-    btn.textContent = `⬇️ ${localizeDigits(percent, appState.locale)}%`;
-  }
-  if (statusEl && statusText) {
-    statusEl.textContent = statusText;
-  }
-
-  if (percent >= 100) {
-    if (banner) banner.setAttribute("data-cached", "true");
-    if (progBar) progBar.style.width = "100%";
-    const needsSourcePerm =
-      window.AndroidDownloader &&
-      typeof window.AndroidDownloader.canRequestPackageInstalls === "function" &&
-      !window.AndroidDownloader.canRequestPackageInstalls();
-
-    if (btn) {
-      btn.disabled = false;
-      btn.style.background = "var(--accent-emerald)";
-      btn.style.color = "#ffffff";
-      btn.textContent = needsSourcePerm
-        ? appState.locale === "bn"
-          ? "⚙️ ইনস্টল অনুমতি দিন"
-          : "⚙️ Allow & Install"
-        : appState.locale === "bn"
-        ? "📦 এখনই ইনস্টল করুন"
-        : "📦 Install Now";
-    }
-    if (statusEl && !statusText) {
-      statusEl.textContent = needsSourcePerm
-        ? appState.locale === "bn"
-          ? "⚙️ সেটিংস থেকে 'Allow from this source' চালু করলেই স্বয়ংক্রিয়ভাবে ইনস্টল হবে।"
-          : "⚙️ Enable 'Allow from this source' in Settings to auto-launch installer."
-        : appState.locale === "bn"
-        ? "✅ ডাউনলোড সম্পন্ন! স্বয়ংক্রিয়ভাবে ইনস্টলার চালু হয়েছে।"
-        : "✅ Download complete! Package installer launched automatically.";
-    }
-  }
-};
-
 document.addEventListener("DOMContentLoaded", () => {
   renderInstalledVersionBadge();
-  if (isSideloadSelfUpdateEnabled()) {
-    setTimeout(() => initInAppUpdateChecker(false), 2500);
-  }
 
   const STANDARD_INTRO_HOLD_MS = 850;
   const SESSION_INTRO_SHOWN_KEY = "SUNNAH_24_SESSION_INTRO_SHOWN_V1";
@@ -3020,8 +2772,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }, holdMs);
   }
 
-  // Strictly show entrance animation ONLY on a brand-new app session.
-  // Never re-trigger when resuming from background or BFCache while active in background.
   if (!hasActiveSessionAlreadyShownIntro()) {
     markActiveSessionIntroShown();
     triggerStandardIntroSplash(STANDARD_INTRO_HOLD_MS);
@@ -6189,43 +5939,11 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 // ============================================================================
-// STRICT ANTI-COPY, CONTEXT-MENU & SELECTION LOCK (ANDROID WEBVIEW & PWA)
+// ACCESSIBILITY-FRIENDLY INTERACTION GUARD (ALLOWS TEXT SELECTION & SCREEN READERS)
 // ============================================================================
-(function initStrictAntiCopyProtection() {
-  const isEditableField = (target) => {
-    if (!target || !(target instanceof Element)) return false;
-    return Boolean(target.closest("input, textarea, select, [contenteditable='true']"));
-  };
-
-  document.addEventListener("selectstart", (e) => {
-    if (!isEditableField(e.target)) {
-      e.preventDefault();
-    }
-  }, { capture: true });
-
-  document.addEventListener("contextmenu", (e) => {
-    if (!isEditableField(e.target)) {
-      e.preventDefault();
-    }
-  }, { capture: true });
-
-  document.addEventListener("copy", (e) => {
-    if (!isEditableField(e.target)) {
-      e.preventDefault();
-      if (e.clipboardData) {
-        e.clipboardData.setData("text/plain", "");
-      }
-    }
-  }, { capture: true });
-
-  document.addEventListener("cut", (e) => {
-    if (!isEditableField(e.target)) {
-      e.preventDefault();
-    }
-  }, { capture: true });
-
+(function initAccessibilityFriendlyUiGuard() {
   document.addEventListener("dragstart", (e) => {
-    if (!isEditableField(e.target)) {
+    if (e.target && e.target instanceof HTMLImageElement) {
       e.preventDefault();
     }
   }, { capture: true });
