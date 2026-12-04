@@ -1369,7 +1369,6 @@ function syncNativeAndroidHomeWidgets(now = new Date()) {
 
     const localeTag = (I18N_DICTIONARIES[lang] || I18N_DICTIONARIES.bn).localeTag;
     const gregFull = now.toLocaleDateString(localeTag, {
-      weekday: "long",
       day: "numeric",
       month: "long",
       year: "numeric"
