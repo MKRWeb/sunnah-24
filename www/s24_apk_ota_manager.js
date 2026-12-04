@@ -1,7 +1,7 @@
 // ============================================================================
-// SUNNAH 24 — SNAP-TUBE-GRADE APK DOWNLOAD & SELF-UPDATE MANAGER (v3.0)
+// SUNNAH 24 — SNAP-TUBE-GRADE APK DOWNLOAD & SELF-UPDATE MANAGER (v3.1)
 // Deterministic Version Guard + SHA-256 Artifact Integrity + Atomic State FSM
-// Compatible with Capacitor 8 Android Bridge (`AndroidDownloader`) & Web/PWA
+// Resilient Bridge-Ready Polling + Foreground Resume + Notification Intent Sync
 // ============================================================================
 
 (function (global) {
@@ -19,9 +19,23 @@
     ERROR: "ERROR"
   });
 
-  const DEFAULT_REPO_OWNER = "MKRWeb";
-  const DEFAULT_REPO_NAME = "sunnah-24";
+  function resolveRepoCoordinates() {
+    try {
+      const host = (global.location && global.location.hostname) || "";
+      const pathParts = ((global.location && global.location.pathname) || "").split("/").filter(Boolean);
+      if (host.endsWith(".github.io")) {
+        const owner = host.replace(/\.github\.io$/i, "");
+        const repo = pathParts.length > 0 ? pathParts[0] : "sunnah-24";
+        if (owner) return { owner, repo };
+      }
+    } catch (_) {}
+    return { owner: "MKRWeb", repo: "sunnah-24" };
+  }
+  const REPO_COORDS = resolveRepoCoordinates();
+  const DEFAULT_REPO_OWNER = REPO_COORDS.owner;
+  const DEFAULT_REPO_NAME = REPO_COORDS.repo;
   const DEFAULT_RELEASE_API = `https://api.github.com/repos/${DEFAULT_REPO_OWNER}/${DEFAULT_REPO_NAME}/releases/latest`;
+  const DEFAULT_RELEASES_LIST_API = `https://api.github.com/repos/${DEFAULT_REPO_OWNER}/${DEFAULT_REPO_NAME}/releases?per_page=5`;
   const DEFAULT_RELEASES_PAGE = `https://github.com/${DEFAULT_REPO_OWNER}/${DEFAULT_REPO_NAME}/releases/latest`;
 
   let currentState = S24OtaState.IDLE;
@@ -29,6 +43,7 @@
   let lastUiDispatchTs = 0;
   let pendingUpdateInfo = null;
   let installRetryTimer = null;
+  let lastCheckTimestamp = 0;
 
   function getLocale() {
     try {
@@ -384,7 +399,7 @@
       if (!isNativeAndroidContext()) {
         global.open(DEFAULT_RELEASES_PAGE, "_blank", "noopener,noreferrer");
       } else {
-        checkForLatestApkUpdate({ manual: true });
+        checkForLatestApkUpdate({ manual: true, force: true });
       }
       return;
     }
@@ -420,12 +435,37 @@
     triggerNativeInstallation(info);
   }
 
+  async function fetchLatestReleasePayload() {
+    const endpoints = [DEFAULT_RELEASE_API, DEFAULT_RELEASES_LIST_API];
+    for (const endpoint of endpoints) {
+      try {
+        const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+        const timeoutId = controller ? setTimeout(() => controller.abort(), 12000) : null;
+        const resp = await fetch(endpoint, {
+          cache: "no-store",
+          signal: controller ? controller.signal : undefined,
+          headers: { Accept: "application/vnd.github+json" }
+        });
+        if (timeoutId) clearTimeout(timeoutId);
+        if (!resp || !resp.ok) continue;
+        const json = await resp.json();
+        if (Array.isArray(json)) {
+          const validRel = json.find((r) => r && !r.draft && Array.isArray(r.assets) && r.assets.length > 0);
+          if (validRel) return validRel;
+        } else if (json && typeof json === "object" && json.tag_name) {
+          return json;
+        }
+      } catch (_) {}
+    }
+    return null;
+  }
+
   async function checkForLatestApkUpdate(options = {}) {
     const manual = Boolean(options && options.manual);
+    const force = Boolean(options && options.force);
     const nativeMode = canSelfInstallApk();
 
     if (!manual && !nativeMode) {
-      // On website browser, still resolve latest release asset URL for the Install App button
       if (!isNativeAndroidContext()) {
         updateWebsiteInstallButtonHref();
       }
@@ -436,7 +476,14 @@
       return pendingUpdateInfo;
     }
 
+    const nowTs = Date.now();
+    if (!manual && !force && nowTs - lastCheckTimestamp < 25000 && pendingUpdateInfo) {
+      renderOtaBanner(pendingUpdateInfo, false);
+      return pendingUpdateInfo;
+    }
+
     currentState = S24OtaState.CHECKING;
+    lastCheckTimestamp = nowTs;
     const installedVer = getInstalledVersion();
 
     if (manual && typeof global.showTimeLockToast === "function") {
@@ -444,23 +491,13 @@
     }
 
     try {
-      const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
-      const timeoutId = controller ? setTimeout(() => controller.abort(), 10000) : null;
-
-      const resp = await fetch(DEFAULT_RELEASE_API, {
-        cache: "no-store",
-        signal: controller ? controller.signal : undefined,
-        headers: { Accept: "application/vnd.github+json" }
-      });
-
-      if (timeoutId) clearTimeout(timeoutId);
-      if (!resp || !resp.ok) {
+      const releaseData = await fetchLatestReleasePayload();
+      if (!releaseData) {
         currentState = S24OtaState.IDLE;
         return null;
       }
 
-      const releaseData = await resp.json();
-      const latestTag = releaseData && typeof releaseData.tag_name === "string"
+      const latestTag = typeof releaseData.tag_name === "string"
         ? releaseData.tag_name.trim()
         : "";
 
@@ -524,12 +561,8 @@
     const webApkBtn = document.getElementById("web-apk-download-btn");
     if (!webApkBtn) return;
     try {
-      const resp = await fetch(DEFAULT_RELEASE_API, {
-        cache: "no-store",
-        headers: { Accept: "application/vnd.github+json" }
-      });
-      if (!resp || !resp.ok) return;
-      const releaseData = await resp.json();
+      const releaseData = await fetchLatestReleasePayload();
+      if (!releaseData) return;
       const assets = Array.isArray(releaseData.assets) ? releaseData.assets : [];
       const apkAsset = assets.find(
         (a) =>
@@ -559,7 +592,8 @@
     }
 
     const banner = ensureOtaBannerNode();
-    banner.style.display = "block";
+    banner.style.display = "flex";
+    banner.style.flexDirection = "column";
     banner.classList.remove("hidden");
 
     const progWrap = document.getElementById("s24-update-progress-wrap");
@@ -631,20 +665,23 @@
       checkBtn.addEventListener("click", () => {
         const settingsModal = document.getElementById("s24-settings-modal");
         if (settingsModal) settingsModal.classList.add("hidden");
-        checkForLatestApkUpdate({ manual: true });
+        checkForLatestApkUpdate({ manual: true, force: true });
       });
     }
   }
 
-  function scheduleUpdateCheck(delayMs = 1200) {
+  function scheduleUpdateCheck(delayMs = 900, force = false) {
     if (!canSelfInstallApk()) return;
     setTimeout(() => {
       if (
+        force ||
         currentState === S24OtaState.IDLE ||
         currentState === S24OtaState.ERROR ||
         currentState === S24OtaState.UP_TO_DATE
       ) {
-        checkForLatestApkUpdate({ manual: false });
+        checkForLatestApkUpdate({ manual: false, force });
+      } else if (pendingUpdateInfo) {
+        renderOtaBanner(pendingUpdateInfo, false);
       }
     }, delayMs);
   }
@@ -659,7 +696,10 @@
     startInstall: handleActionButtonClick
   });
 
-  function initOtaManager() {
+  // Resilient Bridge Initialization Watcher:
+  // Polls briefly if AndroidDownloader bridge attaches after initial script evaluation
+  let bridgeBootAttempts = 0;
+  function bootstrapOtaWhenBridgeReady() {
     const webApkBtn = document.getElementById("web-apk-download-btn");
     if (webApkBtn && !isNativeAndroidContext()) {
       webApkBtn.classList.remove("hidden");
@@ -668,21 +708,33 @@
       webApkBtn.classList.add("hidden");
     }
 
-    injectManualUpdateCheckButton();
-    scheduleUpdateCheck(800);
+    if (canSelfInstallApk()) {
+      injectManualUpdateCheckButton();
+      scheduleUpdateCheck(400, true);
+      return;
+    }
+
+    if (bridgeBootAttempts < 12) {
+      bridgeBootAttempts += 1;
+      setTimeout(bootstrapOtaWhenBridgeReady, 300);
+    }
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initOtaManager);
+    document.addEventListener("DOMContentLoaded", bootstrapOtaWhenBridgeReady);
   } else {
-    initOtaManager();
+    bootstrapOtaWhenBridgeReady();
   }
 
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") {
-      scheduleUpdateCheck(700);
+      injectManualUpdateCheckButton();
+      scheduleUpdateCheck(500, true);
     }
   });
-})(window);
 
+  window.addEventListener("online", () => {
+    scheduleUpdateCheck(600, true);
+  });
+})(window);
 
