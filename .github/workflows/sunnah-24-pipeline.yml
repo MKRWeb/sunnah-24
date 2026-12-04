@@ -2744,7 +2744,7 @@ jobs:
                           }
                       }
 
-                      // Compute Hijri Date (Umm al-Qura tabular / regional offset)
+                      // Compute Accurate Umm al-Qura Hijri Date (synced with app's islamic-umalqura & Maghrib rollover)
                       int offsetDays = "BD".equals(regionCode) ? -1 : 0;
                       Calendar c1 = (Calendar) cal.clone();
                       c1.add(Calendar.DAY_OF_MONTH, offsetDays);
@@ -2762,11 +2762,34 @@ jobs:
                           : "en".equals(lang) ? hijriMonthsEn[activeH[1] - 1]
                           : hijriMonthsBn[activeH[1] - 1];
 
+                      String activeDayStr = localizeDigits(String.valueOf(activeH[2]), lang);
                       String hijriMonthYear = "ar".equals(lang)
                           ? (mName + " " + localizeDigits(String.valueOf(activeH[0]), lang) + " هـ")
                           : "en".equals(lang)
                           ? (mName + " " + activeH[0] + " AH")
                           : (mName + " " + localizeDigits(String.valueOf(activeH[0]), lang) + " হিজরি");
+
+                      // If telemetry from the app was pushed today, prefer its exact Intl islamic-umalqura Hijri values
+                      if (cached != null) {
+                          long cachedTs = cached.optLong("updatedAtEpochMs", 0L);
+                          if (cachedTs > 0L) {
+                              Calendar cachedCal = Calendar.getInstance();
+                              cachedCal.setTimeInMillis(cachedTs);
+                              if (cachedCal.get(Calendar.YEAR) == year && cachedCal.get(Calendar.DAY_OF_YEAR) == dayOfYear) {
+                                  String cDay1 = cached.optString("hijriDayPrimary", "");
+                                  String cDay2 = cached.optString("hijriDaySecondary", "");
+                                  String cMonthYear = cached.optString("hijriMonthYearLine", "");
+                                  if (!cDay1.isEmpty() && !cDay2.isEmpty()) {
+                                      activeDayStr = isAfterMaghrib ? cDay2 : cDay1;
+                                  }
+                                  if (!cMonthYear.isEmpty()) {
+                                      hijriMonthYear = cMonthYear;
+                                  }
+                              }
+                          }
+                      }
+
+                      String fullHijriDateLine = activeDayStr + " " + hijriMonthYear;
 
                       // Bangla Academy Calendar
                       String banglaFull = computeBanglaDateLine(year, month, day, dayOfWeek, lang);
@@ -2790,6 +2813,7 @@ jobs:
                       out.put("hijriDay2", localizeDigits(String.valueOf(h2[2]), lang));
                       out.put("isAfterMaghrib", isAfterMaghrib);
                       out.put("hijriMonthYear", hijriMonthYear);
+                      out.put("fullHijriDateLine", fullHijriDateLine);
                       out.put("banglaFull", banglaFull);
                       out.put("gregLine", gregLine);
                       out.put("sunriseFull", sunriseFull);
@@ -2863,6 +2887,17 @@ jobs:
               }
 
               private static int[] solarToHijri(int y, int m, int d) {
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                      try {
+                          java.time.LocalDate gDate = java.time.LocalDate.of(y, m, d);
+                          java.time.chrono.HijrahDate hDate = java.time.chrono.HijrahDate.from(gDate);
+                          int hYear = hDate.get(java.time.temporal.ChronoField.YEAR_OF_ERA);
+                          int hMonth = hDate.get(java.time.temporal.ChronoField.MONTH_OF_YEAR);
+                          int hDay = hDate.get(java.time.temporal.ChronoField.DAY_OF_MONTH);
+                          return new int[]{hYear, Math.max(1, Math.min(12, hMonth)), Math.max(1, Math.min(30, hDay))};
+                      } catch (Exception ignored) {
+                      }
+                  }
                   int a = (14 - m) / 12;
                   int y2 = y + 4800 - a;
                   int m2 = m + 12 * a - 3;
@@ -2961,16 +2996,17 @@ jobs:
                           ? Color.parseColor("#FEE2E2")
                           : (isDark ? Color.parseColor("#FEF08A") : Color.parseColor("#052E16"));
 
-                      // Header Triple-Calendar Block
-                      rv.setTextViewText(R.id.w_hijri_days,
-                          buildHijriSlashSpan(s.optString("hijriDay1"), s.optString("hijriDay2"), s.optBoolean("isAfterMaghrib")));
+                      // Header Triple-Calendar Block (Unified Hijri Date on Line 1 + Location Pill on Line 2)
+                      String fullHijriStr = s.optString("fullHijriDateLine", "");
+                      if (fullHijriStr.isEmpty()) {
+                          fullHijriStr = buildHijriSlashSpan(s.optString("hijriDay1"), s.optString("hijriDay2"), s.optBoolean("isAfterMaghrib"))
+                              + " " + s.optString("hijriMonthYear");
+                      }
+                      rv.setTextViewText(R.id.w_hijri_days, fullHijriStr);
                       rv.setTextColor(R.id.w_hijri_days, primaryText);
 
                       rv.setTextViewText(R.id.w_location_pill, s.optString("locationName"));
                       rv.setTextColor(R.id.w_location_pill, accentText);
-
-                      rv.setTextViewText(R.id.w_hijri_month_year, s.optString("hijriMonthYear"));
-                      rv.setTextColor(R.id.w_hijri_month_year, primaryText);
 
                       rv.setTextViewText(R.id.w_bangla_date, s.optString("banglaFull"));
                       rv.setTextColor(R.id.w_bangla_date, secondaryText);
@@ -3375,43 +3411,26 @@ jobs:
                       android:layout_marginEnd="10dp"
                       android:orientation="vertical">
 
-                      <LinearLayout
+                      <TextView
+                          android:id="@+id/w_hijri_days"
                           android:layout_width="wrap_content"
                           android:layout_height="wrap_content"
-                          android:gravity="center_vertical"
-                          android:orientation="horizontal">
-
-                          <TextView
-                              android:id="@+id/w_hijri_days"
-                              android:layout_width="wrap_content"
-                              android:layout_height="wrap_content"
-                              android:text="২২"
-                              android:textColor="#0A1612"
-                              android:textSize="19sp"
-                              android:textStyle="bold"
-                              android:includeFontPadding="false" />
-
-                          <TextView
-                              android:id="@+id/w_location_pill"
-                              android:layout_width="wrap_content"
-                              android:layout_height="wrap_content"
-                              android:layout_marginStart="9dp"
-                              android:text="📍 ঢাকা"
-                              android:textColor="#047857"
-                              android:textSize="11sp"
-                              android:textStyle="bold"
-                              android:maxLines="1"
-                              android:ellipsize="end" />
-                      </LinearLayout>
+                          android:text="২৪ জুমাদাল আখিরাহ ১৪৪৮ হিজরি"
+                          android:textColor="#0A1612"
+                          android:textSize="13.5sp"
+                          android:textStyle="bold"
+                          android:maxLines="1"
+                          android:ellipsize="end"
+                          android:includeFontPadding="false" />
 
                       <TextView
-                          android:id="@+id/w_hijri_month_year"
+                          android:id="@+id/w_location_pill"
                           android:layout_width="wrap_content"
                           android:layout_height="wrap_content"
-                          android:layout_marginTop="2dp"
-                          android:text="জুমাদাল আখিরাহ ১৪৪৮ হিজরি"
-                          android:textColor="#0A1612"
-                          android:textSize="12sp"
+                          android:layout_marginTop="2.5dp"
+                          android:text="📍 ঢাকা"
+                          android:textColor="#047857"
+                          android:textSize="10.8sp"
                           android:textStyle="bold"
                           android:maxLines="1"
                           android:ellipsize="end" />
