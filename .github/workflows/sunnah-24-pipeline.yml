@@ -2744,7 +2744,10 @@ jobs:
                           }
                       }
 
-                      // Compute Accurate Umm al-Qura Hijri Date (synced with app's islamic-umalqura & Maghrib rollover)
+                      // Ultimate Hijri & Arabic Date Engine:
+                      // Computes exact Umm al-Qura Hijri date (with Maghrib rollover & regional moon offset),
+                      // preserves the exact localized headline ("২৩ জুমাদাল আখিরাহ ১৪৪৮ হিজরি"),
+                      // AND builds the authentic Arabic Hijri date string ("٢٣ جمادى الآخرة ١٤٤٨ هـ")!
                       int offsetDays = "BD".equals(regionCode) ? -1 : 0;
                       Calendar c1 = (Calendar) cal.clone();
                       c1.add(Calendar.DAY_OF_MONTH, offsetDays);
@@ -2758,18 +2761,24 @@ jobs:
                       String[] hijriMonthsBn = {"মুহাররম","সফর","রবিউল আউয়াল","রবিউস সানি","জুমাদাল উলা","জুমাদাল আখিরাহ","রজব","শাবান","রমজান","শাওয়াল","জিলকদ","জিলহজ"};
                       String[] hijriMonthsAr = {"محرم","صفر","ربيع الأول","ربيع الآخر","جمادى الأولى","جمادى الآخرة","رجب","شعبان","رمضان","شوال","ذو القعدة","ذو الحجة"};
                       String[] hijriMonthsEn = {"Muharram","Safar","Rabi' al-Awwal","Rabi' al-Thani","Jumada al-Ula","Jumada al-Akhirah","Rajab","Sha'ban","Ramadan","Shawwal","Dhu al-Qi'dah","Dhu al-Hijjah"};
-                      String mName = "ar".equals(lang) ? hijriMonthsAr[activeH[1] - 1]
-                          : "en".equals(lang) ? hijriMonthsEn[activeH[1] - 1]
-                          : hijriMonthsBn[activeH[1] - 1];
+
+                      int safeMonthIdx = Math.max(0, Math.min(11, activeH[1] - 1));
+                      String mName = "ar".equals(lang) ? hijriMonthsAr[safeMonthIdx]
+                          : "en".equals(lang) ? hijriMonthsEn[safeMonthIdx]
+                          : hijriMonthsBn[safeMonthIdx];
+                      String arMonthName = hijriMonthsAr[safeMonthIdx];
 
                       String activeDayStr = localizeDigits(String.valueOf(activeH[2]), lang);
+                      String activeYearStr = localizeDigits(String.valueOf(activeH[0]), lang);
+                      String arDayStr = localizeDigits(String.valueOf(activeH[2]), "ar");
+                      String arYearStr = localizeDigits(String.valueOf(activeH[0]), "ar");
+
                       String hijriMonthYear = "ar".equals(lang)
-                          ? (mName + " " + localizeDigits(String.valueOf(activeH[0]), lang) + " هـ")
+                          ? (mName + " " + activeYearStr + " هـ")
                           : "en".equals(lang)
                           ? (mName + " " + activeH[0] + " AH")
-                          : (mName + " " + localizeDigits(String.valueOf(activeH[0]), lang) + " হিজরি");
+                          : (mName + " " + activeYearStr + " হিজরি");
 
-                      // If telemetry from the app was pushed today, prefer its exact Intl islamic-umalqura Hijri values
                       if (cached != null) {
                           long cachedTs = cached.optLong("updatedAtEpochMs", 0L);
                           if (cachedTs > 0L) {
@@ -2790,6 +2799,7 @@ jobs:
                       }
 
                       String fullHijriDateLine = activeDayStr + " " + hijriMonthYear;
+                      String arabicDateLine = arDayStr + " " + arMonthName + " " + arYearStr + " هـ";
 
                       // Bangla Academy Calendar
                       String banglaFull = computeBanglaDateLine(year, month, day, dayOfWeek, lang);
@@ -2814,6 +2824,7 @@ jobs:
                       out.put("isAfterMaghrib", isAfterMaghrib);
                       out.put("hijriMonthYear", hijriMonthYear);
                       out.put("fullHijriDateLine", fullHijriDateLine);
+                      out.put("arabicDateLine", arabicDateLine);
                       out.put("banglaFull", banglaFull);
                       out.put("gregLine", gregLine);
                       out.put("sunriseFull", sunriseFull);
@@ -3004,6 +3015,9 @@ jobs:
                       }
                       rv.setTextViewText(R.id.w_hijri_days, fullHijriStr);
                       rv.setTextColor(R.id.w_hijri_days, primaryText);
+
+                      rv.setTextViewText(R.id.w_arabic_date, s.optString("arabicDateLine", ""));
+                      rv.setTextColor(R.id.w_arabic_date, accentText);
 
                       rv.setTextViewText(R.id.w_location_pill, s.optString("locationName"));
                       rv.setTextColor(R.id.w_location_pill, accentText);
@@ -3415,22 +3429,35 @@ jobs:
                           android:id="@+id/w_hijri_days"
                           android:layout_width="wrap_content"
                           android:layout_height="wrap_content"
-                          android:text="২৪ জুমাদাল আখিরাহ ১৪৪৮ হিজরি"
+                          android:text="২৩ জুমাদাল আখিরাহ ১৪৪৮ হিজরি"
                           android:textColor="#0A1612"
-                          android:textSize="13.5sp"
+                          android:textSize="12.0sp"
                           android:textStyle="bold"
                           android:maxLines="1"
-                          android:ellipsize="end"
+                          android:singleLine="true"
+                          android:includeFontPadding="false" />
+
+                      <TextView
+                          android:id="@+id/w_arabic_date"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:layout_marginTop="1.5dp"
+                          android:text="٢٣ جمادى الآخرة ١٤٤٨ هـ"
+                          android:textColor="#047857"
+                          android:textSize="10.2sp"
+                          android:textStyle="bold"
+                          android:maxLines="1"
+                          android:singleLine="true"
                           android:includeFontPadding="false" />
 
                       <TextView
                           android:id="@+id/w_location_pill"
                           android:layout_width="wrap_content"
                           android:layout_height="wrap_content"
-                          android:layout_marginTop="2.5dp"
+                          android:layout_marginTop="2dp"
                           android:text="📍 ঢাকা"
                           android:textColor="#047857"
-                          android:textSize="10.8sp"
+                          android:textSize="10.5sp"
                           android:textStyle="bold"
                           android:maxLines="1"
                           android:ellipsize="end" />
