@@ -328,7 +328,7 @@ jobs:
           # Always write the verified SnapTube-style OTA Manager into www/s24_apk_ota_manager.js
           cat << 'S24_OTA_MANAGER_EOF' > www/s24_apk_ota_manager.js
           // ============================================================================
-          // SUNNAH 24 — SNAP-TUBE-GRADE APK DOWNLOAD & SELF-UPDATE MANAGER (v3.1)
+          // SUNNAH 24 — SNAP-TUBE-GRADE APK DOWNLOAD & SELF-UPDATE MANAGER (v3.2)
           // Deterministic Version Guard + SHA-256 Artifact Integrity + Atomic State FSM
           // Resilient Bridge-Ready Polling + Foreground Resume + Notification Intent Sync
           // ============================================================================
@@ -2469,6 +2469,7 @@ jobs:
           import android.text.Spanned;
           import android.text.style.StrikethroughSpan;
           import android.widget.RemoteViews;
+import android.widget.Toast;
           import com.mkrweb.sunnah24.MainActivity;
           import com.mkrweb.sunnah24.R;
           import java.text.SimpleDateFormat;
@@ -2528,10 +2529,46 @@ jobs:
                       String nextTheme = "dark".equals(curOverride) ? "light" : "dark";
                       prefs.edit().putString(KEY_WIDGET_THEME_OVERRIDE, nextTheme).apply();
                   } else if (ACTION_WIDGET_REFRESH.equals(action)) {
+                      boolean isManualRefresh = intent.getBooleanExtra("is_manual_refresh", false);
+                      String prevInspected = prefs.getString(KEY_INSPECTED_WAQT, "");
+                      String prevThemeOverride = prefs.getString(KEY_WIDGET_THEME_OVERRIDE, "");
+                      boolean hadCustomState = (prevInspected != null && !prevInspected.isEmpty())
+                          || (prevThemeOverride != null && !prevThemeOverride.isEmpty());
+
                       prefs.edit()
                           .putString(KEY_INSPECTED_WAQT, "")
                           .putString(KEY_WIDGET_THEME_OVERRIDE, "")
                           .apply();
+
+                      refreshAllWidgets(context);
+                      scheduleNextExactTransitionAndTick(context);
+
+                      if (isManualRefresh) {
+                          String lang = "bn";
+                          try {
+                              String rawJson = prefs.getString(KEY_WIDGET_JSON, "");
+                              if (rawJson != null && !rawJson.isEmpty()) {
+                                  lang = new JSONObject(rawJson).optString("locale", "bn");
+                              }
+                          } catch (Exception ignored) {
+                          }
+                          String toastMsg;
+                          if (hadCustomState) {
+                              toastMsg = "ar".equals(lang)
+                                  ? "✅ تم تحديث الويدجت بنجاح"
+                                  : "en".equals(lang)
+                                  ? "✅ Widget updated"
+                                  : "✅ উইজেট আপডেট করা হয়েছে";
+                          } else {
+                              toastMsg = "ar".equals(lang)
+                                  ? "✓ الويدجت محدّث بالفعل"
+                                  : "en".equals(lang)
+                                  ? "✓ Widget is already up to date"
+                                  : "✓ উইজেট ইতোমধ্যে আপডেট রয়েছে";
+                          }
+                          Toast.makeText(context.getApplicationContext(), toastMsg, Toast.LENGTH_SHORT).show();
+                      }
+                      return;
                   }
 
 
@@ -2656,10 +2693,17 @@ jobs:
 
 
               private static PendingIntent buildBroadcastActionIntent(Context context, int reqCode, String action, String waqtKey) {
+                  return buildBroadcastActionIntent(context, reqCode, action, waqtKey, false);
+              }
+
+              private static PendingIntent buildBroadcastActionIntent(Context context, int reqCode, String action, String waqtKey, boolean isManualRefresh) {
                   Intent intent = new Intent(context, Sunnah24WidgetTickReceiver.class);
                   intent.setAction(action);
                   if (waqtKey != null) {
                       intent.putExtra(EXTRA_WAQT_KEY, waqtKey);
+                  }
+                  if (isManualRefresh) {
+                      intent.putExtra("is_manual_refresh", true);
                   }
                   int flags = PendingIntent.FLAG_UPDATE_CURRENT
                       | (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? PendingIntent.FLAG_IMMUTABLE : 0);
@@ -2792,10 +2836,18 @@ jobs:
                       int pSunsetStart = sunsetMins - 15;
 
 
-                      int nowMins = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE);
-                      int nowSecs = nowMins * 60 + cal.get(Calendar.SECOND);
+                      double tzDeltaHours = tzHours - deviceTzHours;
+                      long locInstantMillis = cal.getTimeInMillis() + Math.round(tzDeltaHours * 3600000.0);
+                      Calendar locCal = Calendar.getInstance(java.util.TimeZone.getTimeZone("GMT"));
+                      locCal.setTimeInMillis(locInstantMillis);
+                      int locHour = locCal.get(Calendar.HOUR_OF_DAY);
+                      int locMin = locCal.get(Calendar.MINUTE);
+                      int locSec = locCal.get(Calendar.SECOND);
+
+                      int nowMins = locHour * 60 + locMin;
+                      int nowSecs = nowMins * 60 + locSec;
                       boolean isAfterMaghrib = nowMins >= sunsetMins;
-                      boolean isJumuah = (dayOfWeek == Calendar.FRIDAY);
+                      boolean isJumuah = (locCal.get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY);
 
 
                       String fajrName = "ar".equals(lang) ? "الفجر" : "en".equals(lang) ? "Fajr" : "ফজর";
@@ -2935,13 +2987,10 @@ jobs:
                       }
 
 
-                      // Compute exact epoch milliseconds for the next Waqt transition
-                      Calendar startOfDay = (Calendar) cal.clone();
-                      startOfDay.set(Calendar.HOUR_OF_DAY, 0);
-                      startOfDay.set(Calendar.MINUTE, 0);
-                      startOfDay.set(Calendar.SECOND, 0);
-                      startOfDay.set(Calendar.MILLISECOND, 0);
-                      long nextTransitionEpochMs = startOfDay.getTimeInMillis() + (winEndMins * 60000L);
+                      // Compute exact device-clock epoch milliseconds for the next Waqt transition in location timezone
+                      long locStartOfDayMs = ((locInstantMillis / 86400000L) * 86400000L);
+                      long nextLocTransitionMs = locStartOfDayMs + (winEndMins * 60000L);
+                      long nextTransitionEpochMs = nextLocTransitionMs - Math.round(tzDeltaHours * 3600000.0);
 
 
                       int elapsedSecs = useFreshAppTelemetry && cached.has("elapsedSecs")
@@ -3215,6 +3264,17 @@ jobs:
 
 
               private static int[] solarToHijri(int y, int m, int d) {
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                      try {
+                          java.time.LocalDate gDate = java.time.LocalDate.of(y, m, d);
+                          java.time.chrono.HijrahDate hDate = java.time.chrono.HijrahDate.from(gDate);
+                          int hYear = hDate.get(java.time.temporal.ChronoField.YEAR_OF_ERA);
+                          int hMonth = hDate.get(java.time.temporal.ChronoField.MONTH_OF_YEAR);
+                          int hDay = hDate.get(java.time.temporal.ChronoField.DAY_OF_MONTH);
+                          return new int[]{hYear, Math.max(1, Math.min(12, hMonth)), Math.max(1, Math.min(30, hDay))};
+                      } catch (Exception ignored) {
+                      }
+                  }
                   int a = (14 - m) / 12;
                   int y2 = y + 4800 - a;
                   int m2 = m + 12 * a - 3;
@@ -3285,12 +3345,7 @@ jobs:
 
 
               private static CharSequence buildHijriSlashSpan(String d1, String d2, boolean isAfterMaghrib) {
-                  String text = d1 + " / " + d2;
-                  SpannableString ss = new SpannableString(text);
-                  if (isAfterMaghrib && d1 != null && !d1.isEmpty()) {
-                      ss.setSpan(new StrikethroughSpan(), 0, d1.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                  }
-                  return ss;
+                  return (isAfterMaghrib && d2 != null && !d2.isEmpty()) ? d2 : (d1 != null ? d1 : "");
               }
 
 
@@ -3331,18 +3386,19 @@ jobs:
                           : (isDark ? Color.parseColor("#FEF08A") : Color.parseColor("#052E16"));
 
 
-                      // Header Triple-Calendar Block
-                      rv.setTextViewText(R.id.w_hijri_days,
-                          buildHijriSlashSpan(s.optString("hijriDay1"), s.optString("hijriDay2"), s.optBoolean("isAfterMaghrib")));
+                      // Header Triple-Calendar Block (Single Active Hijri Date on Line 1 + Yawm Line)
+                      String activeHijriDay = buildHijriSlashSpan(s.optString("hijriDay1"), s.optString("hijriDay2"), s.optBoolean("isAfterMaghrib")).toString();
+                      String singleHijriLine = activeHijriDay.isEmpty()
+                          ? s.optString("hijriMonthYear")
+                          : (activeHijriDay + " " + s.optString("hijriMonthYear"));
+                      rv.setTextViewText(R.id.w_hijri_days, singleHijriLine);
                       rv.setTextColor(R.id.w_hijri_days, primaryText);
 
+                      rv.setTextViewText(R.id.w_arabic_date, s.optString("arabicDayInBangla", ""));
+                      rv.setTextColor(R.id.w_arabic_date, accentText);
 
                       rv.setTextViewText(R.id.w_location_pill, s.optString("locationName"));
                       rv.setTextColor(R.id.w_location_pill, accentText);
-
-
-                      rv.setTextViewText(R.id.w_hijri_month_year, s.optString("hijriMonthYear"));
-                      rv.setTextColor(R.id.w_hijri_month_year, primaryText);
 
 
                       rv.setTextViewText(R.id.w_bangla_date, s.optString("banglaFull"));
@@ -3436,7 +3492,7 @@ jobs:
                       rv.setOnClickPendingIntent(R.id.w_solar_bar,
                           buildBroadcastActionIntent(context, 402, ACTION_WIDGET_TOGGLE_THEME, null));
                       rv.setOnClickPendingIntent(R.id.w_refresh_btn,
-                          buildBroadcastActionIntent(context, 403, ACTION_WIDGET_REFRESH, null));
+                          buildBroadcastActionIntent(context, 403, ACTION_WIDGET_REFRESH, null, true));
                       rv.setOnClickPendingIntent(R.id.w_footer_pill,
                           buildBroadcastActionIntent(context, 404, ACTION_WIDGET_TOGGLE_TIMER, null));
 
@@ -3768,8 +3824,8 @@ jobs:
               android:layout_height="match_parent"
               android:orientation="vertical"
               android:background="@drawable/widget_unified_bg_light"
-              android:paddingStart="14dp"
-              android:paddingEnd="14dp"
+              android:paddingStart="10dp"
+              android:paddingEnd="10dp"
               android:paddingTop="13dp"
               android:paddingBottom="13dp">
 
@@ -3792,46 +3848,39 @@ jobs:
                       android:orientation="vertical">
 
 
-                      <LinearLayout
+                      <TextView
+                          android:id="@+id/w_hijri_days"
                           android:layout_width="wrap_content"
                           android:layout_height="wrap_content"
-                          android:gravity="center_vertical"
-                          android:orientation="horizontal">
-
-
-                          <TextView
-                              android:id="@+id/w_hijri_days"
-                              android:layout_width="wrap_content"
-                              android:layout_height="wrap_content"
-                              android:text="২২ / ২৩"
-                              android:textColor="#0A1612"
-                              android:textSize="19sp"
-                              android:textStyle="bold"
-                              android:includeFontPadding="false" />
-
-
-                          <TextView
-                              android:id="@+id/w_location_pill"
-                              android:layout_width="wrap_content"
-                              android:layout_height="wrap_content"
-                              android:layout_marginStart="9dp"
-                              android:text="📍 ঢাকা"
-                              android:textColor="#047857"
-                              android:textSize="11sp"
-                              android:textStyle="bold"
-                              android:maxLines="1"
-                              android:ellipsize="end" />
-                      </LinearLayout>
-
+                          android:text="২৩ জুমাদাল আখিরাহ ১৪৪৮ হিজরি"
+                          android:textColor="#0A1612"
+                          android:textSize="12.0sp"
+                          android:textStyle="bold"
+                          android:maxLines="1"
+                          android:singleLine="true"
+                          android:includeFontPadding="false" />
 
                       <TextView
-                          android:id="@+id/w_hijri_month_year"
+                          android:id="@+id/w_arabic_date"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:layout_marginTop="1.5dp"
+                          android:text="ইয়াওমুল জুমু'আহ"
+                          android:textColor="#047857"
+                          android:textSize="10.2sp"
+                          android:textStyle="bold"
+                          android:maxLines="1"
+                          android:singleLine="true"
+                          android:includeFontPadding="false" />
+
+                      <TextView
+                          android:id="@+id/w_location_pill"
                           android:layout_width="wrap_content"
                           android:layout_height="wrap_content"
                           android:layout_marginTop="2dp"
-                          android:text="জুমাদাল আখিরাহ ১৪৪৮ হিজরি"
-                          android:textColor="#0A1612"
-                          android:textSize="12sp"
+                          android:text="📍 ঢাকা"
+                          android:textColor="#047857"
+                          android:textSize="10.5sp"
                           android:textStyle="bold"
                           android:maxLines="1"
                           android:ellipsize="end" />
@@ -3997,14 +4046,14 @@ jobs:
                       android:layout_width="0dp"
                       android:layout_height="match_parent"
                       android:layout_weight="1"
-                      android:layout_marginEnd="4dp"
+                      android:layout_marginEnd="3dp"
                       android:background="@drawable/widget_idle_pill_light"
                       android:gravity="center"
                       android:orientation="vertical"
-                      android:paddingStart="1dp" android:paddingEnd="1dp" android:paddingTop="5dp" android:paddingBottom="5dp">
+                      android:paddingStart="0dp" android:paddingEnd="0dp" android:paddingTop="5dp" android:paddingBottom="5dp">
                       <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_w_fajr" android:contentDescription="Fajr" />
                       <TextView android:id="@+id/w_fajr_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="ফজর" android:textColor="#0A1612" android:textSize="11.5sp" android:textStyle="bold" android:maxLines="1" />
-                      <TextView android:id="@+id/w_fajr_range" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="০৫:১৫-০৬:৩৬" android:textColor="#111827" android:textSize="8.8sp" android:textStyle="bold" android:maxLines="1" android:includeFontPadding="false" />
+                      <TextView android:id="@+id/w_fajr_range" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="০৫:১৫-০৬:৩৬" android:textColor="#111827" android:textSize="8.0sp" android:textStyle="bold" android:maxLines="1" android:singleLine="true" android:ellipsize="none" android:includeFontPadding="false" />
                   </LinearLayout>
 
 
@@ -4013,14 +4062,14 @@ jobs:
                       android:layout_width="0dp"
                       android:layout_height="match_parent"
                       android:layout_weight="1"
-                      android:layout_marginEnd="4dp"
+                      android:layout_marginEnd="3dp"
                       android:background="@drawable/widget_idle_pill_light"
                       android:gravity="center"
                       android:orientation="vertical"
-                      android:paddingStart="1dp" android:paddingEnd="1dp" android:paddingTop="5dp" android:paddingBottom="5dp">
+                      android:paddingStart="0dp" android:paddingEnd="0dp" android:paddingTop="5dp" android:paddingBottom="5dp">
                       <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_w_dhuhr" android:contentDescription="Dhuhr" />
                       <TextView android:id="@+id/w_dhuhr_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="জুমু'আ" android:textColor="#0A1612" android:textSize="11.5sp" android:textStyle="bold" android:maxLines="1" />
-                      <TextView android:id="@+id/w_dhuhr_range" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="১১:৫৭-০২:৫৪" android:textColor="#111827" android:textSize="8.8sp" android:textStyle="bold" android:maxLines="1" android:includeFontPadding="false" />
+                      <TextView android:id="@+id/w_dhuhr_range" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="১১:৫৭-০২:৫৪" android:textColor="#111827" android:textSize="8.0sp" android:textStyle="bold" android:maxLines="1" android:singleLine="true" android:ellipsize="none" android:includeFontPadding="false" />
                   </LinearLayout>
 
 
@@ -4029,14 +4078,14 @@ jobs:
                       android:layout_width="0dp"
                       android:layout_height="match_parent"
                       android:layout_weight="1"
-                      android:layout_marginEnd="4dp"
+                      android:layout_marginEnd="3dp"
                       android:background="@drawable/widget_idle_pill_light"
                       android:gravity="center"
                       android:orientation="vertical"
-                      android:paddingStart="1dp" android:paddingEnd="1dp" android:paddingTop="5dp" android:paddingBottom="5dp">
+                      android:paddingStart="0dp" android:paddingEnd="0dp" android:paddingTop="5dp" android:paddingBottom="5dp">
                       <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_w_asr" android:contentDescription="Asr" />
                       <TextView android:id="@+id/w_asr_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="আসর" android:textColor="#0A1612" android:textSize="11.5sp" android:textStyle="bold" android:maxLines="1" />
-                      <TextView android:id="@+id/w_asr_range" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="০২:৫৫-০৫:১৪" android:textColor="#111827" android:textSize="8.8sp" android:textStyle="bold" android:maxLines="1" android:includeFontPadding="false" />
+                      <TextView android:id="@+id/w_asr_range" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="০২:৫৫-০৫:১৪" android:textColor="#111827" android:textSize="8.0sp" android:textStyle="bold" android:maxLines="1" android:singleLine="true" android:ellipsize="none" android:includeFontPadding="false" />
                   </LinearLayout>
 
 
@@ -4045,14 +4094,14 @@ jobs:
                       android:layout_width="0dp"
                       android:layout_height="match_parent"
                       android:layout_weight="1"
-                      android:layout_marginEnd="4dp"
+                      android:layout_marginEnd="3dp"
                       android:background="@drawable/widget_idle_pill_light"
                       android:gravity="center"
                       android:orientation="vertical"
-                      android:paddingStart="1dp" android:paddingEnd="1dp" android:paddingTop="5dp" android:paddingBottom="5dp">
+                      android:paddingStart="0dp" android:paddingEnd="0dp" android:paddingTop="5dp" android:paddingBottom="5dp">
                       <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_w_maghrib" android:contentDescription="Maghrib" />
                       <TextView android:id="@+id/w_maghrib_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="মাগরিব" android:textColor="#0A1612" android:textSize="11.5sp" android:textStyle="bold" android:maxLines="1" />
-                      <TextView android:id="@+id/w_maghrib_range" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="০৫:১৭-০৬:৩৫" android:textColor="#111827" android:textSize="8.8sp" android:textStyle="bold" android:maxLines="1" android:includeFontPadding="false" />
+                      <TextView android:id="@+id/w_maghrib_range" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="০৫:১৭-০৬:৩৫" android:textColor="#111827" android:textSize="8.0sp" android:textStyle="bold" android:maxLines="1" android:singleLine="true" android:ellipsize="none" android:includeFontPadding="false" />
                   </LinearLayout>
 
 
@@ -4067,7 +4116,7 @@ jobs:
                       android:paddingStart="1dp" android:paddingEnd="1dp" android:paddingTop="5dp" android:paddingBottom="5dp">
                       <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_w_isha" android:contentDescription="Isha" />
                       <TextView android:id="@+id/w_isha_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="ইশা" android:textColor="#052E16" android:textSize="11.5sp" android:textStyle="bold" android:maxLines="1" />
-                      <TextView android:id="@+id/w_isha_range" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="০৬:৩৬-০৫:১০" android:textColor="#022C22" android:textSize="8.8sp" android:textStyle="bold" android:maxLines="1" android:includeFontPadding="false" />
+                      <TextView android:id="@+id/w_isha_range" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="০৬:৩৬-০৫:১০" android:textColor="#022C22" android:textSize="8.0sp" android:textStyle="bold" android:maxLines="1" android:singleLine="true" android:ellipsize="none" android:includeFontPadding="false" />
                   </LinearLayout>
               </LinearLayout>
 
@@ -4415,3 +4464,4 @@ jobs:
               sleep 4
             done
           fi
+
