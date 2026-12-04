@@ -1454,21 +1454,6 @@ jobs:
 
 
           public class MainActivity extends BridgeActivity {
-              private void handleOtaNotificationLaunchIntent(Intent intent) {
-                  if (intent == null) return;
-                  if (intent.getBooleanExtra("s24_trigger_ota", false)) {
-                      intent.removeExtra("s24_trigger_ota");
-                      mainHandler.postDelayed(() -> {
-                          if (bridge != null && bridge.getWebView() != null) {
-                              bridge.getWebView().evaluateJavascript(
-                                  "if(window.Sunnah24ApkUpdater && window.Sunnah24ApkUpdater.checkForUpdate){window.Sunnah24ApkUpdater.checkForUpdate({manual:true,force:true});}",
-                                  null
-                              );
-                          }
-                      }, 1100);
-                  }
-              }
-
               private void handleWidgetSectionLaunchIntent(Intent intent) {
                   if (intent == null) return;
                   String targetSec = intent.getStringExtra("s24_open_section");
@@ -1492,7 +1477,6 @@ jobs:
                   super.onNewIntent(intent);
                   setIntent(intent);
                   handleWidgetSectionLaunchIntent(intent);
-                  handleOtaNotificationLaunchIntent(intent);
               }
 
 
@@ -1741,6 +1725,21 @@ jobs:
                   }
               };
 
+
+              private void handleOtaNotificationLaunchIntent(Intent intent) {
+                  if (intent == null) return;
+                  if (intent.getBooleanExtra("s24_trigger_ota", false)) {
+                      intent.removeExtra("s24_trigger_ota");
+                      mainHandler.postDelayed(() -> {
+                          if (bridge != null && bridge.getWebView() != null) {
+                              bridge.getWebView().evaluateJavascript(
+                                  "if(window.Sunnah24ApkUpdater && window.Sunnah24ApkUpdater.checkForUpdate){window.Sunnah24ApkUpdater.checkForUpdate({manual:true,force:true});}",
+                                  null
+                              );
+                          }
+                      }, 1100);
+                  }
+              }
 
               private void handleWidgetSectionLaunchIntent(Intent intent) {
                   if (intent == null) return;
