@@ -5005,29 +5005,10 @@
   <script src="storage.js"></script>
   <script src="astronomy.js"></script>
   <script src="ui.js"></script>
-  <script>
-    (function () {
-      var isNativeShell =
-        Boolean(window.AndroidDownloader) ||
-        Boolean(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) ||
-        window.location.protocol === "capacitor:" ||
-        window.location.protocol === "file:";
-      var allowOta =
-        !isNativeShell ||
-        Boolean(
-          window.AndroidDownloader &&
-          typeof window.AndroidDownloader.isSelfUpdateSupported === "function" &&
-          window.AndroidDownloader.isSelfUpdateSupported()
-        );
-      if (allowOta) {
-        var s = document.createElement("script");
-        s.src = "s24_apk_ota_manager.js";
-        document.body.appendChild(s);
-      }
-    })();
-  </script>
+  <script src="s24_apk_ota_manager.js"></script>
 </body>
 </html>
+
 
 
 
