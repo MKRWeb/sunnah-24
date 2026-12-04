@@ -1421,8 +1421,6 @@ function syncNativeAndroidHomeWidgets(now = new Date()) {
     const nowEpochMs = now.getTime();
     const activeEndEpochMs = nowEpochMs + telemetry.remainingSecs * 1000;
     const activeStartEpochMs = nowEpochMs - telemetry.elapsedSecs * 1000;
-
-    // App-exact local day key (YYYY-MM-DD) & epoch bounds for all 5 Fard Waqts
     const appLocalDateKey = getLocalDateKey(now);
 
     const widgetPayload = {
