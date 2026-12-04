@@ -248,6 +248,13 @@ function tickOngoingPrayerLiveCountdown() {
     fillEl.style.width = `${telemetry.pct}%`;
   }
 
+  if (
+    typeof syncNativeAndroidHomeWidgets === "function" &&
+    (telemetry.remainingSecs % 5 === 0)
+  ) {
+    syncNativeAndroidHomeWidgets(now);
+  }
+
   // Also keep any open 5-Waqt popup countdown ticking live every second
   if (typeof activeSelectedWaqtPopupId === "string" && activeSelectedWaqtPopupId) {
     const popupValEl = document.querySelector(
@@ -1340,129 +1347,138 @@ function renderFiveWaqtStrip(now = new Date()) {
 
 // ============================================================================
 // NATIVE ANDROID HOME-SCREEN APPWIDGET REAL-TIME TELEMETRY SYNC ENGINE
-// Direct Single-Source-of-Truth Sync (Muslim Bangla Architecture):
-// Pushes today's and tomorrow's exact app-calculated prayer schedules,
-// selected country/city timezone offset (tzHours), Hijri (Maghrib rollover),
-// Bangla Ponjika, and Gregorian calendar directly from computeSeasonalPrayerSchedule()
-// so the widget never runs a conflicting or device-timezone-bound engine.
+// Pushes exact Hijri (Maghrib rollover + crossed-out prev day), Bangla Ponjika,
+// Gregorian date, Sunrise/Sunset, 5 Fard Waqt intervals, Active Waqt & live
+// countdown boundaries to Android AppWidgetProvider (both Sideload & Play Store)
 // ============================================================================
-function buildSingleDayWidgetSchedulePayload(targetDate, lang) {
-  const sched = computeSeasonalPrayerSchedule(targetDate);
-  const pWindows = sched.prohibitedWindows || {
-    sunrise: { start: sched.sunrise, end: sched.sunrise + 15 },
-    zawal: { start: sched.zawal, end: sched.dhuhr },
-    sunset: { start: sched.sunset - 15, end: sched.sunset }
-  };
-  const middayMeta = resolveMiddayWaqtMeta(targetDate, lang);
-  const bangla = getBanglaPonjikaDetails(targetDate, lang);
-  const localeTag = (I18N_DICTIONARIES[lang] || I18N_DICTIONARIES.bn).localeTag;
-
-  const gregFull = targetDate.toLocaleDateString(localeTag, {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric"
-  });
-
-  const isBd = sched.profile && sched.profile.regionCode === "BD";
-  const offsetDays = isBd ? -1 : 0;
-  const dayDate = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate() + offsetDays);
-  const nextDate = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate() + offsetDays + 1);
-  const hDay1 = extractRawHijriParts(dayDate);
-  const hDay2 = extractRawHijriParts(nextDate);
-
-  const hijriMonthsMap = {
-    bn: ["মুহাররম","সফর","রবিউল আউয়াল","রবিউস সানি","জুমাদাল উলা","জুমাদাল আখিরাহ","রজব","শাবান","রমজান","শাওয়াল","জিলকদ","জিলহজ"],
-    ar: ["محرم","صفر","ربيع الأول","ربيع الآخر","جمادى الأولى","جمادى الآخرة","رجب","شعبان","رمضان","شوال","ذو القعدة","ذو الحجة"],
-    en: ["Muharram","Safar","Rabi' al-Awwal","Rabi' al-Thani","Jumada al-Ula","Jumada al-Akhirah","Rajab","Sha'ban","Ramadan","Shawwal","Dhu al-Qi'dah","Dhu al-Hijjah"]
-  };
-
-  const buildHijriHeadline = (hObj) => {
-    const mName = (hijriMonthsMap[lang] || hijriMonthsMap.bn)[hObj.hMonth - 1] || "";
-    const dStr = localizeDigits(hObj.hDay, lang);
-    const yStr = localizeDigits(hObj.hYear, lang);
-    if (lang === "ar") return `${dStr} ${mName} ${yStr} هـ`;
-    if (lang === "en") return `${dStr} ${mName} ${yStr} AH`;
-    return `${dStr} ${mName} ${yStr} হিজরি`;
-  };
-
-  const duhaRange = `${formatShortWaqtClock(pWindows.sunrise.end, lang)}-${formatShortWaqtClock(pWindows.zawal.start, lang)}`;
-  const dateKey = `${targetDate.getFullYear()}-${String(targetDate.getMonth() + 1).padStart(2, "0")}-${String(targetDate.getDate()).padStart(2, "0")}`;
-
-  return {
-    dateKey,
-    fajrMins: sched.fajr,
-    sunriseMins: sched.sunrise,
-    pSunriseEndMins: pWindows.sunrise.end,
-    zawalMins: sched.zawal,
-    dhuhrMins: sched.dhuhr,
-    asrMins: sched.asr,
-    pSunsetStartMins: pWindows.sunset.start,
-    sunsetMins: sched.sunset,
-    maghribMins: sched.maghrib,
-    ishaMins: sched.isha,
-    fajrName: t("waqt_fajr"),
-    dhuhrName: middayMeta.pillName,
-    asrName: t("waqt_asr"),
-    maghribName: t("waqt_maghrib"),
-    ishaName: t("waqt_isha"),
-    fajrRange: `${formatShortWaqtClock(sched.fajr, lang)}-${formatShortWaqtClock((pWindows.sunrise.start - 1 + 1440) % 1440, lang)}`,
-    dhuhrRange: `${formatShortWaqtClock(sched.dhuhr, lang)}-${formatShortWaqtClock((sched.asr - 1 + 1440) % 1440, lang)}`,
-    asrRange: `${formatShortWaqtClock(sched.asr, lang)}-${formatShortWaqtClock((pWindows.sunset.start - 1 + 1440) % 1440, lang)}`,
-    maghribRange: `${formatShortWaqtClock(sched.maghrib, lang)}-${formatShortWaqtClock((sched.isha - 1 + 1440) % 1440, lang)}`,
-    ishaRange: `${formatShortWaqtClock(sched.isha, lang)}-${formatShortWaqtClock((sched.fajr - 1 + 1440) % 1440, lang)}`,
-    sunriseFull: `${lang === "ar" ? "الشروق" : lang === "en" ? "Sunrise" : "সূর্যোদয়"} ${formatShortWaqtClock(sched.sunrise, lang)}`,
-    sunsetFull: `${lang === "ar" ? "الغروب" : lang === "en" ? "Sunset" : "সূর্যাস্ত"} ${formatShortWaqtClock(sched.sunset, lang)}`,
-    duhaPillText: lang === "ar" ? `الضحى ${duhaRange}` : lang === "en" ? `Duha ${duhaRange}` : `চাশত ${duhaRange}`,
-    hijriBeforeMaghrib: buildHijriHeadline(hDay1),
-    hijriAfterMaghrib: buildHijriHeadline(hDay2),
-    banglaFull: bangla.fullSubline,
-    gregLine: gregFull
-  };
-}
-
 function syncNativeAndroidHomeWidgets(now = new Date()) {
   try {
     const bridge = window.AndroidDownloader;
     if (!bridge || typeof bridge.updateNativePrayerWidget !== "function") return;
 
-    const lang = (appState && appState.locale) || "bn";
     const sched = computeSeasonalPrayerSchedule(now);
-    const profile = sched.profile || {};
-    const tzHours = typeof profile.tzHours === "number" ? profile.tzHours : -(now.getTimezoneOffset() / 60);
+    const pWindows = sched.prohibitedWindows || {
+      sunrise: { start: sched.sunrise, end: sched.sunrise + 15 },
+      zawal: { start: sched.zawal, end: sched.dhuhr },
+      sunset: { start: sched.sunset - 15, end: sched.sunset }
+    };
+    const lang = (appState && appState.locale) || "bn";
+    const middayMeta = resolveMiddayWaqtMeta(now, lang);
+    const hijri = getMoonBasedHijriDetails(now, lang);
+    const bangla = getBanglaPonjikaDetails(now, lang);
 
-    // Compute the exact current calendar date in the SELECTED country/city's timezone
-    const utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
-    const selectedCityNow = new Date(utcMs + tzHours * 3600000);
-    const selectedCityTomorrow = new Date(
-      selectedCityNow.getFullYear(),
-      selectedCityNow.getMonth(),
-      selectedCityNow.getDate() + 1
-    );
+    const localeTag = (I18N_DICTIONARIES[lang] || I18N_DICTIONARIES.bn).localeTag;
+    const gregFull = now.toLocaleDateString(localeTag, {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric"
+    });
 
-    const todaySchedule = buildSingleDayWidgetSchedulePayload(selectedCityNow, lang);
-    const tomorrowSchedule = buildSingleDayWidgetSchedulePayload(selectedCityTomorrow, lang);
+    // Extract clean Hijri parts for the bold top "২২ / ২৩" & "জুমাদাল আখিরাহ ১৪৪৮ হিজরি" lines
+    const isBd = sched.profile && sched.profile.regionCode === "BD";
+    const offsetDays = isBd ? -1 : 0;
+    const nowMins = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
+    const isAfterMaghrib = nowMins >= sched.sunset;
+    const dayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offsetDays);
+    const nextDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offsetDays + 1);
+    const hDay1 = extractRawHijriParts(dayDate);
+    const hDay2 = extractRawHijriParts(nextDate);
 
-    const locLabel =
-      typeof getActiveLocationShortLabel === "function"
-        ? getActiveLocationShortLabel()
+    const hijriDayPrimary = localizeDigits(hDay1.hDay, lang);
+    const hijriDaySecondary = localizeDigits(hDay2.hDay, lang);
+
+    const hijriMonthsMap = {
+      bn: ["মুহাররম","সফর","রবিউল আউয়াল","রবিউস সানি","জুমাদাল উলা","জুমাদাল আখিরাহ","রজব","শাবান","রমজান","শাওয়াল","জিলকদ","জিলহজ"],
+      ar: ["محرم","صفر","ربيع الأول","ربيع الآخر","جمادى الأولى","جمادى الآخرة","رجب","شعبان","رمضان","شوال","ذو القعدة","ذو الحجة"],
+      en: ["Muharram","Safar","Rabi' al-Awwal","Rabi' al-Thani","Jumada al-Ula","Jumada al-Akhirah","Rajab","Sha'ban","Ramadan","Shawwal","Dhu al-Qi'dah","Dhu al-Hijjah"]
+    };
+    const activeH = isAfterMaghrib ? hDay2 : hDay1;
+    const mName = (hijriMonthsMap[lang] || hijriMonthsMap.bn)[activeH.hMonth - 1] || "";
+    const hYearStr = localizeDigits(activeH.hYear, lang);
+    const hijriMonthYearLine =
+      lang === "ar"
+        ? `${mName} ${hYearStr} هـ`
         : lang === "en"
-        ? "Dhaka"
-        : "ঢাকা";
+        ? `${mName} ${hYearStr} AH`
+        : `${mName} ${hYearStr} হিজরি`;
 
+    const savedLoc = typeof getSavedGlobalOrBdLocation === "function" ? getSavedGlobalOrBdLocation() : null;
+    const locLabel = typeof getActiveLocationShortLabel === "function" ? getActiveLocationShortLabel() : (lang === "en" ? "Dhaka" : "ঢাকা");
+
+    const fajrRange = `${formatShortWaqtClock(sched.fajr, lang)}-${formatShortWaqtClock((pWindows.sunrise.start - 1 + 1440) % 1440, lang)}`;
+    const dhuhrRange = `${formatShortWaqtClock(sched.dhuhr, lang)}-${formatShortWaqtClock((sched.asr - 1 + 1440) % 1440, lang)}`;
+    const asrRange = `${formatShortWaqtClock(sched.asr, lang)}-${formatShortWaqtClock((pWindows.sunset.start - 1 + 1440) % 1440, lang)}`;
+    const maghribRange = `${formatShortWaqtClock(sched.maghrib, lang)}-${formatShortWaqtClock((sched.isha - 1 + 1440) % 1440, lang)}`;
+    const ishaRange = `${formatShortWaqtClock(sched.isha, lang)}-${formatShortWaqtClock((sched.fajr - 1 + 1440) % 1440, lang)}`;
+
+    const duhaStart = pWindows.sunrise.end;
+    const duhaEnd = pWindows.zawal.start;
+    const duhaRange = `${formatShortWaqtClock(duhaStart, lang)}-${formatShortWaqtClock(duhaEnd, lang)}`;
+
+    const telemetry = computeActiveOngoingWaqtTelemetry(now);
     const themeMode = document.documentElement.getAttribute("data-theme") || "light";
 
     const widgetPayload = {
-      engineVersion: "muslim_bangla_direct_sync_v4",
       locale: lang,
       theme: themeMode,
       locationName: locLabel,
-      regionCode: profile.regionCode || "BD",
-      lat: typeof profile.lat === "number" ? profile.lat : 23.8103,
-      lon: typeof profile.lon === "number" ? profile.lon : 90.4125,
-      tzHours,
-      todaySchedule,
-      tomorrowSchedule,
+      lat: sched.profile ? sched.profile.lat : 23.8103,
+      lon: sched.profile ? sched.profile.lon : 90.4125,
+      tzHours: sched.profile ? sched.profile.tzHours : 6.0,
+      fajrAngle: sched.profile ? sched.profile.fajrAngle : 18.0,
+      ishaAngle: sched.profile ? sched.profile.ishaAngle : 18.0,
+      ishaFixedMins: sched.profile ? sched.profile.ishaFixedMins : 0,
+      asrShadowFactor: sched.profile ? sched.profile.asrShadowFactor : 2,
+      regionCode: sched.profile ? sched.profile.regionCode : "BD",
+      hijriDayPrimary,
+      hijriDaySecondary,
+      isAfterMaghrib,
+      hijriMonthYearLine,
+      banglaLine: bangla.fullSubline,
+      gregorianLine: gregFull,
+      sunriseLabel: lang === "ar" ? "الشروق" : lang === "en" ? "Sunrise" : "সূর্যোদয়",
+      sunsetLabel: lang === "ar" ? "الغروب" : lang === "en" ? "Sunset" : "সূর্যাস্ত",
+      sunriseClock: formatShortWaqtClock(sched.sunrise, lang),
+      sunsetClock: formatShortWaqtClock(sched.sunset, lang),
+      fajrName: t("waqt_fajr"),
+      dhuhrName: middayMeta.pillName,
+      asrName: t("waqt_asr"),
+      maghribName: t("waqt_maghrib"),
+      ishaName: t("waqt_isha"),
+      fajrRange,
+      dhuhrRange,
+      asrRange,
+      maghribRange,
+      ishaRange,
+      duhaTitle: lang === "ar" ? `الضحى ${duhaRange}` : lang === "en" ? `Chasht / Duha ${duhaRange}` : `চাশত ${duhaRange}`,
+      activeSceneKey: telemetry.sceneKey,
+      activeTitle: lang === "bn" ? (middayMeta.isJumuah && telemetry.sceneKey === "dhuhr" ? "জুমু'আ" : (
+        telemetry.sceneKey === "fajr" ? "ফজর" :
+        telemetry.sceneKey === "dhuhr" ? "যোহর" :
+        telemetry.sceneKey === "jumuah" ? "জুমু'আ" :
+        telemetry.sceneKey === "asr" ? "আসর" :
+        telemetry.sceneKey === "maghrib" ? "মাগরিব" :
+        telemetry.sceneKey === "isha" ? "ইশা" :
+        telemetry.sceneKey === "ishraq_duha" ? "চাশত / ইশরাক" :
+        telemetry.sceneKey === "prohibited_sunrise" ? "নিষিদ্ধ সময় (সূর্যোদয়)" :
+        telemetry.sceneKey === "prohibited_zawal" ? "নিষিদ্ধ সময় (দ্বিপ্রহর)" :
+        "নিষিদ্ধ সময় (সূর্যাস্ত)"
+      )) : "",
+      winStartMins: telemetry.winStartMins,
+      winEndMins: telemetry.winEndMins,
+      remainingSecs: telemetry.remainingSecs,
+      elapsedSecs: telemetry.elapsedSecs,
+      progressPct: telemetry.pct,
+      formattedRemaining: telemetry.formattedRemaining,
+      fajrMins: sched.fajr,
+      sunriseMins: sched.sunrise,
+      zawalMins: sched.zawal,
+      dhuhrMins: sched.dhuhr,
+      asrMins: sched.asr,
+      sunsetMins: sched.sunset,
+      maghribMins: sched.maghrib,
+      ishaMins: sched.isha,
       updatedAtEpochMs: Date.now()
     };
 
@@ -6243,13 +6259,4 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 });
-
-
-
-
-
-
-
-
-
 
