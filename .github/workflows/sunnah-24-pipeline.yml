@@ -313,10 +313,23 @@ jobs:
               ERROR: "ERROR"
             });
 
-            const DEFAULT_REPO_OWNER = "MKRWeb";
-            const DEFAULT_REPO_NAME = "sunnah-24";
+            function resolveRepoCoordinates() {
+              try {
+                const host = (global.location && global.location.hostname) || "";
+                const pathParts = ((global.location && global.location.pathname) || "").split("/").filter(Boolean);
+                if (host.endsWith(".github.io")) {
+                  const owner = host.replace(/\.github\.io$/i, "");
+                  const repo = pathParts.length > 0 ? pathParts[0] : "sunnah-24";
+                  if (owner) return { owner, repo };
+                }
+              } catch (_) {}
+              return { owner: "MKRWeb", repo: "sunnah-24" };
+            }
+            const REPO_COORDS = resolveRepoCoordinates();
+            const DEFAULT_REPO_OWNER = REPO_COORDS.owner;
+            const DEFAULT_REPO_NAME = REPO_COORDS.repo;
             const DEFAULT_RELEASE_API = `https://api.github.com/repos/${DEFAULT_REPO_OWNER}/${DEFAULT_REPO_NAME}/releases/latest`;
-            const DEFAULT_RELEASES_LIST_API = `https://api.github.com/repos/${DEFAULT_REPO_OWNER}/${DEFAULT_REPO_NAME}/releases?per_page=3`;
+            const DEFAULT_RELEASES_LIST_API = `https://api.github.com/repos/${DEFAULT_REPO_OWNER}/${DEFAULT_REPO_NAME}/releases?per_page=5`;
             const DEFAULT_RELEASES_PAGE = `https://github.com/${DEFAULT_REPO_OWNER}/${DEFAULT_REPO_NAME}/releases/latest`;
 
             let currentState = S24OtaState.IDLE;
@@ -1325,11 +1338,27 @@ jobs:
                   }
               }
 
+              private void handleOtaNotificationLaunchIntent(Intent intent) {
+                  if (intent == null) return;
+                  if (intent.getBooleanExtra("s24_trigger_ota", false) && this.bridge != null && this.bridge.getWebView() != null) {
+                      intent.removeExtra("s24_trigger_ota");
+                      this.bridge.getWebView().postDelayed(() -> {
+                          if (this.bridge != null && this.bridge.getWebView() != null) {
+                              this.bridge.getWebView().evaluateJavascript(
+                                  "if(window.Sunnah24ApkUpdater && window.Sunnah24ApkUpdater.checkForUpdate){window.Sunnah24ApkUpdater.checkForUpdate({manual:true,force:true});}",
+                                  null
+                              );
+                          }
+                      }, 800);
+                  }
+              }
+
               @Override
               protected void onNewIntent(Intent intent) {
                   super.onNewIntent(intent);
                   setIntent(intent);
                   handleWidgetSectionLaunchIntent(intent);
+                  handleOtaNotificationLaunchIntent(intent);
               }
 
               @Override
@@ -1348,7 +1377,11 @@ jobs:
                   com.mkrweb.sunnah24.widget.Sunnah24WidgetEngine.refreshAllWidgets(getApplicationContext());
                   com.mkrweb.sunnah24.widget.Sunnah24WidgetEngine.scheduleNextExactTransitionAndTick(getApplicationContext());
 
+                  com.mkrweb.sunnah24.widget.Sunnah24WidgetEngine.refreshAllWidgets(getApplicationContext());
+                  com.mkrweb.sunnah24.widget.Sunnah24WidgetEngine.scheduleNextExactTransitionAndTick(getApplicationContext());
+
                   handleWidgetSectionLaunchIntent(getIntent());
+                  handleOtaNotificationLaunchIntent(getIntent());
 
                   getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
                       @Override
@@ -3072,15 +3105,168 @@ jobs:
           cat << 'WIDGET_TICK_EOF' > "$WIDGET_JAVA_DIR/Sunnah24WidgetTickReceiver.java"
           package com.mkrweb.sunnah24.widget;
 
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.app.PendingIntent;
           import android.content.BroadcastReceiver;
           import android.content.Context;
           import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.content.pm.PackageInfo;
+          import android.content.pm.PackageManager;
+          import android.os.Build;
+          import androidx.core.app.NotificationCompat;
+          import com.mkrweb.sunnah24.MainActivity;
+          import java.io.BufferedReader;
+          import java.io.InputStreamReader;
+          import java.net.HttpURLConnection;
+          import java.net.URL;
+          import java.nio.charset.StandardCharsets;
+          import org.json.JSONArray;
+          import org.json.JSONObject;
 
           public class Sunnah24WidgetTickReceiver extends BroadcastReceiver {
+              private static final String BG_OTA_PREFS = "sunnah24_bg_ota_guard_v1";
+              private static final String KEY_LAST_BG_CHECK_MS = "last_bg_ota_check_ms";
+              private static final String KEY_LAST_BG_NOTIFIED_TAG = "last_bg_notified_tag";
+              private static final long BG_OTA_COOLDOWN_MS = 4L * 60L * 60L * 1000L; // 4 hours
+
               @Override
               public void onReceive(Context context, Intent intent) {
                   if (context == null) return;
+                  // 1. Always update the Home-Screen Widget first with zero dependency on network/OTA
                   Sunnah24WidgetEngine.handleInteractiveAction(context, intent);
+
+                  // 2. Independently run lightweight background APK update notification check (Sideload only)
+                  triggerIndependentBackgroundApkCheck(context);
+              }
+
+              private void triggerIndependentBackgroundApkCheck(final Context context) {
+                  try {
+                      PackageInfo pInfo = context.getPackageManager().getPackageInfo(context.getPackageName(), PackageManager.GET_PERMISSIONS);
+                      boolean isSideloadBuild = false;
+                      if (pInfo.requestedPermissions != null) {
+                          for (String perm : pInfo.requestedPermissions) {
+                              if ("android.permission.REQUEST_INSTALL_PACKAGES".equals(perm)) {
+                                  isSideloadBuild = true;
+                                  break;
+                              }
+                          }
+                      }
+                      if (!isSideloadBuild) return;
+
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                          && context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                          != PackageManager.PERMISSION_GRANTED) {
+                          return;
+                      }
+
+                      final SharedPreferences prefs = context.getSharedPreferences(BG_OTA_PREFS, Context.MODE_PRIVATE);
+                      long nowMs = System.currentTimeMillis();
+                      long lastCheck = prefs.getLong(KEY_LAST_BG_CHECK_MS, 0L);
+                      if (nowMs - lastCheck < BG_OTA_COOLDOWN_MS) {
+                          return;
+                      }
+                      prefs.edit().putLong(KEY_LAST_BG_CHECK_MS, nowMs).apply();
+
+                      final String installedVer = pInfo.versionName != null ? pInfo.versionName : "4.6.0";
+                      final PendingResult pendingResult = goAsync();
+                      new Thread(() -> {
+                          HttpURLConnection conn = null;
+                          try {
+                              URL url = new URL("https://api.github.com/repos/MKRWeb/sunnah-24/releases/latest");
+                              conn = (HttpURLConnection) url.openConnection();
+                              conn.setConnectTimeout(8000);
+                              conn.setReadTimeout(8000);
+                              conn.setRequestProperty("Accept", "application/vnd.github+json");
+                              conn.setRequestProperty("User-Agent", "Sunnah24-BG-OTA/4.7");
+
+                              if (conn.getResponseCode() == 200) {
+                                  StringBuilder sb = new StringBuilder();
+                                  try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
+                                      String line;
+                                      while ((line = br.readLine()) != null) sb.append(line);
+                                  }
+                                  JSONObject rel = new JSONObject(sb.toString());
+                                  String latestTag = rel.optString("tag_name", "").trim();
+                                  JSONArray assets = rel.optJSONArray("assets");
+                                  boolean hasApk = false;
+                                  if (assets != null) {
+                                      for (int i = 0; i < assets.length(); i++) {
+                                          JSONObject a = assets.optJSONObject(i);
+                                          if (a != null && a.optString("name", "").toLowerCase().endsWith(".apk")) {
+                                              hasApk = true;
+                                              break;
+                                          }
+                                      }
+                                  }
+
+                                  if (hasApk && !latestTag.isEmpty() && isRemoteNewer(latestTag, installedVer)) {
+                                      String alreadyNotified = prefs.getString(KEY_LAST_BG_NOTIFIED_TAG, "");
+                                      if (!latestTag.equals(alreadyNotified)) {
+                                          postSystemUpdateNotification(context, latestTag);
+                                          prefs.edit().putString(KEY_LAST_BG_NOTIFIED_TAG, latestTag).apply();
+                                      }
+                                  }
+                              }
+                          } catch (Exception ignored) {
+                          } finally {
+                              if (conn != null) conn.disconnect();
+                              if (pendingResult != null) {
+                                  try {
+                                      pendingResult.finish();
+                                  } catch (Exception ignored) {
+                                  }
+                              }
+                          }
+                      }).start();
+                  } catch (Exception ignored) {
+                  }
+              }
+
+              private boolean isRemoteNewer(String remoteVer, String localVer) {
+                  String[] a = remoteVer.replaceFirst("^[vV]", "").split("[-+]")[0].split("\.");
+                  String[] b = localVer.replaceFirst("^[vV]", "").split("[-+]")[0].split("\.");
+                  int len = Math.max(a.length, b.length);
+                  for (int i = 0; i < len; i++) {
+                      int av = i < a.length ? parseIntSafe(a[i]) : 0;
+                      int bv = i < b.length ? parseIntSafe(b[i]) : 0;
+                      if (av != bv) return av > bv;
+                  }
+                  return false;
+              }
+
+              private int parseIntSafe(String s) {
+                  try {
+                      return Integer.parseInt(s.replaceAll("\D", ""));
+                  } catch (Exception e) {
+                      return 0;
+                  }
+              }
+
+              private void postSystemUpdateNotification(Context context, String versionTag) {
+                  NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+                  if (nm == null) return;
+                  String channelId = "sunnah24_ota_updates";
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                      NotificationChannel ch = new NotificationChannel(channelId, "App Updates", NotificationManager.IMPORTANCE_HIGH);
+                      ch.setDescription("Notifications when a new Sunnah 24 APK release is available");
+                      nm.createNotificationChannel(ch);
+                  }
+                  Intent launchIntent = new Intent(context, MainActivity.class);
+                  launchIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                  launchIntent.putExtra("s24_trigger_ota", true);
+                  int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? PendingIntent.FLAG_IMMUTABLE : 0);
+                  PendingIntent pi = PendingIntent.getActivity(context, 2402, launchIntent, flags);
+
+                  NotificationCompat.Builder builder = new NotificationCompat.Builder(context, channelId)
+                      .setSmallIcon(context.getApplicationInfo().icon)
+                      .setContentTitle("✨ নতুন আপডেট প্রস্তুত (" + versionTag + ") • Sunnah 24")
+                      .setContentText("ট্যাপ করে সরাসরি নতুন APK সংস্করণ ডাউনলোড ও ইনস্টল করুন।")
+                      .setPriority(NotificationCompat.PRIORITY_HIGH)
+                      .setAutoCancel(true)
+                      .setContentIntent(pi);
+                  nm.notify(2402, builder.build());
               }
           }
           WIDGET_TICK_EOF
