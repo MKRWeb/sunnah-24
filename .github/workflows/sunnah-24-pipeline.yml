@@ -2798,8 +2798,42 @@ jobs:
                           }
                       }
 
+                      int islamicWeekdayIdx = isAfterMaghrib ? (dayOfWeek % 7) : ((dayOfWeek + 6) % 7);
+                      String[] yawmBn = {
+                          "ইয়াওমুল আহাদ",
+                          "ইয়াওমুল ইছনাইন",
+                          "ইয়াওমুল ছুলাছা",
+                          "ইয়াওমুল আরবিয়া",
+                          "ইয়াওমুল খামীস",
+                          "ইয়াওমুল জুমু'আহ",
+                          "ইয়াওমুস সাবত"
+                      };
+                      String[] yawmAr = {
+                          "يوم الأحد",
+                          "يوم الإثنين",
+                          "يوم الثلاثاء",
+                          "يوم الأربعاء",
+                          "يوم الخميس",
+                          "يوم الجمعة",
+                          "يوم السبت"
+                      };
+                      String[] yawmEn = {
+                          "Yawm al-Ahad",
+                          "Yawm al-Ithnayn",
+                          "Yawm al-Thulatha",
+                          "Yawm al-Arbi'a",
+                          "Yawm al-Khamis",
+                          "Yawm al-Jumu'ah",
+                          "Yawm al-Sabt"
+                      };
+                      String arabicDayInBangla = "ar".equals(lang)
+                          ? yawmAr[islamicWeekdayIdx]
+                          : "en".equals(lang)
+                          ? yawmEn[islamicWeekdayIdx]
+                          : yawmBn[islamicWeekdayIdx];
+
                       String fullHijriDateLine = activeDayStr + " " + hijriMonthYear;
-                      String arabicDateLine = arDayStr + " " + arMonthName + " " + arYearStr + " هـ";
+                      String arabicDateLine = arabicDayInBangla;
 
                       // Bangla Academy Calendar
                       String banglaFull = computeBanglaDateLine(year, month, day, dayOfWeek, lang);
@@ -3442,7 +3476,7 @@ jobs:
                           android:layout_width="wrap_content"
                           android:layout_height="wrap_content"
                           android:layout_marginTop="1.5dp"
-                          android:text="٢٣ جمادى الآخرة ١٤٤٨ هـ"
+                          android:text="ইয়াওমুল জুমু'আহ"
                           android:textColor="#047857"
                           android:textSize="10.2sp"
                           android:textStyle="bold"
