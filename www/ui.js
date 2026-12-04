@@ -250,7 +250,8 @@ function tickOngoingPrayerLiveCountdown() {
 
   if (
     typeof syncNativeAndroidHomeWidgets === "function" &&
-    (telemetry.remainingSecs % 5 === 0)
+    window.AndroidDownloader &&
+    typeof window.AndroidDownloader.updateNativePrayerWidget === "function"
   ) {
     syncNativeAndroidHomeWidgets(now);
   }
@@ -1316,7 +1317,7 @@ function renderFiveWaqtStrip(now = new Date()) {
         w.id === "isha"
           ? nowMins >= w.start || nowMins < sched.fajr
           : nowMins >= w.start && nowMins < effectiveEnd;
-      const isPassed = w.id !== "isha" && nowMins >= effectiveEnd && nowMins >= sched.fajr;
+      const isPassed = w.id !== "isha" && nowMins >= effectiveEnd;
       const isPopupSelected =
         typeof activeSelectedWaqtPopupId === "string" && activeSelectedWaqtPopupId === w.id;
       const startTimeStr = formatShortWaqtClock(w.start, lang);
@@ -1417,6 +1418,9 @@ function syncNativeAndroidHomeWidgets(now = new Date()) {
 
     const telemetry = computeActiveOngoingWaqtTelemetry(now);
     const themeMode = document.documentElement.getAttribute("data-theme") || "light";
+    const nowEpochMs = now.getTime();
+    const activeEndEpochMs = nowEpochMs + telemetry.remainingSecs * 1000;
+    const activeStartEpochMs = nowEpochMs - telemetry.elapsedSecs * 1000;
 
     const widgetPayload = {
       locale: lang,
@@ -1452,18 +1456,8 @@ function syncNativeAndroidHomeWidgets(now = new Date()) {
       ishaRange,
       duhaTitle: lang === "ar" ? `الضحى ${duhaRange}` : lang === "en" ? `Chasht / Duha ${duhaRange}` : `চাশত ${duhaRange}`,
       activeSceneKey: telemetry.sceneKey,
-      activeTitle: lang === "bn" ? (middayMeta.isJumuah && telemetry.sceneKey === "dhuhr" ? "জুমু'আ" : (
-        telemetry.sceneKey === "fajr" ? "ফজর" :
-        telemetry.sceneKey === "dhuhr" ? "যোহর" :
-        telemetry.sceneKey === "jumuah" ? "জুমু'আ" :
-        telemetry.sceneKey === "asr" ? "আসর" :
-        telemetry.sceneKey === "maghrib" ? "মাগরিব" :
-        telemetry.sceneKey === "isha" ? "ইশা" :
-        telemetry.sceneKey === "ishraq_duha" ? "চাশত / ইশরাক" :
-        telemetry.sceneKey === "prohibited_sunrise" ? "নিষিদ্ধ সময় (সূর্যোদয়)" :
-        telemetry.sceneKey === "prohibited_zawal" ? "নিষিদ্ধ সময় (দ্বিপ্রহর)" :
-        "নিষিদ্ধ সময় (সূর্যাস্ত)"
-      )) : "",
+      activeEndEpochMs,
+      activeStartEpochMs,
       winStartMins: telemetry.winStartMins,
       winEndMins: telemetry.winEndMins,
       remainingSecs: telemetry.remainingSecs,
@@ -1478,6 +1472,7 @@ function syncNativeAndroidHomeWidgets(now = new Date()) {
       sunsetMins: sched.sunset,
       maghribMins: sched.maghrib,
       ishaMins: sched.isha,
+      firstThirdEndMins: sched.firstThirdEnd,
       fajrRange,
       dhuhrRange,
       asrRange,
@@ -6268,5 +6263,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 });
+
 
 
