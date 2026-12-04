@@ -1465,12 +1465,15 @@ function syncNativeAndroidHomeWidgets(now = new Date()) {
     const bangla = getBanglaPonjikaDetails(locNow, lang);
 
 
-    const localeTag = (I18N_DICTIONARIES[lang] || I18N_DICTIONARIES.bn).localeTag;
-    const gregFull = locNow.toLocaleDateString(localeTag, {
-      day: "numeric",
-      month: "long",
-      year: "numeric"
-    });
+    const gregMonthsMap = {
+      bn: ["জানুয়ারি","ফেব্রুয়ারি","মার্চ","এপ্রিল","মে","জুন","জুলাই","আগস্ট","সেপ্টেম্বর","অক্টোবর","নভেম্বর","ডিসেম্বর"],
+      ar: ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"],
+      en: ["January","February","March","April","May","June","July","August","September","October","November","December"]
+    };
+    const gDayLocalized = localizeDigits(String(locNow.getDate()).padStart(2, "0"), lang);
+    const gMonthLocalized = (gregMonthsMap[lang] || gregMonthsMap.bn)[locNow.getMonth()] || "";
+    const gYearLocalized = localizeDigits(String(locNow.getFullYear()), lang);
+    const gregFull = `${gDayLocalized} ${gMonthLocalized} ${gYearLocalized}`;
 
 
     // Extract clean Hijri parts for the bold top "২২ / ২৩" & "জুমাদাল আখিরাহ ১৪৪৮ হিজরি" lines
