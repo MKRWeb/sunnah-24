@@ -2508,7 +2508,9 @@ jobs:
                       int day = cal.get(Calendar.DAY_OF_MONTH);
                       int dayOfYear = cal.get(Calendar.DAY_OF_YEAR);
                       int dayOfWeek = cal.get(Calendar.DAY_OF_WEEK);
-                      double tzHours = (cal.get(Calendar.ZONE_OFFSET) + cal.get(Calendar.DST_OFFSET)) / 3600000.0;
+                      double deviceTzHours = (cal.get(Calendar.ZONE_OFFSET) + cal.get(Calendar.DST_OFFSET)) / 3600000.0;
+                      boolean hasCachedLocation = cached != null && cached.has("tzHours") && cached.has("lat") && cached.has("lon");
+                      double tzHours = hasCachedLocation ? cached.optDouble("tzHours", deviceTzHours) : deviceTzHours;
 
                       double gamma = ((2.0 * Math.PI) / 365.25) * (dayOfYear - 1 + 0.5);
                       double eqTime = 229.18 * (0.000075
@@ -2553,16 +2555,48 @@ jobs:
                           ishaMins = Math.min(23 * 60, solarNoonMins + Math.min(ishaOff, maxIshaOff));
                       }
 
+                      // When telemetry from the app was pushed today, use the app's exact location-based minutes!
+                      boolean isCachedToday = false;
+                      if (cached != null) {
+                          long cachedTs = cached.optLong("updatedAtEpochMs", 0L);
+                          if (cachedTs > 0L) {
+                              Calendar cCheck = Calendar.getInstance();
+                              cCheck.setTimeInMillis(cachedTs);
+                              if (cCheck.get(Calendar.YEAR) == year && cCheck.get(Calendar.DAY_OF_YEAR) == dayOfYear) {
+                                  isCachedToday = true;
+                              }
+                          }
+                      }
+                      if (isCachedToday && cached.has("fajrMins") && cached.has("asrMins") && cached.has("maghribMins") && cached.has("ishaMins")) {
+                          fajrMins = cached.optInt("fajrMins", fajrMins);
+                          sunriseMins = cached.optInt("sunriseMins", sunriseMins);
+                          zawalMins = cached.optInt("zawalMins", zawalMins);
+                          dhuhrMins = cached.optInt("dhuhrMins", dhuhrMins);
+                          asrMins = cached.optInt("asrMins", asrMins);
+                          sunsetMins = cached.optInt("sunsetMins", sunsetMins);
+                          maghribMins = cached.optInt("maghribMins", maghribMins);
+                          ishaMins = cached.optInt("ishaMins", ishaMins);
+                      }
+
+                      // Compare current instant in the selected location's timezone (`tzHours`) against the selected location's prayer minutes!
+                      double tzDeltaHours = tzHours - deviceTzHours;
+                      long locInstantMillis = cal.getTimeInMillis() + Math.round(tzDeltaHours * 3600000.0);
+                      Calendar locCal = Calendar.getInstance(java.util.TimeZone.getTimeZone("GMT"));
+                      locCal.setTimeInMillis(locInstantMillis);
+                      int locHour = locCal.get(Calendar.HOUR_OF_DAY);
+                      int locMin = locCal.get(Calendar.MINUTE);
+                      int locSec = locCal.get(Calendar.SECOND);
+
                       int pSunriseStart = sunriseMins;
                       int pSunriseEnd = sunriseMins + 15;
                       int pZawalStart = zawalMins;
                       int pZawalEnd = dhuhrMins;
                       int pSunsetStart = sunsetMins - 15;
 
-                      int nowMins = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE);
-                      int nowSecs = nowMins * 60 + cal.get(Calendar.SECOND);
+                      int nowMins = locHour * 60 + locMin;
+                      int nowSecs = nowMins * 60 + locSec;
                       boolean isAfterMaghrib = nowMins >= sunsetMins;
-                      boolean isJumuah = (dayOfWeek == Calendar.FRIDAY);
+                      boolean isJumuah = (locCal.get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY);
 
                       String fajrName = "ar".equals(lang) ? "الفجر" : "en".equals(lang) ? "Fajr" : "ফজর";
                       String dhuhrName = isJumuah
@@ -2572,11 +2606,21 @@ jobs:
                       String maghribName = "ar".equals(lang) ? "المغرب" : "en".equals(lang) ? "Maghrib" : "মাগরিব";
                       String ishaName = "ar".equals(lang) ? "العشاء" : "en".equals(lang) ? "Isha" : "ইশা";
 
-                      String fajrRange = formatShortClock(fajrMins, lang) + "-" + formatShortClock((pSunriseStart - 1 + 1440) % 1440, lang);
-                      String dhuhrRange = formatShortClock(dhuhrMins, lang) + "-" + formatShortClock((asrMins - 1 + 1440) % 1440, lang);
-                      String asrRange = formatShortClock(asrMins, lang) + "-" + formatShortClock((pSunsetStart - 1 + 1440) % 1440, lang);
-                      String maghribRange = formatShortClock(maghribMins, lang) + "-" + formatShortClock((ishaMins - 1 + 1440) % 1440, lang);
-                      String ishaRange = formatShortClock(ishaMins, lang) + "-" + formatShortClock((fajrMins - 1 + 1440) % 1440, lang);
+                      String fajrRange = (isCachedToday && !cached.optString("fajrRange", "").isEmpty())
+                          ? cached.optString("fajrRange")
+                          : (formatShortClock(fajrMins, lang) + "-" + formatShortClock((pSunriseStart - 1 + 1440) % 1440, lang));
+                      String dhuhrRange = (isCachedToday && !cached.optString("dhuhrRange", "").isEmpty())
+                          ? cached.optString("dhuhrRange")
+                          : (formatShortClock(dhuhrMins, lang) + "-" + formatShortClock((asrMins - 1 + 1440) % 1440, lang));
+                      String asrRange = (isCachedToday && !cached.optString("asrRange", "").isEmpty())
+                          ? cached.optString("asrRange")
+                          : (formatShortClock(asrMins, lang) + "-" + formatShortClock((pSunsetStart - 1 + 1440) % 1440, lang));
+                      String maghribRange = (isCachedToday && !cached.optString("maghribRange", "").isEmpty())
+                          ? cached.optString("maghribRange")
+                          : (formatShortClock(maghribMins, lang) + "-" + formatShortClock((ishaMins - 1 + 1440) % 1440, lang));
+                      String ishaRange = (isCachedToday && !cached.optString("ishaRange", "").isEmpty())
+                          ? cached.optString("ishaRange")
+                          : (formatShortClock(ishaMins, lang) + "-" + formatShortClock((fajrMins - 1 + 1440) % 1440, lang));
 
                       // Live active Waqt detection
                       String liveActiveWaqtKey = "isha";
@@ -2639,13 +2683,11 @@ jobs:
                           }
                       }
 
-                      // Compute exact epoch milliseconds for the next Waqt transition
-                      Calendar startOfDay = (Calendar) cal.clone();
-                      startOfDay.set(Calendar.HOUR_OF_DAY, 0);
-                      startOfDay.set(Calendar.MINUTE, 0);
-                      startOfDay.set(Calendar.SECOND, 0);
-                      startOfDay.set(Calendar.MILLISECOND, 0);
-                      long nextTransitionEpochMs = startOfDay.getTimeInMillis() + (winEndMins * 60000L);
+                      // Compute exact device-clock epoch milliseconds for the next Waqt transition
+                      // in the selected location's timezone so AlarmManager fires at the exact right moment!
+                      long locStartOfDayMs = ((locInstantMillis / 86400000L) * 86400000L);
+                      long nextLocTransitionMs = locStartOfDayMs + (winEndMins * 60000L);
+                      long nextTransitionEpochMs = nextLocTransitionMs - Math.round(tzDeltaHours * 3600000.0);
 
                       int elapsedSecs = Math.max(0, posSecs - winStartMins * 60);
                       int remainingSecs = Math.max(0, winEndMins * 60 - posSecs);
@@ -2692,11 +2734,11 @@ jobs:
                               int adjNow = nowMins < fajrMins ? nowMins + 1440 : nowMins;
                               if (adjNow >= targetStart && adjNow < targetEnd) {
                                   isTargetCurrentlyActive = true;
-                                  secsTarget = Math.max(0, targetEnd * 60 - adjNow * 60 - cal.get(Calendar.SECOND));
+                                  secsTarget = Math.max(0, targetEnd * 60 - adjNow * 60 - locSec);
                               } else {
                                   int minsUntil = targetStart - nowMins;
                                   if (minsUntil < 0) minsUntil += 1440;
-                                  secsTarget = Math.max(0, minsUntil * 60 - cal.get(Calendar.SECOND));
+                                  secsTarget = Math.max(0, minsUntil * 60 - locSec);
                               }
                           } else {
                               if (nowMins >= targetStart && nowMins < targetEnd) {
