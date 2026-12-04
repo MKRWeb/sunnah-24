@@ -3039,24 +3039,10 @@ jobs:
                           || (prevThemeOverride != null && !prevThemeOverride.isEmpty());
 
 
-                      SharedPreferences.Editor ed = prefs.edit()
+                      prefs.edit()
                           .putString(KEY_INSPECTED_WAQT, "")
-                          .putString(KEY_WIDGET_THEME_OVERRIDE, "");
-                      String existingRaw = prefs.getString(KEY_WIDGET_JSON, "");
-                      if (existingRaw != null && !existingRaw.isEmpty()) {
-                          try {
-                              JSONObject cleanObj = new JSONObject(existingRaw);
-                              cleanObj.remove("activeSceneKey");
-                              cleanObj.remove("activeEndEpochMs");
-                              cleanObj.remove("activeStartEpochMs");
-                              cleanObj.remove("remainingSecs");
-                              cleanObj.remove("elapsedSecs");
-                              cleanObj.remove("formattedRemaining");
-                              ed.putString(KEY_WIDGET_JSON, cleanObj.toString());
-                          } catch (Exception ignored) {
-                          }
-                      }
-                      ed.apply();
+                          .putString(KEY_WIDGET_THEME_OVERRIDE, "")
+                          .apply();
 
 
                       refreshAllWidgets(context);
