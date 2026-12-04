@@ -123,22 +123,32 @@ function formatRemainingDurationText(remainingMins, locale = appState.locale, in
 }
 
 
+function getSelectedLocationWallClockDate(now = new Date(), sched = null) {
+  const activeSched = sched || computeSeasonalPrayerSchedule(now);
+  const deviceTzHours = -now.getTimezoneOffset() / 60;
+  const locTzHours = (activeSched && activeSched.profile && typeof activeSched.profile.tzHours === "number")
+    ? activeSched.profile.tzHours
+    : deviceTzHours;
+  return new Date(now.getTime() + Math.round((locTzHours - deviceTzHours) * 3600000));
+}
+
 // High-precision 1-second live countdown algorithm for "ওয়াক্ত শেষ হতে বাকি:" (#live-waqt-remaining)
 function computeActiveOngoingWaqtTelemetry(now = new Date()) {
   const sched = computeSeasonalPrayerSchedule(now);
+  const locNow = getSelectedLocationWallClockDate(now, sched);
   const pWindows = sched.prohibitedWindows || {
     sunrise: { start: sched.sunrise, end: sched.sunrise + 15 },
     zawal: { start: sched.zawal, end: sched.dhuhr },
     sunset: { start: sched.sunset - 15, end: sched.sunset }
   };
   const lang = (appState && appState.locale) || "bn";
-  const middayMeta = resolveMiddayWaqtMeta(now, lang);
+  const middayMeta = resolveMiddayWaqtMeta(locNow, lang);
 
 
   const nowTotalSecs =
-    now.getHours() * 3600 +
-    now.getMinutes() * 60 +
-    now.getSeconds();
+    locNow.getHours() * 3600 +
+    locNow.getMinutes() * 60 +
+    locNow.getSeconds();
   const nowMins = nowTotalSecs / 60;
 
 
@@ -902,9 +912,10 @@ function renderFiveWaqtStrip(now = new Date()) {
   const gridEl = document.getElementById("five-waqt-grid");
   if (!gridEl) return;
   const sched = computeSeasonalPrayerSchedule(now);
-  const nowMins = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
+  const locNow = getSelectedLocationWallClockDate(now, sched);
+  const nowMins = locNow.getHours() * 60 + locNow.getMinutes() + locNow.getSeconds() / 60;
   const lang = appState.locale || "bn";
-  const middayMeta = resolveMiddayWaqtMeta(now, lang);
+  const middayMeta = resolveMiddayWaqtMeta(locNow, lang);
 
 
   // Sync the Fard Schedule Card Heading ("ফরজ নামাজের সময়সূচী")
@@ -1729,19 +1740,20 @@ function applyLanguageToDOM() {
 
 function renderHeaderDatesAndPhase() {
   const now = new Date();
+  const sched = computeSeasonalPrayerSchedule(now);
+  const locNow = getSelectedLocationWallClockDate(now, sched);
   const localeTag = (I18N_DICTIONARIES[appState.locale] || I18N_DICTIONARIES.bn).localeTag;
 
 
-  const gregFull = now.toLocaleDateString(localeTag, {
+  const gregFull = locNow.toLocaleDateString(localeTag, {
     day: "numeric",
     month: "long",
     year: "numeric"
   }).replace(/\s+/g, "\u00A0");
 
 
-  const hijriDetails = getMoonBasedHijriDetails(now, appState.locale);
-  const banglaDetails = getBanglaPonjikaDetails(now, appState.locale);
-  const sched = computeSeasonalPrayerSchedule(now);
+  const hijriDetails = getMoonBasedHijriDetails(locNow, appState.locale);
+  const banglaDetails = getBanglaPonjikaDetails(locNow, appState.locale);
 
 
   // If legacy #current-date-display exists, keep it empty/hidden since date is now in the 2nd-top Date Card
@@ -3253,9 +3265,10 @@ function ensureWaqtPopupContainer() {
 
 function getExactWaqtPopupDetails(waqtId, now = new Date()) {
   const sched = computeSeasonalPrayerSchedule(now);
+  const locNow = getSelectedLocationWallClockDate(now, sched);
   const lang = appState.locale || "bn";
-  const middayMeta = resolveMiddayWaqtMeta(now, lang);
-  const nowMins = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
+  const middayMeta = resolveMiddayWaqtMeta(locNow, lang);
+  const nowMins = locNow.getHours() * 60 + locNow.getMinutes() + locNow.getSeconds() / 60;
   const pWindows = sched.prohibitedWindows || {
     sunrise: { start: sched.sunrise, end: sched.sunrise + 15 },
     zawal: { start: sched.zawal, end: sched.dhuhr },
