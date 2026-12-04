@@ -1479,6 +1479,16 @@ function syncNativeAndroidHomeWidgets(now = new Date()) {
       sunsetMins: sched.sunset,
       maghribMins: sched.maghrib,
       ishaMins: sched.isha,
+      fajrRange,
+      dhuhrRange,
+      asrRange,
+      maghribRange,
+      ishaRange,
+      duhaPillText: lang === "ar" ? `الضحى ${duhaRange}` : lang === "en" ? `Duha ${duhaRange}` : `চাশত ${duhaRange}`,
+      sunriseFull: `${lang === "ar" ? "الشروق " : lang === "en" ? "Sunrise " : "সূর্যোদয় "}${formatShortWaqtClock(sched.sunrise, lang)}`,
+      sunsetFull: `${lang === "ar" ? "الغروب " : lang === "en" ? "Sunset " : "সূর্যাস্ত "}${formatShortWaqtClock(sched.sunset, lang)}`,
+      arabicDayInBangla: hijri.cardHeadlineHtml ? hijri.cardHeadlineHtml.replace(/<[^>]+>/g, "") : "",
+      fullHijriDateLine: `${isAfterMaghrib ? hijriDaySecondary : hijriDayPrimary} ${hijriMonthYearLine}`,
       updatedAtEpochMs: Date.now()
     };
 
@@ -6259,4 +6269,5 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 });
+
 
