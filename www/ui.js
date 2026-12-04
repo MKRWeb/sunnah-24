@@ -6236,4 +6236,3 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 });
-
