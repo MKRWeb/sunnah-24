@@ -19,23 +19,10 @@
     ERROR: "ERROR"
   });
 
-  function resolveRepoCoordinates() {
-    try {
-      const host = (global.location && global.location.hostname) || "";
-      const pathParts = ((global.location && global.location.pathname) || "").split("/").filter(Boolean);
-      if (host.endsWith(".github.io")) {
-        const owner = host.replace(/\.github\.io$/i, "");
-        const repo = pathParts.length > 0 ? pathParts[0] : "sunnah-24";
-        if (owner) return { owner, repo };
-      }
-    } catch (_) {}
-    return { owner: "MKRWeb", repo: "sunnah-24" };
-  }
-  const REPO_COORDS = resolveRepoCoordinates();
-  const DEFAULT_REPO_OWNER = REPO_COORDS.owner;
-  const DEFAULT_REPO_NAME = REPO_COORDS.repo;
+  const DEFAULT_REPO_OWNER = "MKRWeb";
+  const DEFAULT_REPO_NAME = "sunnah-24";
   const DEFAULT_RELEASE_API = `https://api.github.com/repos/${DEFAULT_REPO_OWNER}/${DEFAULT_REPO_NAME}/releases/latest`;
-  const DEFAULT_RELEASES_LIST_API = `https://api.github.com/repos/${DEFAULT_REPO_OWNER}/${DEFAULT_REPO_NAME}/releases?per_page=5`;
+  const DEFAULT_RELEASES_LIST_API = `https://api.github.com/repos/${DEFAULT_REPO_OWNER}/${DEFAULT_REPO_NAME}/releases?per_page=3`;
   const DEFAULT_RELEASES_PAGE = `https://github.com/${DEFAULT_REPO_OWNER}/${DEFAULT_REPO_NAME}/releases/latest`;
 
   let currentState = S24OtaState.IDLE;
