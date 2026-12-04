@@ -3225,8 +3225,8 @@ jobs:
               }
 
               private boolean isRemoteNewer(String remoteVer, String localVer) {
-                  String[] a = remoteVer.replaceFirst("^[vV]", "").split("[-+]")[0].split("\.");
-                  String[] b = localVer.replaceFirst("^[vV]", "").split("[-+]")[0].split("\.");
+                  String[] a = remoteVer.replaceFirst("^[vV]", "").split("[-+]")[0].split("\\.");
+                  String[] b = localVer.replaceFirst("^[vV]", "").split("[-+]")[0].split("\\.");
                   int len = Math.max(a.length, b.length);
                   for (int i = 0; i < len; i++) {
                       int av = i < a.length ? parseIntSafe(a[i]) : 0;
@@ -3238,7 +3238,7 @@ jobs:
 
               private int parseIntSafe(String s) {
                   try {
-                      return Integer.parseInt(s.replaceAll("\D", ""));
+                      return Integer.parseInt(s.replaceAll("[^0-9]", ""));
                   } catch (Exception e) {
                       return 0;
                   }
