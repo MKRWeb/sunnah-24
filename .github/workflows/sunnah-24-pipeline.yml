@@ -2464,11 +2464,7 @@ jobs:
           import android.content.SharedPreferences;
           import android.graphics.Color;
           import android.os.Build;
-          import android.os.PowerManager;
           import android.os.SystemClock;
-          import android.text.SpannableString;
-          import android.text.Spanned;
-          import android.text.style.StrikethroughSpan;
           import android.widget.RemoteViews;
           import android.widget.Toast;
           import com.mkrweb.sunnah24.MainActivity;
@@ -2514,12 +2510,12 @@ jobs:
                               return;
                           }
                           refreshAllWidgets(appCtx);
-                          long delayMs = 1000L - (System.currentTimeMillis() % 1000L) + 10L;
-                          LIVE_TICK_HANDLER.postDelayed(this, Math.max(150L, delayMs));
+                          long delayMs = 1000L - (System.currentTimeMillis() % 1000L) + 15L;
+                          LIVE_TICK_HANDLER.postDelayed(this, Math.max(200L, delayMs));
                       }
                   };
-                  long initialDelay = 1000L - (System.currentTimeMillis() % 1000L) + 10L;
-                  LIVE_TICK_HANDLER.postDelayed(activeLiveTickRunnable, Math.max(150L, initialDelay));
+                  long initialDelay = 1000L - (System.currentTimeMillis() % 1000L) + 15L;
+                  LIVE_TICK_HANDLER.postDelayed(activeLiveTickRunnable, Math.max(200L, initialDelay));
               }
 
 
@@ -2640,10 +2636,8 @@ jobs:
 
 
               // Multi-Tier Background-Resilient Scheduler:
-              // 1. Uses setAlarmClock() for the exact prayer boundary transition so Android Doze NEVER defers a Waqt switch
-              // 2. Schedules 1-minute RTC_WAKEUP / setAndAllowWhileIdle background ticks + repeating fallback
-              // 3. Pairs with native Android <Chronometer> in RemoteViews so seconds tick continuously in hardware/launcher
-              //    even when the screen was off or the app process was killed!
+              // 1. Schedules 1-second RTC_WAKEUP / setAndAllowWhileIdle background ticks
+              // 2. Schedules exact Waqt boundary alarm at nextTransitionEpochMs
               public static void scheduleNextExactTransitionAndTick(Context context) {
                   if (context == null) return;
                   AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
@@ -2678,7 +2672,6 @@ jobs:
 
 
                   long nowMs = System.currentTimeMillis();
-                  // Tier A: Continuous 1-Second Background & Foreground Tick (never throttled on screen-off)
                   long nextTickMs = (((nowMs / 1000L) + 1L) * 1000L + 15L);
 
                   try {
@@ -2705,7 +2698,7 @@ jobs:
                   }
 
 
-                  // Tier B: Exact Waqt Boundary Wake-Up (Zero-delay switch at Fajr/Sunrise/Dhuhr/Asr/Maghrib/Isha)
+                  // Exact Waqt Boundary Wake-Up (Zero-delay switch at Fajr/Sunrise/Dhuhr/Asr/Maghrib/Isha)
                   try {
                       JSONObject s = loadOrComputeState(context);
                       long nextBoundaryEpochMs = s.optLong("nextTransitionEpochMs", 0L);
@@ -2773,8 +2766,9 @@ jobs:
               }
 
 
-              // Autonomous NOAA Solar & Regional Calendar Engine so the widget updates itself
-              // automatically in the background across every prayer transition, sunset rollover, and midnight
+              // App-Synchronized Solar & Regional Calendar Engine:
+              // Bound directly to the app's active location, timezone, and prayer boundaries
+              // so the widget behaves identically to the app at every second of the day.
               private static JSONObject recomputeLiveSolarState(JSONObject cached, String themeOverride, String inspectedWaqt, int timerMode) {
                   JSONObject out = new JSONObject();
                   try {
@@ -2798,9 +2792,9 @@ jobs:
                       boolean hasCachedLoc = cached != null && cached.has("tzHours") && cached.has("lat") && cached.has("lon");
                       double tzHours = hasCachedLoc ? cached.optDouble("tzHours", deviceTzHours) : deviceTzHours;
 
-                      // Compute wall-clock instant in the APP's selected country/city timezone so the widget
-                      // acts on the app's selected location & timezone rather than only the phone's timezone
-                      long appInstantMillis = nowMs + Math.round((tzHours - deviceTzHours) * 3600000.0);
+                      // Wall-clock instant in the APP's selected country/city timezone
+                      long tzOffsetDeltaMs = Math.round((tzHours - deviceTzHours) * 3600000.0);
+                      long appInstantMillis = nowMs + tzOffsetDeltaMs;
                       Calendar cal = Calendar.getInstance(java.util.TimeZone.getTimeZone("GMT"));
                       cal.setTimeInMillis(appInstantMillis);
 
@@ -2860,18 +2854,22 @@ jobs:
                           ishaMins = Math.min(23 * 60, solarNoonMins + Math.min(ishaOff, maxIshaOff));
                       }
 
-                      boolean isCachedToday = false;
-                      if (cached != null) {
+                      // Use the app's exact prayer boundary minutes whenever the cached payload is from today
+                      // (or within 18 hours if cross-midnight Isha was synced right before 00:00)
+                      boolean isCachedScheduleValid = false;
+                      if (cached != null && cached.has("fajrMins") && cached.has("asrMins") && cached.has("maghribMins") && cached.has("ishaMins")) {
                           long cachedTs = cached.optLong("updatedAtEpochMs", 0L);
                           if (cachedTs > 0L) {
                               Calendar cCheck = Calendar.getInstance(java.util.TimeZone.getTimeZone("GMT"));
-                              cCheck.setTimeInMillis(cachedTs + Math.round((tzHours - deviceTzHours) * 3600000.0));
-                              if (cCheck.get(Calendar.YEAR) == year && cCheck.get(Calendar.DAY_OF_YEAR) == dayOfYear) {
-                                  isCachedToday = true;
+                              cCheck.setTimeInMillis(cachedTs + tzOffsetDeltaMs);
+                              boolean sameAppDay = (cCheck.get(Calendar.YEAR) == year && cCheck.get(Calendar.DAY_OF_YEAR) == dayOfYear);
+                              boolean recentCrossMidnight = Math.abs(nowMs - cachedTs) < (18L * 3600000L);
+                              if (sameAppDay || recentCrossMidnight) {
+                                  isCachedScheduleValid = true;
                               }
                           }
                       }
-                      if (isCachedToday && cached.has("fajrMins") && cached.has("asrMins") && cached.has("maghribMins") && cached.has("ishaMins")) {
+                      if (isCachedScheduleValid) {
                           fajrMins = cached.optInt("fajrMins", fajrMins);
                           sunriseMins = cached.optInt("sunriseMins", sunriseMins);
                           zawalMins = cached.optInt("zawalMins", zawalMins);
@@ -2895,7 +2893,6 @@ jobs:
                       int locSec = cal.get(Calendar.SECOND);
 
                       int nowMins = locHour * 60 + locMin;
-                      int nowSecs = nowMins * 60 + locSec;
                       boolean isAfterMaghrib = nowMins >= sunsetMins;
                       boolean isJumuah = (dayOfWeek == Calendar.FRIDAY);
 
@@ -2916,11 +2913,11 @@ jobs:
                       String ishaRange = formatShortClock(ishaMins, lang) + "-" + formatShortClock((fajrMins - 1 + 1440) % 1440, lang);
 
 
+                      // Exact Waqt state matching `computeActiveOngoingWaqtTelemetry` in `ui.js`
                       String liveActiveWaqtKey = "isha";
                       String liveActiveTitle = ishaName;
                       int winStartMins = ishaMins;
                       int winEndMins = fajrMins + 1440;
-                      int posSecs = nowSecs;
                       boolean isProhibitedNow = false;
 
                       if (nowMins >= fajrMins && nowMins < pSunriseStart) {
@@ -2971,27 +2968,31 @@ jobs:
                           liveActiveTitle = ishaName;
                           winStartMins = ishaMins;
                           winEndMins = fajrMins + 1440;
-                          if (nowMins < fajrMins) {
-                              posSecs = nowSecs + 86400;
-                          }
                       }
 
-                      // Compute exact start-of-day in the app's selected location timezone, then map back to real epoch ms
-                      long appStartOfDayMs = ((appInstantMillis / 86400000L) * 86400000L);
+                      // Start of day (00:00:00.000) in the app's selected timezone
+                      Calendar appMidnight = (Calendar) cal.clone();
+                      appMidnight.set(Calendar.HOUR_OF_DAY, 0);
+                      appMidnight.set(Calendar.MINUTE, 0);
+                      appMidnight.set(Calendar.SECOND, 0);
+                      appMidnight.set(Calendar.MILLISECOND, 0);
+                      long appStartOfDayMs = appMidnight.getTimeInMillis();
+
                       long appWinStartMs = appStartOfDayMs + ((long) winStartMins * 60000L);
                       long appWinEndMs = appStartOfDayMs + ((long) winEndMins * 60000L);
-                      if (appInstantMillis < appWinStartMs && (appWinStartMs - appInstantMillis) > 12L * 3600000L) {
+                      // When current time is between 00:00 and Fajr, Isha started yesterday evening
+                      if ("isha".equals(liveActiveWaqtKey) && nowMins < fajrMins) {
                           appWinStartMs -= 86400000L;
                           appWinEndMs -= 86400000L;
                       }
-                      long nextTransitionEpochMs = appWinEndMs - Math.round((tzHours - deviceTzHours) * 3600000.0);
+                      long nextTransitionEpochMs = appWinEndMs - tzOffsetDeltaMs;
 
                       long totalWinMs = Math.max(1000L, appWinEndMs - appWinStartMs);
                       long elapsedMs = Math.max(0L, Math.min(totalWinMs, appInstantMillis - appWinStartMs));
                       long remainingMs = Math.max(0L, appWinEndMs - appInstantMillis);
 
                       int elapsedSecs = (int) (elapsedMs / 1000L);
-                      int remainingSecs = (int) Math.ceil(remainingMs / 1000.0);
+                      int remainingSecs = (int) (remainingMs / 1000L);
                       int progressPct = Math.max(4, Math.min(100, (int) Math.round((elapsedMs * 100.0) / totalWinMs)));
 
                       long elapsedRealtimeNow = SystemClock.elapsedRealtime();
@@ -3033,7 +3034,7 @@ jobs:
                           long tEndMs = appStartOfDayMs + ((long) targetEndMins * 60000L);
 
                           if (wrapsMidnight) {
-                              if (appInstantMillis < tStartMs && (tStartMs - appInstantMillis) > 12L * 3600000L) {
+                              if (nowMins < fajrMins) {
                                   tStartMs -= 86400000L;
                                   tEndMs -= 86400000L;
                               }
@@ -3048,7 +3049,7 @@ jobs:
                           long targetDiffMs = isTargetCurrentlyActive
                               ? Math.max(0L, tEndMs - appInstantMillis)
                               : Math.max(0L, tStartMs - appInstantMillis);
-                          int secsTarget = (int) Math.ceil(targetDiffMs / 1000.0);
+                          int secsTarget = (int) (targetDiffMs / 1000L);
 
                           inspectedSecs = secsTarget;
                           chronoCountDown = true;
@@ -3161,9 +3162,11 @@ jobs:
                           ? arabicWeekdaysEn[safeDow]
                           : arabicWeekdaysBn[safeDow];
 
-                      // Gregorian Date Line (without duplicate leading weekday)
+                      // Gregorian Date Line in the app's selected location date
                       Locale locObj = "ar".equals(lang) ? new Locale("ar", "SA") : "en".equals(lang) ? Locale.US : new Locale("bn", "BD");
-                      String gregLine = new SimpleDateFormat("dd MMMM yyyy", locObj).format(new Date());
+                      SimpleDateFormat gregFmt = new SimpleDateFormat("dd MMMM yyyy", locObj);
+                      gregFmt.setTimeZone(java.util.TimeZone.getTimeZone("GMT"));
+                      String gregLine = gregFmt.format(new Date(appInstantMillis));
 
 
                       String duhaRange = formatShortClock(pSunriseEnd, lang) + "-" + formatShortClock(pZawalStart, lang);
@@ -3182,13 +3185,13 @@ jobs:
                       out.put("hijriDay1", localizeDigits(String.valueOf(h1[2]), lang));
                       out.put("hijriDay2", localizeDigits(String.valueOf(h2[2]), lang));
                       out.put("isAfterMaghrib", isAfterMaghrib);
-                      if (isCachedToday && !cached.optString("hijriMonthYearLine", "").isEmpty()) {
+                      if (isCachedScheduleValid && !cached.optString("hijriMonthYearLine", "").isEmpty()) {
                           hijriMonthYear = cached.optString("hijriMonthYearLine");
                       }
-                      if (isCachedToday && !cached.optString("banglaLine", "").isEmpty()) {
+                      if (isCachedScheduleValid && !cached.optString("banglaLine", "").isEmpty()) {
                           banglaFull = cached.optString("banglaLine");
                       }
-                      if (isCachedToday && !cached.optString("gregorianLine", "").isEmpty()) {
+                      if (isCachedScheduleValid && !cached.optString("gregorianLine", "").isEmpty()) {
                           String rawCachedGreg = cached.optString("gregorianLine");
                           int commaIdx = Math.max(rawCachedGreg.indexOf(','), rawCachedGreg.indexOf('،'));
                           gregLine = (commaIdx >= 0 && commaIdx + 1 < rawCachedGreg.length())
@@ -3382,7 +3385,7 @@ jobs:
 
               // ========================================================================
               // SINGLE UNIFIED INTERACTIVE HOME-SCREEN WIDGET UPDATER
-              // - Tapping the App Brand Logo (`w_brand_logo`) opens the Sunnah 24 App
+              // - Tapping the App Brand Logo (`w_brand_logo`) launches the Sunnah 24 App
               // - Tapping ANY prayer pill, calendar info, solar bar, or countdown updates
               //   the entire widget in-place with immediate visual & astronomical sync
               // ========================================================================
@@ -3503,7 +3506,7 @@ jobs:
                       }
 
 
-                      // Live Progress Bar & Hardware-Backed Background-Resilient Chronometer Countdown Footer
+                      // Live Progress Bar & Countdown Footer
                       rv.setProgressBar(R.id.w_waqt_progress, 100, s.optInt("progressPct", 25), false);
                       rv.setInt(R.id.w_footer_pill, "setBackgroundResource", footerPillBg);
                       rv.setTextViewText(R.id.w_countdown_prefix, s.optString("footerPrefixLabel"));
@@ -4185,7 +4188,7 @@ jobs:
                       android:layout_width="wrap_content"
                       android:layout_height="wrap_content"
                       android:gravity="center"
-                      android:text="⏳ ইশা শেষ হতে বাকি : "
+                      android:text="⏳ "
                       android:textColor="#052E16"
                       android:textSize="11sp"
                       android:textStyle="bold"
@@ -4198,7 +4201,7 @@ jobs:
                       android:layout_width="wrap_content"
                       android:layout_height="wrap_content"
                       android:gravity="center"
-                      android:text="১৮মি. ৪৫সে."
+                      android:text="--:--"
                       android:textColor="#052E16"
                       android:textSize="11.2sp"
                       android:textStyle="bold"
