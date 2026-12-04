@@ -1422,10 +1422,14 @@ function syncNativeAndroidHomeWidgets(now = new Date()) {
     const activeEndEpochMs = nowEpochMs + telemetry.remainingSecs * 1000;
     const activeStartEpochMs = nowEpochMs - telemetry.elapsedSecs * 1000;
 
+    // App-exact local day key (YYYY-MM-DD) & epoch bounds for all 5 Fard Waqts
+    const appLocalDateKey = getLocalDateKey(now);
+
     const widgetPayload = {
       locale: lang,
       theme: themeMode,
       locationName: locLabel,
+      appLocalDateKey,
       lat: sched.profile ? sched.profile.lat : 23.8103,
       lon: sched.profile ? sched.profile.lon : 90.4125,
       tzHours: sched.profile ? sched.profile.tzHours : 6.0,
@@ -1473,17 +1477,12 @@ function syncNativeAndroidHomeWidgets(now = new Date()) {
       maghribMins: sched.maghrib,
       ishaMins: sched.isha,
       firstThirdEndMins: sched.firstThirdEnd,
-      fajrRange,
-      dhuhrRange,
-      asrRange,
-      maghribRange,
-      ishaRange,
       duhaPillText: lang === "ar" ? `الضحى ${duhaRange}` : lang === "en" ? `Duha ${duhaRange}` : `চাশত ${duhaRange}`,
       sunriseFull: `${lang === "ar" ? "الشروق " : lang === "en" ? "Sunrise " : "সূর্যোদয় "}${formatShortWaqtClock(sched.sunrise, lang)}`,
       sunsetFull: `${lang === "ar" ? "الغروب " : lang === "en" ? "Sunset " : "সূর্যাস্ত "}${formatShortWaqtClock(sched.sunset, lang)}`,
       arabicDayInBangla: hijri.cardHeadlineHtml ? hijri.cardHeadlineHtml.replace(/<[^>]+>/g, "") : "",
       fullHijriDateLine: `${isAfterMaghrib ? hijriDaySecondary : hijriDayPrimary} ${hijriMonthYearLine}`,
-      updatedAtEpochMs: Date.now()
+      updatedAtEpochMs: nowEpochMs
     };
 
     bridge.updateNativePrayerWidget(JSON.stringify(widgetPayload));
