@@ -1,5 +1,5 @@
 // ============================================================================
-// SUNNAH 24 — SNAP-TUBE-GRADE APK DOWNLOAD & SELF-UPDATE MANAGER (v3.1)
+// SUNNAH 24 — SNAP-TUBE-GRADE APK DOWNLOAD & SELF-UPDATE MANAGER (v3.2)
 // Deterministic Version Guard + SHA-256 Artifact Integrity + Atomic State FSM
 // Resilient Bridge-Ready Polling + Foreground Resume + Notification Intent Sync
 // ============================================================================
@@ -724,4 +724,5 @@
     scheduleUpdateCheck(600, true);
   });
 })(window);
+
 
