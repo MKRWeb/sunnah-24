@@ -3763,11 +3763,16 @@ jobs:
                           : arabicWeekdaysBn[safeDow];
 
 
-                      // Gregorian Date Line (using selected location's wall-clock calendar `cal`)
-                      Locale locObj = "ar".equals(lang) ? new Locale("ar", "SA") : "en".equals(lang) ? Locale.US : new Locale("bn", "BD");
-                      SimpleDateFormat gregFmt = new SimpleDateFormat("dd MMMM yyyy", locObj);
-                      gregFmt.setTimeZone(cal.getTimeZone());
-                      String gregLine = gregFmt.format(new Date(nowMs));
+                      // Gregorian Date-Month-Year Line (deterministic localized Day Month Year from `cal`)
+                      String[] gregMonthsBn = {"জানুয়ারি","ফেব্রুয়ারি","মার্চ","এপ্রিল","মে","জুন","জুলাই","আগস্ট","সেপ্টেম্বর","অক্টোবর","নভেম্বর","ডিসেম্বর"};
+                      String[] gregMonthsAr = {"يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"};
+                      String[] gregMonthsEn = {"January","February","March","April","May","June","July","August","September","October","November","December"};
+                      String gDayStr = localizeDigits(String.format(Locale.US, "%02d", day), lang);
+                      String gMonthStr = "ar".equals(lang) ? gregMonthsAr[month]
+                          : "en".equals(lang) ? gregMonthsEn[month]
+                          : gregMonthsBn[month];
+                      String gYearStr = localizeDigits(String.valueOf(year), lang);
+                      String gregLine = gDayStr + " " + gMonthStr + " " + gYearStr;
 
 
 
@@ -3801,9 +3806,12 @@ jobs:
                       if (isCachedScheduleValid && !cached.optString("gregorianLine", "").isEmpty()) {
                           String rawCachedGreg = cached.optString("gregorianLine");
                           int commaIdx = Math.max(rawCachedGreg.indexOf(','), rawCachedGreg.indexOf('،'));
-                          gregLine = (commaIdx >= 0 && commaIdx + 1 < rawCachedGreg.length())
+                          String cleanedCachedGreg = (commaIdx >= 0 && commaIdx + 1 < rawCachedGreg.length())
                               ? rawCachedGreg.substring(commaIdx + 1).trim()
-                              : rawCachedGreg;
+                              : rawCachedGreg.trim();
+                          if (cleanedCachedGreg.length() >= 8 && cleanedCachedGreg.contains(" ")) {
+                              gregLine = cleanedCachedGreg;
+                          }
                       }
                       out.put("hijriMonthYear", hijriMonthYear);
                       out.put("arabicWeekdayLine", arabicWeekdayLine);
