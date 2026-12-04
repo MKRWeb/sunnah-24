@@ -1368,7 +1368,7 @@ function syncNativeAndroidHomeWidgets(now = new Date()) {
       year: "numeric"
     });
 
-    // Extract exact Hijri parts synchronized with the App's Moon-Sighting Engine
+    // Extract clean Hijri parts for the bold top "২২ / ২৩" & "জুমাদাল আখিরাহ ১৪৪৮ হিজরি" lines
     const isBd = sched.profile && sched.profile.regionCode === "BD";
     const offsetDays = isBd ? -1 : 0;
     const nowMins = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
@@ -1426,13 +1426,6 @@ function syncNativeAndroidHomeWidgets(now = new Date()) {
       regionCode: sched.profile ? sched.profile.regionCode : "BD",
       hijriDayPrimary,
       hijriDaySecondary,
-      hijriRawYear1: hDay1.hYear,
-      hijriRawMonth1: hDay1.hMonth,
-      hijriRawDay1: hDay1.hDay,
-      hijriRawYear2: hDay2.hYear,
-      hijriRawMonth2: hDay2.hMonth,
-      hijriRawDay2: hDay2.hDay,
-      hijriCalendarDateKey: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`,
       isAfterMaghrib,
       hijriMonthYearLine,
       banglaLine: bangla.fullSubline,
@@ -1463,12 +1456,20 @@ function syncNativeAndroidHomeWidgets(now = new Date()) {
       sunsetMins: sched.sunset,
       maghribMins: sched.maghrib,
       ishaMins: sched.isha,
-      scheduleDateKey: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`,
       updatedAtEpochMs: Date.now()
     };
 
     bridge.updateNativePrayerWidget(JSON.stringify(widgetPayload));
   } catch (_) {}
+}
+
+if (typeof document !== "undefined" && !window.__s24WidgetVisibilitySyncBound) {
+  window.__s24WidgetVisibilitySyncBound = true;
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && typeof syncNativeAndroidHomeWidgets === "function") {
+      syncNativeAndroidHomeWidgets(new Date());
+    }
+  });
 }
 
 
@@ -6235,3 +6236,4 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 });
+
