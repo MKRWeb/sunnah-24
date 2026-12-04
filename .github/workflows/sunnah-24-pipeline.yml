@@ -1,4 +1,5 @@
-name: Sunnah 24 — Enterprise CI/CD, GitHub Pages, Signed APK & Play Store AAB Pipeline
+﻿name: Sunnah 24 — Enterprise CI/CD, GitHub Pages, Signed APK & Play Store AAB Pipeline
+
 
 on:
   push:
@@ -14,17 +15,21 @@ on:
         required: false
         default: ''
 
+
 permissions:
   contents: write
   pages: write
   id-token: write
 
+
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
 
 concurrency:
   group: "sunnah24-atomic-pipeline-${{ github.ref }}"
   cancel-in-progress: true
+
 
 jobs:
   deploy-pages:
@@ -44,24 +49,29 @@ jobs:
           echo "⏳ Waiting 8s to allow rapid multi-file commits inside www/ to coalesce..."
           sleep 8
 
+
       - name: 2. Checkout Repository & Pull Latest Branch HEAD
         uses: actions/checkout@v4
         with:
           ref: ${{ github.ref_name }}
           fetch-depth: 0
 
+
       - name: 3. Setup Node.js 24 for JS Syntax Verification
         uses: actions/setup-node@v4
         with:
           node-version: '24'
+
 
       - name: 4. Enforce Clean Root (Keep Web Assets Strictly Inside www/ Only) & Auto Cache-Busting
         run: |
           git fetch origin "${GITHUB_REF_NAME}"
           git reset --hard "origin/${GITHUB_REF_NAME}"
 
+
           mkdir -p www
           REPO_CLEANUP_NEEDED=0
+
 
           if [ -d ".github/workflows" ]; then
             for wf in .github/workflows/*.yml .github/workflows/*.yaml; do
@@ -73,6 +83,7 @@ jobs:
             done
           fi
 
+
           if [ -f "www/ui.js" ] && [ -f "www/storage.js" ] && [ -f "www/astronomy.js" ]; then
             for legacy_js in app.js www/app.js; do
               if [ -f "$legacy_js" ]; then
@@ -83,6 +94,7 @@ jobs:
             done
           fi
 
+
           WEB_ASSETS="index.html style.css sw.js manifest.json icon.svg privacy.html version.json"
           for extra in *.html *.css *.js *.svg *.png *.webp *.ico *.woff2; do
             if [ -f "$extra" ] && [ "$extra" != "package.json" ] && [ "$extra" != "package-lock.json" ] && [ "$extra" != "capacitor.config.json" ]; then
@@ -92,6 +104,7 @@ jobs:
               esac
             fi
           done
+
 
           for f in $WEB_ASSETS; do
             if [ -f "$f" ]; then
@@ -110,10 +123,12 @@ jobs:
             fi
           done
 
+
           if git ls-files --error-unmatch www/version.json >/dev/null 2>&1; then
             git rm -f www/version.json || true
             REPO_CLEANUP_NEEDED=1
           fi
+
 
           if [ "$REPO_CLEANUP_NEEDED" -eq 1 ]; then
             git config user.name "github-actions[bot]"
@@ -123,7 +138,9 @@ jobs:
             git push origin "HEAD:${GITHUB_REF_NAME}" || true
           fi
 
+
           LATEST_SHA=$(git rev-parse --short=7 HEAD)
+
 
           CACHE_VER="v4.7.${GITHUB_RUN_NUMBER}-${LATEST_SHA}"
           if [ -f "www/sw.js" ]; then
@@ -138,8 +155,10 @@ jobs:
             done
           fi
 
+
           find www -name "*.js" -exec node --check {} +
           echo "✅ Clean www/-only Web Bundle verified with cache version: ${CACHE_VER}"
+
 
       - name: 5. Gradual Multi-Repository Auto-Update & Pages Rollout (Wave-by-Wave Sync)
         env:
@@ -154,15 +173,18 @@ jobs:
           fi
           CLEAN_REPOS=$(echo "$RAW_REPOS" | tr ',' ' ' | xargs)
 
+
           if [ -z "$CLEAN_REPOS" ]; then
             echo "ℹ️ Single-repository mode active (${GITHUB_REPOSITORY})."
             exit 0
           fi
 
+
           if [ -z "$SYNC_PAT" ]; then
             echo "⚠️ Target repositories specified ($CLEAN_REPOS), but MULTI_REPO_PAT / GH_PAT secret is not set. Skipping external repo push."
             exit 0
           fi
+
 
           WAVE_INDEX=0
           for TARGET_REPO in $CLEAN_REPOS; do
@@ -171,6 +193,7 @@ jobs:
             fi
             WAVE_INDEX=$((WAVE_INDEX + 1))
             echo "🌊 [Gradual Wave #${WAVE_INDEX}] Auto-updating repository: ${TARGET_REPO} ..."
+
 
             TMP_DIR="/tmp/s24-mirror-${WAVE_INDEX}"
             rm -rf "$TMP_DIR"
@@ -197,6 +220,7 @@ jobs:
             fi
           done
 
+
       - name: 6. Persist Verified www/ Bundle for Android APK/AAB Job
         uses: actions/upload-artifact@v4
         with:
@@ -204,15 +228,18 @@ jobs:
           path: ./www
           if-no-files-found: error
 
+
       - name: 7. Setup GitHub Pages
         uses: actions/configure-pages@v5
         with:
           enablement: true
 
+
       - name: 8. Upload Web App Artifact (www)
         uses: actions/upload-pages-artifact@v4
         with:
           path: './www'
+
 
       - name: 9. Deploy to GitHub Pages (Attempt 1)
         id: deployment
@@ -220,17 +247,20 @@ jobs:
         timeout-minutes: 10
         continue-on-error: true
 
+
       - name: 9B. Wait Briefly Before Pages Deployment Retry
         if: steps.deployment.outcome == 'failure'
         run: |
           echo "⏳ GitHub Pages artifact metadata briefly delayed; waiting 8s before retry..."
           sleep 8
 
+
       - name: 9C. Deploy to GitHub Pages (Retry After Metadata Sync)
         if: steps.deployment.outcome == 'failure'
         id: deployment_retry
         uses: actions/deploy-pages@v4
         timeout-minutes: 10
+
 
   build-and-release-apk:
     name: 2. Build, Verify & Release Signed APK & Play Store Ready AAB
@@ -249,12 +279,14 @@ jobs:
       RUN_NUMBER: ${{ github.run_number }}
       VERSION_NAME: "4.7.${{ github.run_number }}"
 
+
     steps:
       - name: 1. Checkout Repository & Pull Latest Branch HEAD
         uses: actions/checkout@v4
         with:
           ref: ${{ github.ref_name }}
           fetch-depth: 0
+
 
       - name: 2. Setup Node.js 24, Java 21 & Persistent Gradle Dependency Cache (API 36)
         uses: actions/setup-node@v4
@@ -274,11 +306,13 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-gradle-sunnah24-
 
+
       - name: 3. Download Verified www/ Web Bundle from Job 1
         uses: actions/download-artifact@v4
         with:
           name: sunnah24-verified-www-bundle
           path: ./www
+
 
       - name: 4. Write Embedded OTA Manager & Verify All Web Assets inside www/
         run: |
@@ -290,6 +324,7 @@ jobs:
             git checkout HEAD -- www 2>/dev/null || true
           fi
 
+
           # Always write the verified SnapTube-style OTA Manager into www/s24_apk_ota_manager.js
           cat << 'S24_OTA_MANAGER_EOF' > www/s24_apk_ota_manager.js
           // ============================================================================
@@ -298,8 +333,10 @@ jobs:
           // Resilient Bridge-Ready Polling + Foreground Resume + Notification Intent Sync
           // ============================================================================
 
+
           (function (global) {
             "use strict";
+
 
             const S24OtaState = Object.freeze({
               IDLE: "IDLE",
@@ -313,11 +350,13 @@ jobs:
               ERROR: "ERROR"
             });
 
+
             const DEFAULT_REPO_OWNER = "MKRWeb";
             const DEFAULT_REPO_NAME = "sunnah-24";
             const DEFAULT_RELEASE_API = `https://api.github.com/repos/${DEFAULT_REPO_OWNER}/${DEFAULT_REPO_NAME}/releases/latest`;
             const DEFAULT_RELEASES_LIST_API = `https://api.github.com/repos/${DEFAULT_REPO_OWNER}/${DEFAULT_REPO_NAME}/releases?per_page=3`;
             const DEFAULT_RELEASES_PAGE = `https://github.com/${DEFAULT_REPO_OWNER}/${DEFAULT_REPO_NAME}/releases/latest`;
+
 
             let currentState = S24OtaState.IDLE;
             let lastProgressPct = -1;
@@ -325,6 +364,7 @@ jobs:
             let pendingUpdateInfo = null;
             let installRetryTimer = null;
             let lastCheckTimestamp = 0;
+
 
             function getLocale() {
               try {
@@ -338,6 +378,7 @@ jobs:
               return "bn";
             }
 
+
             function fmtNum(n) {
               const loc = getLocale();
               if (typeof global.localizeDigits === "function") {
@@ -345,6 +386,7 @@ jobs:
               }
               return String(n);
             }
+
 
             function parseVersionTokens(verStr) {
               if (!verStr || typeof verStr !== "string") return [0];
@@ -358,6 +400,7 @@ jobs:
               });
               return parts.length > 0 ? parts : [0];
             }
+
 
             function compareVersions(remoteVer, localVer) {
               const a = parseVersionTokens(remoteVer);
@@ -373,6 +416,7 @@ jobs:
               return 0;
             }
 
+
             function isValidHttpsUrl(rawUrl) {
               if (!rawUrl || typeof rawUrl !== "string") return false;
               try {
@@ -383,11 +427,13 @@ jobs:
               }
             }
 
+
             function getNativeBridge() {
               const bridge = global.AndroidDownloader;
               if (!bridge || typeof bridge !== "object") return null;
               return bridge;
             }
+
 
             function isNativeAndroidContext() {
               if (getNativeBridge() !== null) return true;
@@ -404,6 +450,7 @@ jobs:
               return proto === "capacitor:" || proto === "file:";
             }
 
+
             function getInstalledVersion() {
               const bridge = getNativeBridge();
               if (bridge && typeof bridge.getInstalledVersionName === "function") {
@@ -416,6 +463,7 @@ jobs:
               }
               return "4.6.0";
             }
+
 
             function canSelfInstallApk() {
               const bridge = getNativeBridge();
@@ -433,6 +481,7 @@ jobs:
               );
             }
 
+
             function hasUnknownSourcePermission() {
               const bridge = getNativeBridge();
               if (!bridge || typeof bridge.canRequestPackageInstalls !== "function") {
@@ -444,6 +493,7 @@ jobs:
                 return true;
               }
             }
+
 
             function extractExpectedSha256(releaseObj, apkAsset) {
               if (apkAsset && typeof apkAsset.digest === "string") {
@@ -457,9 +507,11 @@ jobs:
               return "";
             }
 
+
             function getLocalizedStrings(versionTag, isCached) {
               const loc = getLocale();
               const safeVer = String(versionTag || "latest");
+
 
               if (loc === "ar") {
                 return {
@@ -478,6 +530,7 @@ jobs:
                 };
               }
 
+
               if (loc === "en") {
                 return {
                   title: `✨ New Update Available (${safeVer}) • Sunnah 24`,
@@ -495,6 +548,7 @@ jobs:
                 };
               }
 
+
               return {
                 title: `✨ নতুন আপডেট প্রস্তুত (${safeVer}) • সুন্নাহ ২৪`,
                 subReady: isCached
@@ -511,15 +565,18 @@ jobs:
               };
             }
 
+
             function ensureOtaBannerNode() {
               let banner = document.getElementById("s24-update-banner");
               if (banner) return banner;
+
 
               banner = document.createElement("div");
               banner.id = "s24-update-banner";
               banner.className = "update-banner-card";
               banner.style.display = "none";
               banner.style.zIndex = "9999";
+
 
               banner.innerHTML = `
                 <div class="update-banner-content">
@@ -538,7 +595,9 @@ jobs:
                 </div>
               `;
 
+
               document.body.appendChild(banner);
+
 
               const dismissBtn = document.getElementById("s24-update-dismiss-btn");
               if (dismissBtn) {
@@ -547,6 +606,7 @@ jobs:
                 });
               }
 
+
               const actionBtn = document.getElementById("trigger-native-update-btn");
               if (actionBtn) {
                 actionBtn.addEventListener("click", () => {
@@ -554,8 +614,10 @@ jobs:
                 });
               }
 
+
               return banner;
             }
+
 
             function renderOtaBanner(info, isCached = false) {
               if (!info) return;
@@ -566,8 +628,10 @@ jobs:
               const btnEl = document.getElementById("trigger-native-update-btn");
               const dismissEl = document.getElementById("s24-update-dismiss-btn");
 
+
               if (titleEl) titleEl.textContent = strings.title;
               if (dismissEl) dismissEl.textContent = strings.ctaDismiss;
+
 
               const hasPerm = hasUnknownSourcePermission();
               if (btnEl) {
@@ -587,13 +651,16 @@ jobs:
                 }
               }
 
+
               if (statusEl) {
                 statusEl.textContent = !hasPerm ? strings.subPerm : strings.subReady;
               }
 
+
               banner.style.display = "flex";
               banner.style.flexDirection = "column";
               banner.classList.remove("hidden");
+
 
               const bridge = getNativeBridge();
               if (bridge && typeof bridge.showUpdateNotification === "function") {
@@ -607,9 +674,11 @@ jobs:
               }
             }
 
+
             function triggerNativeInstallation(info) {
               const bridge = getNativeBridge();
               if (!bridge || !info || !isValidHttpsUrl(info.apkUrl)) return false;
+
 
               if (!hasUnknownSourcePermission()) {
                 currentState = S24OtaState.PERMISSION_REQUIRED;
@@ -627,19 +696,24 @@ jobs:
                 return true;
               }
 
+
               return invokeBridgeDownload(info);
             }
+
 
             function invokeBridgeDownload(info) {
               const bridge = getNativeBridge();
               if (!bridge || !info || !isValidHttpsUrl(info.apkUrl)) return false;
 
+
               currentState = S24OtaState.DOWNLOADING;
               lastProgressPct = 0;
+
 
               const btnEl = document.getElementById("trigger-native-update-btn");
               const progWrap = document.getElementById("s24-update-progress-wrap");
               const progBar = document.getElementById("s24-update-progress-bar");
+
 
               if (btnEl) {
                 btnEl.disabled = true;
@@ -647,6 +721,7 @@ jobs:
               }
               if (progWrap) progWrap.style.display = "block";
               if (progBar) progBar.style.width = "0%";
+
 
               try {
                 if (typeof bridge.downloadAndAutoInstallVersionApk === "function") {
@@ -674,6 +749,7 @@ jobs:
               return false;
             }
 
+
             function handleActionButtonClick() {
               const info = pendingUpdateInfo;
               if (!info || !isValidHttpsUrl(info.apkUrl)) {
@@ -685,6 +761,7 @@ jobs:
                 return;
               }
 
+
               if (!isNativeAndroidContext()) {
                 const a = document.createElement("a");
                 a.href = info.apkUrl;
@@ -695,6 +772,7 @@ jobs:
                 setTimeout(() => a.remove(), 1000);
                 return;
               }
+
 
               const bridge = getNativeBridge();
               if (bridge && typeof bridge.isVersionApkCached === "function") {
@@ -713,8 +791,10 @@ jobs:
                 } catch (_) {}
               }
 
+
               triggerNativeInstallation(info);
             }
+
 
             async function fetchLatestReleasePayload() {
               const endpoints = [DEFAULT_RELEASE_API, DEFAULT_RELEASES_LIST_API];
@@ -741,10 +821,12 @@ jobs:
               return null;
             }
 
+
             async function checkForLatestApkUpdate(options = {}) {
               const manual = Boolean(options && options.manual);
               const force = Boolean(options && options.force);
               const nativeMode = canSelfInstallApk();
+
 
               if (!manual && !nativeMode) {
                 if (!isNativeAndroidContext()) {
@@ -753,9 +835,11 @@ jobs:
                 return null;
               }
 
+
               if (currentState === S24OtaState.CHECKING || currentState === S24OtaState.DOWNLOADING) {
                 return pendingUpdateInfo;
               }
+
 
               const nowTs = Date.now();
               if (!manual && !force && nowTs - lastCheckTimestamp < 25000 && pendingUpdateInfo) {
@@ -763,13 +847,16 @@ jobs:
                 return pendingUpdateInfo;
               }
 
+
               currentState = S24OtaState.CHECKING;
               lastCheckTimestamp = nowTs;
               const installedVer = getInstalledVersion();
 
+
               if (manual && typeof global.showTimeLockToast === "function") {
                 global.showTimeLockToast(getLocalizedStrings(installedVer, false).checking);
               }
+
 
               try {
                 const releaseData = await fetchLatestReleasePayload();
@@ -778,14 +865,17 @@ jobs:
                   return null;
                 }
 
+
                 const latestTag = typeof releaseData.tag_name === "string"
                   ? releaseData.tag_name.trim()
                   : "";
+
 
                 if (!latestTag) {
                   currentState = S24OtaState.IDLE;
                   return null;
                 }
+
 
                 const assets = Array.isArray(releaseData.assets) ? releaseData.assets : [];
                 const apkAsset = assets.find(
@@ -796,10 +886,12 @@ jobs:
                     isValidHttpsUrl(a.browser_download_url)
                 );
 
+
                 if (!apkAsset) {
                   currentState = S24OtaState.IDLE;
                   return null;
                 }
+
 
                 const info = {
                   versionTag: latestTag,
@@ -810,6 +902,7 @@ jobs:
                   sha256: extractExpectedSha256(releaseData, apkAsset)
                 };
 
+
                 const cmp = compareVersions(latestTag, installedVer);
                 if (cmp <= 0) {
                   currentState = S24OtaState.UP_TO_DATE;
@@ -819,8 +912,10 @@ jobs:
                   return null;
                 }
 
+
                 pendingUpdateInfo = info;
                 currentState = S24OtaState.UPDATE_AVAILABLE;
+
 
                 let cached = false;
                 const bridge = getNativeBridge();
@@ -830,6 +925,7 @@ jobs:
                   } catch (_) {}
                 }
 
+
                 renderOtaBanner(info, cached);
                 return info;
               } catch (_) {
@@ -837,6 +933,7 @@ jobs:
                 return null;
               }
             }
+
 
             async function updateWebsiteInstallButtonHref() {
               const webApkBtn = document.getElementById("web-apk-download-btn");
@@ -860,9 +957,11 @@ jobs:
               } catch (_) {}
             }
 
+
             global.onSunnahApkDownloadProgress = function (percent, statusText) {
               const pctNum = Number(percent);
               const nowTs = Date.now();
+
 
               if (Number.isFinite(pctNum) && pctNum >= 0 && pctNum < 100) {
                 if (pctNum === lastProgressPct && nowTs - lastUiDispatchTs < 250) {
@@ -872,15 +971,18 @@ jobs:
                 lastUiDispatchTs = nowTs;
               }
 
+
               const banner = ensureOtaBannerNode();
               banner.style.display = "flex";
               banner.style.flexDirection = "column";
               banner.classList.remove("hidden");
 
+
               const progWrap = document.getElementById("s24-update-progress-wrap");
               const progBar = document.getElementById("s24-update-progress-bar");
               const btnEl = document.getElementById("trigger-native-update-btn");
               const statusEl = document.getElementById("s24-update-status");
+
 
               if (Number.isFinite(pctNum) && pctNum >= 0) {
                 const clamped = Math.max(0, Math.min(100, Math.round(pctNum)));
@@ -892,9 +994,11 @@ jobs:
                 }
               }
 
+
               if (typeof statusText === "string" && statusText.length > 0 && statusEl) {
                 statusEl.textContent = statusText;
               }
+
 
               if (pctNum >= 100) {
                 currentState = S24OtaState.READY_TO_INSTALL;
@@ -919,13 +1023,16 @@ jobs:
               }
             };
 
+
             function injectManualUpdateCheckButton() {
               if (!canSelfInstallApk()) return;
               const settingsCard = document.querySelector("#s24-settings-modal .s24-settings-drawer-card");
               if (!settingsCard || document.getElementById("s24-manual-ota-check-btn")) return;
 
+
               const installedVer = getInstalledVersion();
               const strings = getLocalizedStrings(installedVer, false);
+
 
               const group = document.createElement("div");
               group.className = "s24-settings-group";
@@ -934,12 +1041,14 @@ jobs:
                 <button type="button" id="s24-manual-ota-check-btn" class="btn-secondary" style="margin-top:4px;">${strings.checkBtn}</button>
               `;
 
+
               const doneBtn = document.getElementById("s24-settings-done-btn");
               if (doneBtn) {
                 settingsCard.insertBefore(group, doneBtn);
               } else {
                 settingsCard.appendChild(group);
               }
+
 
               const checkBtn = document.getElementById("s24-manual-ota-check-btn");
               if (checkBtn) {
@@ -950,6 +1059,7 @@ jobs:
                 });
               }
             }
+
 
             function scheduleUpdateCheck(delayMs = 900, force = false) {
               if (!canSelfInstallApk()) return;
@@ -967,6 +1077,7 @@ jobs:
               }, delayMs);
             }
 
+
             global.Sunnah24ApkUpdater = Object.freeze({
               states: S24OtaState,
               getState: () => currentState,
@@ -976,6 +1087,7 @@ jobs:
               checkForUpdate: checkForLatestApkUpdate,
               startInstall: handleActionButtonClick
             });
+
 
             // Resilient Bridge Initialization Watcher:
             // Polls briefly if AndroidDownloader bridge attaches after initial script evaluation
@@ -989,11 +1101,13 @@ jobs:
                 webApkBtn.classList.add("hidden");
               }
 
+
               if (canSelfInstallApk()) {
                 injectManualUpdateCheckButton();
                 scheduleUpdateCheck(400, true);
                 return;
               }
+
 
               if (bridgeBootAttempts < 12) {
                 bridgeBootAttempts += 1;
@@ -1001,11 +1115,13 @@ jobs:
               }
             }
 
+
             if (document.readyState === "loading") {
               document.addEventListener("DOMContentLoaded", bootstrapOtaWhenBridgeReady);
             } else {
               bootstrapOtaWhenBridgeReady();
             }
+
 
             document.addEventListener("visibilitychange", () => {
               if (document.visibilityState === "visible") {
@@ -1014,14 +1130,18 @@ jobs:
               }
             });
 
+
             window.addEventListener("online", () => {
               scheduleUpdateCheck(600, true);
             });
           })(window);
 
+
           S24_OTA_MANAGER_EOF
 
+
           # Keep s24_apk_ota_manager.js conditionally loaded only when self-update is supported (sideload/web)
+
 
           REQUIRED_FILES="
             www/index.html
@@ -1050,18 +1170,22 @@ jobs:
             exit 1
           fi
 
+
           sed -i -E 's|(href="style\.css)\?v=[^"]*"|\1"|g' www/index.html || true
           for mod in data/i18n-data.js data/habits-duas-data.js data/locations-data.js storage.js astronomy.js ui.js s24_apk_ota_manager.js; do
             sed -i -E "s|(src=\"${mod})\?v=[^\"]*\"|\1\"|g" www/index.html || true
           done
 
+
           find www -name "*.js" -exec node --check {} +
           echo "✅ All Sunnah 24 assets (including s24_apk_ota_manager.js) verified!"
+
 
       - name: 5. Prepare Release Keystore (Encrypted Secrets First + Safe Existing Repo Keystore Fallback)
         run: |
           mkdir -p signing
           KEYSTORE_FILE="$PWD/signing/sunnah24-release.keystore"
+
 
           if [ -n "$KEYSTORE_BASE64" ]; then
             if [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
@@ -1093,13 +1217,16 @@ jobs:
             exit 1
           fi
 
+
           keytool -list -keystore "$KEYSTORE_FILE" -alias "$K_ALIAS" -storepass "$KS_PASS" >/dev/null
           echo "✅ Verified release keystore integrity and alias '${K_ALIAS}'."
+
 
           echo "KEYSTORE_FILE=${KEYSTORE_FILE}" >> $GITHUB_ENV
           echo "KS_PASS=${KS_PASS}" >> $GITHUB_ENV
           echo "K_ALIAS=${K_ALIAS}" >> $GITHUB_ENV
           echo "K_PASS=${K_PASS}" >> $GITHUB_ENV
+
 
       - name: 6. Build Capacitor Android Bridge & Dual Flavors (Sideload Release APK vs Play Store AAB)
         env:
@@ -1116,22 +1243,27 @@ jobs:
           npx cap copy android
           npx cap sync android
 
+
           VARS_GRADLE="android/variables.gradle"
           if [ -f "$VARS_GRADLE" ]; then
             sed -i 's/compileSdkVersion = [0-9]*/compileSdkVersion = 36/g' "$VARS_GRADLE"
             sed -i 's/targetSdkVersion = [0-9]*/targetSdkVersion = 36/g' "$VARS_GRADLE"
           fi
 
+
           VERSION_CODE=$((2100 + RUN_NUMBER))
           echo "VERSION_CODE=${VERSION_CODE}" >> $GITHUB_ENV
+
 
           APP_GRADLE="android/app/build.gradle"
           if [ -f "$APP_GRADLE" ]; then
             sed -i "s/versionCode [0-9]*/versionCode ${VERSION_CODE}/g" "$APP_GRADLE"
             sed -i "s/versionName \"[^\"]*\"/versionName \"${VERSION_NAME}\"/g" "$APP_GRADLE"
 
+
             if ! grep -q "SUNNAH 24 DUAL DISTRIBUTION FLAVORS" "$APP_GRADLE"; then
               cat << 'GRADLE_EOF' >> "$APP_GRADLE"
+
 
           // --- SUNNAH 24 DUAL DISTRIBUTION FLAVORS (SIDELOAD RELEASE APK + PLAY STORE AAB) ---
           android {
@@ -1179,6 +1311,7 @@ jobs:
             fi
           fi
 
+
           PROGUARD_FILE="android/app/proguard-rules.pro"
           if ! grep -q "com.mkrweb.sunnah24" "$PROGUARD_FILE" 2>/dev/null; then
             cat << 'PROGUARD_EOF' >> "$PROGUARD_FILE"
@@ -1193,8 +1326,10 @@ jobs:
             sed -i 's/^          //' "$PROGUARD_FILE"
           fi
 
+
           sudo apt-get update && sudo apt-get install -y librsvg2-bin imagemagick
           RES_DIR="android/app/src/main/res"
+
 
           declare -A SIZES=(
             ["mipmap-mdpi"]=48
@@ -1204,6 +1339,7 @@ jobs:
             ["mipmap-xxxhdpi"]=192
           )
 
+
           for folder in "${!SIZES[@]}"; do
             size=${SIZES[$folder]}
             mkdir -p "$RES_DIR/$folder"
@@ -1212,16 +1348,19 @@ jobs:
             rsvg-convert -w $size -h $size www/icon.svg -o "$RES_DIR/$folder/ic_launcher_foreground.png"
           done
 
+
           rsvg-convert -w 512 -h 512 www/icon.svg -o /tmp/s24_logo_512.png
           convert -size 1080x1920 xc:"#F1F6F3" /tmp/s24_logo_512.png -gravity center -composite /tmp/s24_splash_screen.png
           for existing_splash in $(find "$RES_DIR" -name "splash.png"); do
             cp -f /tmp/s24_splash_screen.png "$existing_splash"
           done
 
+
           rm -f "$RES_DIR/drawable/ic_launcher_background.xml"
           rm -f "$RES_DIR/drawable/ic_launcher_foreground.xml"
           rm -f "$RES_DIR/drawable-v24/ic_launcher_foreground.xml"
           rm -rf "$RES_DIR/mipmap-anydpi-v26"
+
 
           MANIFEST_FILE="android/app/src/main/AndroidManifest.xml"
           if [ -f "$MANIFEST_FILE" ]; then
@@ -1235,6 +1374,7 @@ jobs:
             sed -i '/<\/manifest>/i \    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove" />\n    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove" />\n    <uses-permission android:name="android.permission.AD_ID" tools:node="remove" />\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />\n    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />' "$MANIFEST_FILE"
           fi
 
+
           # Sideload Flavor Manifest: grants REQUEST_INSTALL_PACKAGES ONLY to sideload APK
           SIDELOAD_MANIFEST_DIR="android/app/src/sideload"
           mkdir -p "$SIDELOAD_MANIFEST_DIR"
@@ -1246,6 +1386,7 @@ jobs:
           </manifest>
           EOF
           sed -i 's/^          //' "$SIDELOAD_MANIFEST_DIR/AndroidManifest.xml"
+
 
           XML_DIR="android/app/src/main/res/xml"
           mkdir -p "$XML_DIR"
@@ -1262,6 +1403,7 @@ jobs:
           EOF
           sed -i 's/^          //' "$XML_DIR/file_paths.xml"
 
+
           if [ -f "$MANIFEST_FILE" ]; then
             if ! grep -q "fileprovider" "$MANIFEST_FILE"; then
               sed -i '/<\/application>/i \
@@ -1277,13 +1419,16 @@ jobs:
             fi
           fi
 
+
           rm -f android/app/src/main/java/com/mkrweb/sunnah24/MainActivity.java
+
 
           # 1. Play Store Flavor MainActivity (Zero self-updater code — 100% Google Play Policy Compliant)
           PLAYSTORE_JAVA_DIR="android/app/src/playstore/java/com/mkrweb/sunnah24"
           mkdir -p "$PLAYSTORE_JAVA_DIR"
           cat << 'REL_JAVA_EOF' > "$PLAYSTORE_JAVA_DIR/MainActivity.java"
           package com.mkrweb.sunnah24;
+
 
           import android.content.ContentValues;
           import android.content.Intent;
@@ -1307,7 +1452,23 @@ jobs:
           import java.io.OutputStream;
           import java.nio.charset.StandardCharsets;
 
+
           public class MainActivity extends BridgeActivity {
+              private void handleOtaNotificationLaunchIntent(Intent intent) {
+                  if (intent == null) return;
+                  if (intent.getBooleanExtra("s24_trigger_ota", false)) {
+                      intent.removeExtra("s24_trigger_ota");
+                      mainHandler.postDelayed(() -> {
+                          if (bridge != null && bridge.getWebView() != null) {
+                              bridge.getWebView().evaluateJavascript(
+                                  "if(window.Sunnah24ApkUpdater && window.Sunnah24ApkUpdater.checkForUpdate){window.Sunnah24ApkUpdater.checkForUpdate({manual:true,force:true});}",
+                                  null
+                              );
+                          }
+                      }, 1100);
+                  }
+              }
+
               private void handleWidgetSectionLaunchIntent(Intent intent) {
                   if (intent == null) return;
                   String targetSec = intent.getStringExtra("s24_open_section");
@@ -1325,27 +1486,20 @@ jobs:
                   }
               }
 
+
               @Override
               protected void onNewIntent(Intent intent) {
                   super.onNewIntent(intent);
                   setIntent(intent);
                   handleWidgetSectionLaunchIntent(intent);
-                  if (intent != null && intent.getBooleanExtra("s24_trigger_ota", false) && this.bridge != null && this.bridge.getWebView() != null) {
-                      intent.removeExtra("s24_trigger_ota");
-                      this.bridge.getWebView().postDelayed(() -> {
-                          if (this.bridge != null && this.bridge.getWebView() != null) {
-                              this.bridge.getWebView().evaluateJavascript(
-                                  "if(window.Sunnah24ApkUpdater && window.Sunnah24ApkUpdater.checkForUpdate){window.Sunnah24ApkUpdater.checkForUpdate({manual:true,force:true});}",
-                                  null
-                              );
-                          }
-                      }, 600);
-                  }
+                  handleOtaNotificationLaunchIntent(intent);
               }
+
 
               @Override
               public void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
+
 
                   if (this.bridge != null && this.bridge.getWebView() != null) {
                       WebView webView = this.bridge.getWebView();
@@ -1359,7 +1513,9 @@ jobs:
                   com.mkrweb.sunnah24.widget.Sunnah24WidgetEngine.refreshAllWidgets(getApplicationContext());
                   com.mkrweb.sunnah24.widget.Sunnah24WidgetEngine.scheduleNextExactTransitionAndTick(getApplicationContext());
 
+
                   handleWidgetSectionLaunchIntent(getIntent());
+
 
                   getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
                       @Override
@@ -1380,11 +1536,13 @@ jobs:
                   });
               }
 
+
               public class PlayStoreSafeVaultBridge {
                   @JavascriptInterface
                   public boolean isSelfUpdateSupported() {
                       return false;
                   }
+
 
                   @JavascriptInterface
                   public void updateNativePrayerWidget(String jsonPayload) {
@@ -1397,10 +1555,12 @@ jobs:
                       }
                   }
 
+
                   @JavascriptInterface
                   public boolean canRequestPackageInstalls() {
                       return false;
                   }
+
 
                   @JavascriptInterface
                   public String getInstalledVersionName() {
@@ -1411,6 +1571,7 @@ jobs:
                           return "4.6.0";
                       }
                   }
+
 
                   @JavascriptInterface
                   public boolean autoSaveInternalVault(String jsonPayload) {
@@ -1425,6 +1586,7 @@ jobs:
                           return false;
                       }
                   }
+
 
                   @JavascriptInterface
                   public String autoLoadInternalVault() {
@@ -1444,6 +1606,7 @@ jobs:
                           return "";
                       }
                   }
+
 
                   @JavascriptInterface
                   public String saveJsonToDownloads(String fileName, String jsonContent) {
@@ -1483,11 +1646,13 @@ jobs:
           REL_JAVA_EOF
           sed -i 's/^          //' "$PLAYSTORE_JAVA_DIR/MainActivity.java"
 
+
           # 2. Sideload Flavor MainActivity (SnapTube-style in-app APK Download + SHA-256 + Auto-Installer)
           SIDELOAD_JAVA_DIR="android/app/src/sideload/java/com/mkrweb/sunnah24"
           mkdir -p "$SIDELOAD_JAVA_DIR"
           cat << 'DBG_JAVA_EOF' > "$SIDELOAD_JAVA_DIR/MainActivity.java"
           package com.mkrweb.sunnah24;
+
 
           import android.app.DownloadManager;
           import android.app.NotificationChannel;
@@ -1536,26 +1701,33 @@ jobs:
           import java.util.concurrent.atomic.AtomicBoolean;
           import java.util.concurrent.atomic.AtomicLong;
 
+
           public class MainActivity extends BridgeActivity {
+
 
               private static final long MIN_VALID_APK_BYTES = 512L * 1024L;
               private static final String VAULT_FILENAME = "sunnah24_enterprise_vault.json";
 
+
               private final ExecutorService downloadExecutor = Executors.newSingleThreadExecutor();
               private final Handler mainHandler = new Handler(Looper.getMainLooper());
+
 
               private final AtomicLong activeDownloadId = new AtomicLong(-1L);
               private final AtomicBoolean isDownloadInProgress = new AtomicBoolean(false);
               private final AtomicBoolean installerLaunchedGuard = new AtomicBoolean(false);
 
+
               private static final String OTA_CHANNEL_ID = "sunnah24_ota_updates";
               private static final int OTA_NOTIFICATION_ID = 2402;
               private static final int REQ_POST_NOTIFICATIONS = 2401;
+
 
               private volatile File currentTargetApk = null;
               private volatile File pendingResumeApk = null;
               private volatile String pendingResumeSha256 = "";
               private volatile String lastNotifiedVersionTag = "";
+
 
               private final BroadcastReceiver downloadCompleteReceiver = new BroadcastReceiver() {
                   @Override
@@ -1568,6 +1740,7 @@ jobs:
                       }
                   }
               };
+
 
               private void handleWidgetSectionLaunchIntent(Intent intent) {
                   if (intent == null) return;
@@ -1586,6 +1759,7 @@ jobs:
                   }
               }
 
+
               @Override
               protected void onNewIntent(Intent intent) {
                   super.onNewIntent(intent);
@@ -1593,9 +1767,11 @@ jobs:
                   handleWidgetSectionLaunchIntent(intent);
               }
 
+
               @Override
               public void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
+
 
                   if (this.bridge != null && this.bridge.getWebView() != null) {
                       WebView webView = this.bridge.getWebView();
@@ -1606,6 +1782,7 @@ jobs:
                       ws.setCacheMode(WebSettings.LOAD_DEFAULT);
                       webView.addJavascriptInterface(new SnapTubeStyleApkBridge(), "AndroidDownloader");
                   }
+
 
                   IntentFilter filter = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
                   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -1621,10 +1798,10 @@ jobs:
                       registerReceiver(downloadCompleteReceiver, filter);
                   }
 
-                  com.mkrweb.sunnah24.widget.Sunnah24WidgetEngine.refreshAllWidgets(getApplicationContext());
-                  com.mkrweb.sunnah24.widget.Sunnah24WidgetEngine.scheduleNextExactTransitionAndTick(getApplicationContext());
 
                   handleWidgetSectionLaunchIntent(getIntent());
+                  handleOtaNotificationLaunchIntent(getIntent());
+
 
                   getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
                       @Override
@@ -1644,6 +1821,7 @@ jobs:
                       }
                   });
               }
+
 
               @Override
               public void onResume() {
@@ -1668,6 +1846,7 @@ jobs:
                   }
               }
 
+
               @Override
               public void onDestroy() {
                   super.onDestroy();
@@ -1678,6 +1857,7 @@ jobs:
                   } catch (Exception ignored) {
                   }
               }
+
 
               private boolean hasInstallPermissionDeclared() {
                   try {
@@ -1695,6 +1875,7 @@ jobs:
                   return false;
               }
 
+
               private boolean canInstallUnknownPackages() {
                   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                       if (!hasInstallPermissionDeclared()) {
@@ -1704,6 +1885,7 @@ jobs:
                   }
                   return true;
               }
+
 
               private File getApkStorageDir() {
                   File dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
@@ -1716,6 +1898,7 @@ jobs:
                   return dir;
               }
 
+
               private String sanitizeVersionTag(String versionTag) {
                   if (versionTag == null || versionTag.trim().isEmpty()) {
                       return "latest";
@@ -1723,13 +1906,16 @@ jobs:
                   return versionTag.trim().replaceAll("[^a-zA-Z0-9._-]", "_");
               }
 
+
               private File getVersionedApkFile(String versionTag) {
                   return new File(getApkStorageDir(), "Sunnah24-" + sanitizeVersionTag(versionTag) + ".apk");
               }
 
+
               private File getTempPartFile(File finalApkFile) {
                   return new File(finalApkFile.getParentFile(), finalApkFile.getName() + ".part");
               }
+
 
               private String computeSha256Hex(File file) {
                   if (file == null || !file.exists() || !file.isFile()) return "";
@@ -1753,6 +1939,7 @@ jobs:
                   }
               }
 
+
               private void emitProgressToWeb(int pct, String message) {
                   mainHandler.post(() -> {
                       if (bridge != null && bridge.getWebView() != null) {
@@ -1767,16 +1954,19 @@ jobs:
                   });
               }
 
+
               private void verifyAndLaunchInstaller(File apkFile, long completedDownloadId, String expectedSha256) {
                   if (!installerLaunchedGuard.compareAndSet(false, true)) {
                       return;
                   }
+
 
                   downloadExecutor.execute(() -> {
                       boolean hasValidLocalFile = apkFile != null
                           && apkFile.exists()
                           && apkFile.isFile()
                           && apkFile.length() >= MIN_VALID_APK_BYTES;
+
 
                       if (hasValidLocalFile && expectedSha256 != null && !expectedSha256.trim().isEmpty()) {
                           emitProgressToWeb(100, "🔐 SHA-256 যাচাই করা হচ্ছে...");
@@ -1790,8 +1980,10 @@ jobs:
                           }
                       }
 
+
                       mainHandler.post(() -> {
                           isDownloadInProgress.set(false);
+
 
                           if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
                               && hasInstallPermissionDeclared()
@@ -1817,10 +2009,12 @@ jobs:
                               }
                           }
 
+
                           launchPackageInstallerIntent(apkFile, completedDownloadId);
                       });
                   });
               }
+
 
               private void launchPackageInstallerIntent(File apkFile, long completedDownloadId) {
                   try {
@@ -1828,6 +2022,7 @@ jobs:
                           Uri contentUri = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N)
                               ? FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", apkFile)
                               : Uri.fromFile(apkFile);
+
 
                           Intent installIntent = new Intent(Intent.ACTION_VIEW);
                           installIntent.setDataAndType(contentUri, "application/vnd.android.package-archive");
@@ -1841,6 +2036,7 @@ jobs:
                       }
                   } catch (Exception ignored) {
                   }
+
 
                   try {
                       if (completedDownloadId != -1L) {
@@ -1864,9 +2060,11 @@ jobs:
                   }
               }
 
+
               private void finalizeDownloadManagerCompletion(long dmId, File targetApk, String expectedSha256) {
                   DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
                   if (dm == null) return;
+
 
                   DownloadManager.Query query = new DownloadManager.Query();
                   query.setFilterById(dmId);
@@ -1889,20 +2087,24 @@ jobs:
                   }
               }
 
+
               private void startAtomicApkDownload(final String urlString, final String versionTag, final String expectedSha256) {
                   if (urlString == null || !urlString.trim().toLowerCase(Locale.US).startsWith("https://")) {
                       emitProgressToWeb(-1, "❌ শুধুমাত্র সুরক্ষিত HTTPS লিংক অনুমোদিত।");
                       return;
                   }
 
+
                   if (!isDownloadInProgress.compareAndSet(false, true)) {
                       return;
                   }
+
 
                   installerLaunchedGuard.set(false);
                   final File finalApk = getVersionedApkFile(versionTag);
                   final File partFile = getTempPartFile(finalApk);
                   currentTargetApk = finalApk;
+
 
                   if (finalApk.exists() && finalApk.length() >= MIN_VALID_APK_BYTES) {
                       if (expectedSha256 == null || expectedSha256.trim().isEmpty()
@@ -1913,12 +2115,14 @@ jobs:
                       }
                   }
 
+
                   downloadExecutor.execute(() -> {
                       HttpURLConnection conn = null;
                       try {
                           if (partFile.exists()) {
                               partFile.delete();
                           }
+
 
                           URL url = new URL(urlString.trim());
                           conn = (HttpURLConnection) url.openConnection();
@@ -1927,14 +2131,17 @@ jobs:
                           conn.setReadTimeout(30000);
                           conn.setRequestProperty("User-Agent", "Sunnah24-OTA-Client/4.6");
 
+
                           int code = conn.getResponseCode();
                           if (code < 200 || code >= 300) {
                               throw new IllegalStateException("HTTP " + code);
                           }
 
+
                           long totalBytes = conn.getContentLengthLong();
                           long downloadedBytes = 0L;
                           int lastReportedPct = -1;
+
 
                           byte[] buffer = new byte[32768];
                           try (InputStream in = new BufferedInputStream(conn.getInputStream());
@@ -1954,9 +2161,11 @@ jobs:
                               out.flush();
                           }
 
+
                           if (!partFile.exists() || partFile.length() < MIN_VALID_APK_BYTES) {
                               throw new IllegalStateException("Downloaded APK size invalid");
                           }
+
 
                           if (finalApk.exists()) {
                               finalApk.delete();
@@ -1965,8 +2174,10 @@ jobs:
                               throw new IllegalStateException("Atomic rename to APK failed");
                           }
 
+
                           emitProgressToWeb(100, "✅ ডাউনলোড সম্পন্ন!");
                           verifyAndLaunchInstaller(finalApk, -1L, expectedSha256);
+
 
                       } catch (Exception ex) {
                           if (partFile.exists()) {
@@ -1983,12 +2194,15 @@ jobs:
                   });
               }
 
+
               public class SnapTubeStyleApkBridge {
+
 
                   @JavascriptInterface
                   public boolean isSelfUpdateSupported() {
                       return true;
                   }
+
 
                   @JavascriptInterface
                   public void updateNativePrayerWidget(String jsonPayload) {
@@ -2000,6 +2214,7 @@ jobs:
                       } catch (Exception ignored) {
                       }
                   }
+
 
                   @JavascriptInterface
                   public void showUpdateNotification(String versionTag, String title, String body) {
@@ -2014,8 +2229,10 @@ jobs:
                           return;
                       }
 
+
                       NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
                       if (nm == null) return;
+
 
                       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                           NotificationChannel channel = new NotificationChannel(
@@ -2027,9 +2244,11 @@ jobs:
                           nm.createNotificationChannel(channel);
                       }
 
+
                       Intent launchIntent = new Intent(MainActivity.this, MainActivity.class);
                       launchIntent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
                       launchIntent.putExtra("s24_trigger_ota", true);
+
 
                       int pendingFlags = PendingIntent.FLAG_UPDATE_CURRENT
                           | (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? PendingIntent.FLAG_IMMUTABLE : 0);
@@ -2040,6 +2259,7 @@ jobs:
                           pendingFlags
                       );
 
+
                       NotificationCompat.Builder builder =
                           new NotificationCompat.Builder(MainActivity.this, OTA_CHANNEL_ID)
                               .setSmallIcon(getApplicationInfo().icon)
@@ -2049,14 +2269,17 @@ jobs:
                               .setAutoCancel(true)
                               .setContentIntent(pi);
 
+
                       nm.notify(OTA_NOTIFICATION_ID, builder.build());
                       lastNotifiedVersionTag = cleanTag;
                   }
+
 
                   @JavascriptInterface
                   public boolean canRequestPackageInstalls() {
                       return canInstallUnknownPackages();
                   }
+
 
                   @JavascriptInterface
                   public void openUnknownSourceSettings() {
@@ -2075,6 +2298,7 @@ jobs:
                       }
                   }
 
+
                   @JavascriptInterface
                   public String getInstalledVersionName() {
                       try {
@@ -2085,6 +2309,7 @@ jobs:
                       }
                   }
 
+
                   @JavascriptInterface
                   public boolean isVersionApkCached(String versionTag) {
                       File f = getVersionedApkFile(versionTag);
@@ -2094,6 +2319,7 @@ jobs:
                       }
                       return false;
                   }
+
 
                   @JavascriptInterface
                   public void installCachedVersionApk(String versionTag) {
@@ -2106,20 +2332,24 @@ jobs:
                       }
                   }
 
+
                   @JavascriptInterface
                   public void downloadAndAutoInstallVersionApk(String urlString, String versionTag) {
                       startAtomicApkDownload(urlString, versionTag, "");
                   }
+
 
                   @JavascriptInterface
                   public void downloadAndAutoInstallVersionApk(String urlString, String versionTag, String expectedSha256) {
                       startAtomicApkDownload(urlString, versionTag, expectedSha256);
                   }
 
+
                   @JavascriptInterface
                   public void downloadAndInstallApk(String urlString) {
                       startAtomicApkDownload(urlString, "latest", "");
                   }
+
 
                   @JavascriptInterface
                   public boolean autoSaveInternalVault(String jsonPayload) {
@@ -2138,6 +2368,7 @@ jobs:
                       }
                   }
 
+
                   @JavascriptInterface
                   public String autoLoadInternalVault() {
                       File vaultFile = new File(getFilesDir(), VAULT_FILENAME);
@@ -2154,6 +2385,7 @@ jobs:
                       }
                       return sb.toString();
                   }
+
 
                   @JavascriptInterface
                   public String saveJsonToDownloads(String fileName, String jsonContent) {
@@ -2200,6 +2432,8 @@ jobs:
           done
 
 
+
+
           # ============================================================================
           # 3. Single Unified Interactive Android Home-Screen AppWidget (Sunnah 24)
           # - High-Contrast, Fatigue-Free Larger & Deeper 5-Waqt Time Ranges
@@ -2217,8 +2451,10 @@ jobs:
           WIDGET_VALUES_DIR="android/app/src/main/res/values"
           mkdir -p "$WIDGET_JAVA_DIR" "$WIDGET_LAYOUT_DIR" "$WIDGET_DRAWABLE_DIR" "$WIDGET_XML_DIR" "$WIDGET_VALUES_DIR"
 
+
           cat << 'WIDGET_ENGINE_EOF' > "$WIDGET_JAVA_DIR/Sunnah24WidgetEngine.java"
           package com.mkrweb.sunnah24.widget;
+
 
           import android.app.AlarmManager;
           import android.app.PendingIntent;
@@ -2234,7 +2470,6 @@ jobs:
           import android.text.Spanned;
           import android.text.style.StrikethroughSpan;
           import android.widget.RemoteViews;
-          import android.widget.Toast;
           import com.mkrweb.sunnah24.MainActivity;
           import com.mkrweb.sunnah24.R;
           import java.text.SimpleDateFormat;
@@ -2243,7 +2478,9 @@ jobs:
           import java.util.Locale;
           import org.json.JSONObject;
 
+
           public class Sunnah24WidgetEngine {
+
 
               public static final String PREFS_NAME = "sunnah24_unified_widget_prefs_v2";
               public static final String KEY_WIDGET_JSON = "latest_widget_telemetry_json";
@@ -2251,12 +2488,14 @@ jobs:
               public static final String KEY_COUNTDOWN_MODE = "countdown_display_mode"; // 0 = remaining, 1 = elapsed
               public static final String KEY_WIDGET_THEME_OVERRIDE = "widget_theme_override"; // "" = follow app, "light", "dark"
 
+
               public static final String ACTION_WIDGET_TICK = "com.mkrweb.sunnah24.ACTION_WIDGET_TICK";
               public static final String ACTION_WIDGET_REFRESH = "com.mkrweb.sunnah24.ACTION_WIDGET_REFRESH";
               public static final String ACTION_WIDGET_SELECT_WAQT = "com.mkrweb.sunnah24.ACTION_WIDGET_SELECT_WAQT";
               public static final String ACTION_WIDGET_TOGGLE_TIMER = "com.mkrweb.sunnah24.ACTION_WIDGET_TOGGLE_TIMER";
               public static final String ACTION_WIDGET_TOGGLE_THEME = "com.mkrweb.sunnah24.ACTION_WIDGET_TOGGLE_THEME";
               public static final String EXTRA_WAQT_KEY = "waqt_key";
+
 
               public static void saveTelemetryAndRefreshAll(Context context, String jsonPayload) {
                   if (context == null || jsonPayload == null || jsonPayload.trim().isEmpty()) return;
@@ -2266,10 +2505,12 @@ jobs:
                   scheduleNextExactTransitionAndTick(context);
               }
 
+
               public static void handleInteractiveAction(Context context, Intent intent) {
                   if (context == null || intent == null) return;
                   String action = intent.getAction();
                   SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+
 
                   if (ACTION_WIDGET_SELECT_WAQT.equals(action)) {
                       String tappedWaqt = intent.getStringExtra(EXTRA_WAQT_KEY);
@@ -2288,62 +2529,30 @@ jobs:
                       String nextTheme = "dark".equals(curOverride) ? "light" : "dark";
                       prefs.edit().putString(KEY_WIDGET_THEME_OVERRIDE, nextTheme).apply();
                   } else if (ACTION_WIDGET_REFRESH.equals(action)) {
-                      boolean isManualRefresh = intent.getBooleanExtra("is_manual_refresh", false);
-                      String prevInspected = prefs.getString(KEY_INSPECTED_WAQT, "");
-                      String prevThemeOverride = prefs.getString(KEY_WIDGET_THEME_OVERRIDE, "");
-                      boolean hadCustomState = (prevInspected != null && !prevInspected.isEmpty())
-                          || (prevThemeOverride != null && !prevThemeOverride.isEmpty());
-
                       prefs.edit()
                           .putString(KEY_INSPECTED_WAQT, "")
                           .putString(KEY_WIDGET_THEME_OVERRIDE, "")
                           .apply();
-
-                      refreshAllWidgets(context);
-                      scheduleNextExactTransitionAndTick(context);
-
-                      if (isManualRefresh) {
-                          String lang = "bn";
-                          try {
-                              String rawJson = prefs.getString(KEY_WIDGET_JSON, "");
-                              if (rawJson != null && !rawJson.isEmpty()) {
-                                  lang = new JSONObject(rawJson).optString("locale", "bn");
-                              }
-                          } catch (Exception ignored) {
-                          }
-                          String toastMsg;
-                          if (hadCustomState) {
-                              toastMsg = "ar".equals(lang)
-                                  ? "✅ تم تحديث الويدجت بنجاح"
-                                  : "en".equals(lang)
-                                  ? "✅ Widget updated"
-                                  : "✅ উইজেট আপডেট করা হয়েছে";
-                          } else {
-                              toastMsg = "ar".equals(lang)
-                                  ? "✓ الويدجت محدّث بالفعل"
-                                  : "en".equals(lang)
-                                  ? "✓ Widget is already up to date"
-                                  : "✓ উইজেট ইতোমধ্যে আপডেট রয়েছে";
-                          }
-                          Toast.makeText(context.getApplicationContext(), toastMsg, Toast.LENGTH_SHORT).show();
-                      }
-                      return;
                   }
+
 
                   refreshAllWidgets(context);
                   scheduleNextExactTransitionAndTick(context);
               }
+
 
               public static void refreshAllWidgets(Context context) {
                   if (context == null) return;
                   AppWidgetManager mgr = AppWidgetManager.getInstance(context);
                   if (mgr == null) return;
 
+
                   int[] ids = mgr.getAppWidgetIds(new ComponentName(context, Sunnah24WidgetProvider.class));
                   if (ids != null && ids.length > 0) {
                       updateUnifiedWidgets(context, mgr, ids);
                   }
               }
+
 
               public static boolean hasAnyActiveWidget(Context context) {
                   if (context == null) return false;
@@ -2352,6 +2561,7 @@ jobs:
                   int[] ids = mgr.getAppWidgetIds(new ComponentName(context, Sunnah24WidgetProvider.class));
                   return ids != null && ids.length > 0;
               }
+
 
               // Multi-Tier Background-Resilient Scheduler:
               // 1. Uses setAlarmClock() for the exact prayer boundary transition so Android Doze NEVER defers a Waqt switch
@@ -2363,16 +2573,20 @@ jobs:
                   AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
                   if (am == null) return;
 
+
                   int flags = PendingIntent.FLAG_UPDATE_CURRENT
                       | (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? PendingIntent.FLAG_IMMUTABLE : 0);
+
 
                   Intent tickIntent = new Intent(context, Sunnah24WidgetTickReceiver.class);
                   tickIntent.setAction(ACTION_WIDGET_TICK);
                   PendingIntent tickPi = PendingIntent.getBroadcast(context, 2409, tickIntent, flags);
 
+
                   Intent boundaryIntent = new Intent(context, Sunnah24WidgetTickReceiver.class);
                   boundaryIntent.setAction(ACTION_WIDGET_REFRESH);
                   PendingIntent boundaryPi = PendingIntent.getBroadcast(context, 2419, boundaryIntent, flags);
+
 
                   if (!hasAnyActiveWidget(context)) {
                       am.cancel(tickPi);
@@ -2380,8 +2594,10 @@ jobs:
                       return;
                   }
 
+
                   long nowMs = System.currentTimeMillis();
                   long nextMinuteMs = ((nowMs / 60000L) + 1L) * 60000L + 150L;
+
 
                   // Tier A: Background 1-minute tick (survives screen-off & Doze idle windows)
                   try {
@@ -2407,6 +2623,7 @@ jobs:
                       }
                   }
 
+
                   // Tier B: Exact Waqt Boundary Wake-Up (Zero-delay switch at Fajr/Sunrise/Dhuhr/Asr/Maghrib/Isha)
                   try {
                       JSONObject s = loadOrComputeState(context);
@@ -2429,6 +2646,7 @@ jobs:
                   }
               }
 
+
               private static PendingIntent buildAppLogoLaunchIntent(Context context) {
                   Intent launch = new Intent(context, MainActivity.class);
                   launch.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
@@ -2437,23 +2655,18 @@ jobs:
                   return PendingIntent.getActivity(context, 2400, launch, flags);
               }
 
-              private static PendingIntent buildBroadcastActionIntent(Context context, int reqCode, String action, String waqtKey) {
-                  return buildBroadcastActionIntent(context, reqCode, action, waqtKey, false);
-              }
 
-              private static PendingIntent buildBroadcastActionIntent(Context context, int reqCode, String action, String waqtKey, boolean isManualRefresh) {
+              private static PendingIntent buildBroadcastActionIntent(Context context, int reqCode, String action, String waqtKey) {
                   Intent intent = new Intent(context, Sunnah24WidgetTickReceiver.class);
                   intent.setAction(action);
                   if (waqtKey != null) {
                       intent.putExtra(EXTRA_WAQT_KEY, waqtKey);
                   }
-                  if (isManualRefresh) {
-                      intent.putExtra("is_manual_refresh", true);
-                  }
                   int flags = PendingIntent.FLAG_UPDATE_CURRENT
                       | (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? PendingIntent.FLAG_IMMUTABLE : 0);
                   return PendingIntent.getBroadcast(context, reqCode, intent, flags);
               }
+
 
               private static JSONObject loadOrComputeState(Context context) {
                   SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
@@ -2471,10 +2684,9 @@ jobs:
                   return recomputeLiveSolarState(obj, themeOverride, inspectedWaqt, timerMode);
               }
 
-              // Direct Single-Source-of-Truth App Engine Schedule Consumer (Muslim Bangla Style):
-              // Reads exact pre-computed prayer schedules (`todaySchedule` & `tomorrowSchedule`) and
-              // selected country/city timezone (`tzHours`) pushed directly by the app's astronomy engine,
-              // ensuring 100% parity across all countries/cities without device-timezone drift.
+
+              // Autonomous NOAA Solar & Regional Calendar Engine so the widget updates itself
+              // automatically in the background across every prayer transition, sunset rollover, and midnight
               private static JSONObject recomputeLiveSolarState(JSONObject cached, String themeOverride, String inspectedWaqt, int timerMode) {
                   JSONObject out = new JSONObject();
                   try {
@@ -2482,47 +2694,27 @@ jobs:
                       String appTheme = cached != null ? cached.optString("theme", "light") : "light";
                       String effectiveTheme = (themeOverride != null && !themeOverride.isEmpty()) ? themeOverride : appTheme;
                       String locName = cached != null ? cached.optString("locationName", "bn".equals(lang) ? "ঢাকা" : "Dhaka") : "ঢাকা";
-                      String regionCode = cached != null ? cached.optString("regionCode", "BD") : "BD";
-
-                      Calendar deviceCal = Calendar.getInstance();
-                      double deviceTzHours = (deviceCal.get(Calendar.ZONE_OFFSET) + deviceCal.get(Calendar.DST_OFFSET)) / 3600000.0;
-                      double tzHours = (cached != null && cached.has("tzHours")) ? cached.optDouble("tzHours", deviceTzHours) : deviceTzHours;
-
-                      // Exact wall-clock date & time in the SELECTED country/city's timezone
-                      long utcNowMs = System.currentTimeMillis();
-                      long selectedCityEpochMs = utcNowMs + Math.round(tzHours * 3600000.0);
-                      Calendar locCal = Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"));
-                      locCal.setTimeInMillis(selectedCityEpochMs);
-
-                      int locYear = locCal.get(Calendar.YEAR);
-                      int locMonth = locCal.get(Calendar.MONTH);
-                      int locDay = locCal.get(Calendar.DAY_OF_MONTH);
-                      int locDayOfYear = locCal.get(Calendar.DAY_OF_YEAR);
-                      int locDayOfWeek = locCal.get(Calendar.DAY_OF_WEEK);
-                      int locHour = locCal.get(Calendar.HOUR_OF_DAY);
-                      int locMin = locCal.get(Calendar.MINUTE);
-                      int locSec = locCal.get(Calendar.SECOND);
-
-                      String locDateKey = String.format(Locale.US, "%04d-%02d-%02d", locYear, locMonth + 1, locDay);
-
-                      // Select matching pre-computed schedule pushed by the App Engine (`todaySchedule` or `tomorrowSchedule`)
-                      JSONObject activeDaySched = null;
-                      if (cached != null) {
-                          JSONObject todayObj = cached.optJSONObject("todaySchedule");
-                          JSONObject tomorrowObj = cached.optJSONObject("tomorrowSchedule");
-                          if (todayObj != null && locDateKey.equals(todayObj.optString("dateKey", ""))) {
-                              activeDaySched = todayObj;
-                          } else if (tomorrowObj != null && locDateKey.equals(tomorrowObj.optString("dateKey", ""))) {
-                              activeDaySched = tomorrowObj;
-                          } else if (todayObj != null) {
-                              activeDaySched = todayObj;
-                          }
-                      }
-
-                      // Fallback coordinates only if widget is placed before app ever opens
                       double lat = cached != null ? cached.optDouble("lat", 23.8103) : 23.8103;
                       double lon = cached != null ? cached.optDouble("lon", 90.4125) : 90.4125;
-                      double gamma = ((2.0 * Math.PI) / 365.25) * (locDayOfYear - 1 + 0.5);
+                      double fajrAngle = cached != null ? cached.optDouble("fajrAngle", 18.0) : 18.0;
+                      double ishaAngle = cached != null ? cached.optDouble("ishaAngle", 18.0) : 18.0;
+                      int ishaFixedMins = cached != null ? cached.optInt("ishaFixedMins", 0) : 0;
+                      int asrFactor = cached != null ? cached.optInt("asrShadowFactor", 2) : 2;
+                      String regionCode = cached != null ? cached.optString("regionCode", "BD") : "BD";
+
+
+                      Calendar cal = Calendar.getInstance();
+                      int year = cal.get(Calendar.YEAR);
+                      int month = cal.get(Calendar.MONTH);
+                      int day = cal.get(Calendar.DAY_OF_MONTH);
+                      int dayOfYear = cal.get(Calendar.DAY_OF_YEAR);
+                      int dayOfWeek = cal.get(Calendar.DAY_OF_WEEK);
+                      double deviceTzHours = (cal.get(Calendar.ZONE_OFFSET) + cal.get(Calendar.DST_OFFSET)) / 3600000.0;
+                      boolean hasCachedLoc = cached != null && cached.has("tzHours") && cached.has("lat") && cached.has("lon");
+                      double tzHours = hasCachedLoc ? cached.optDouble("tzHours", deviceTzHours) : deviceTzHours;
+
+
+                      double gamma = ((2.0 * Math.PI) / 365.25) * (dayOfYear - 1 + 0.5);
                       double eqTime = 229.18 * (0.000075
                           + 0.001868 * Math.cos(gamma)
                           - 0.032077 * Math.sin(gamma)
@@ -2535,81 +2727,95 @@ jobs:
                           + 0.000907 * Math.sin(2.0 * gamma)
                           - 0.002697 * Math.cos(3.0 * gamma)
                           + 0.00148 * Math.sin(3.0 * gamma);
+
+
                       double latRad = Math.toRadians(lat);
                       int solarNoonMins = (int) Math.round(720.0 - 4.0 * lon - eqTime + tzHours * 60.0);
+
+
                       int sunHalfDayMins = calcSolarOffsetMins(-0.833, latRad, declRad);
                       int sunriseMins = solarNoonMins - sunHalfDayMins;
                       int sunsetMins = solarNoonMins + sunHalfDayMins;
-                      int fajrMins = Math.max(120, solarNoonMins - calcSolarOffsetMins(-18.0, latRad, declRad));
+                      int nightDur = 1440 - (sunsetMins - sunriseMins);
+
+
+                      int fajrOff = calcSolarOffsetMins(-fajrAngle, latRad, declRad);
+                      int maxFajrOff = sunHalfDayMins + (int) Math.round(nightDur / 7.0) + 35;
+                      int fajrMins = Math.max(120, solarNoonMins - Math.min(fajrOff, maxFajrOff));
+
+
                       int zawalMins = solarNoonMins - 6;
                       int dhuhrMins = solarNoonMins + 3;
-                      double zenithDiff = Math.abs(latRad - declRad);
-                      double asrAltDeg = Math.toDegrees(Math.atan(1.0 / (2 + Math.tan(zenithDiff))));
-                      int asrMins = solarNoonMins + calcSolarOffsetMins(asrAltDeg, latRad, declRad);
-                      int maghribMins = sunsetMins + 2;
-                      int ishaMins = Math.min(23 * 60, solarNoonMins + calcSolarOffsetMins(-18.0, latRad, declRad));
-                      int pSunriseEnd = sunriseMins + 15;
-                      int pSunsetStart = sunsetMins - 15;
 
-                      // Override with exact App Engine prayer minutes whenever available
-                      if (activeDaySched != null) {
-                          fajrMins = activeDaySched.optInt("fajrMins", fajrMins);
-                          sunriseMins = activeDaySched.optInt("sunriseMins", sunriseMins);
-                          pSunriseEnd = activeDaySched.optInt("pSunriseEndMins", sunriseMins + 15);
-                          zawalMins = activeDaySched.optInt("zawalMins", zawalMins);
-                          dhuhrMins = activeDaySched.optInt("dhuhrMins", dhuhrMins);
-                          asrMins = activeDaySched.optInt("asrMins", asrMins);
-                          pSunsetStart = activeDaySched.optInt("pSunsetStartMins", sunsetMins - 15);
-                          sunsetMins = activeDaySched.optInt("sunsetMins", sunsetMins);
-                          maghribMins = activeDaySched.optInt("maghribMins", maghribMins);
-                          ishaMins = activeDaySched.optInt("ishaMins", ishaMins);
+
+                      double zenithDiff = Math.abs(latRad - declRad);
+                      double asrAltDeg = Math.toDegrees(Math.atan(1.0 / (asrFactor + Math.tan(zenithDiff))));
+                      int asrMins = solarNoonMins + calcSolarOffsetMins(asrAltDeg, latRad, declRad);
+
+
+                      int maghribMins = sunsetMins + 2;
+                      int ishaMins;
+                      if (ishaFixedMins > 0) {
+                          ishaMins = maghribMins + ishaFixedMins;
+                      } else {
+                          int ishaOff = calcSolarOffsetMins(-ishaAngle, latRad, declRad);
+                          int maxIshaOff = sunHalfDayMins + (int) Math.round(nightDur / 7.0) + 35;
+                          ishaMins = Math.min(23 * 60, solarNoonMins + Math.min(ishaOff, maxIshaOff));
                       }
+
+                      boolean isCachedToday = false;
+                      if (cached != null) {
+                          long cachedTs = cached.optLong("updatedAtEpochMs", 0L);
+                          if (cachedTs > 0L) {
+                              Calendar cCheck = Calendar.getInstance();
+                              cCheck.setTimeInMillis(cachedTs);
+                              if (cCheck.get(Calendar.YEAR) == year && cCheck.get(Calendar.DAY_OF_YEAR) == dayOfYear) {
+                                  isCachedToday = true;
+                              }
+                          }
+                      }
+                      if (isCachedToday && cached.has("fajrMins") && cached.has("asrMins") && cached.has("maghribMins") && cached.has("ishaMins")) {
+                          fajrMins = cached.optInt("fajrMins", fajrMins);
+                          sunriseMins = cached.optInt("sunriseMins", sunriseMins);
+                          zawalMins = cached.optInt("zawalMins", zawalMins);
+                          dhuhrMins = cached.optInt("dhuhrMins", dhuhrMins);
+                          asrMins = cached.optInt("asrMins", asrMins);
+                          sunsetMins = cached.optInt("sunsetMins", sunsetMins);
+                          maghribMins = cached.optInt("maghribMins", maghribMins);
+                          ishaMins = cached.optInt("ishaMins", ishaMins);
+                      }
+
 
                       int pSunriseStart = sunriseMins;
+                      int pSunriseEnd = sunriseMins + 15;
                       int pZawalStart = zawalMins;
                       int pZawalEnd = dhuhrMins;
+                      int pSunsetStart = sunsetMins - 15;
 
-                      int nowMins = locHour * 60 + locMin;
-                      int nowSecs = nowMins * 60 + locSec;
+
+                      int nowMins = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE);
+                      int nowSecs = nowMins * 60 + cal.get(Calendar.SECOND);
                       boolean isAfterMaghrib = nowMins >= sunsetMins;
-                      boolean isJumuah = (locDayOfWeek == Calendar.FRIDAY);
+                      boolean isJumuah = (dayOfWeek == Calendar.FRIDAY);
 
-                      String fajrName = activeDaySched != null ? activeDaySched.optString("fajrName", "") : "";
-                      if (fajrName.isEmpty()) fajrName = "ar".equals(lang) ? "الفجر" : "en".equals(lang) ? "Fajr" : "ফজর";
 
-                      String dhuhrName = activeDaySched != null ? activeDaySched.optString("dhuhrName", "") : "";
-                      if (dhuhrName.isEmpty()) {
-                          dhuhrName = isJumuah
-                              ? ("ar".equals(lang) ? "الجمعة" : "en".equals(lang) ? "Jumu'ah" : "জুমু'আ")
-                              : ("ar".equals(lang) ? "الظهر" : "en".equals(lang) ? "Dhuhr" : "যোহর");
-                      }
+                      String fajrName = "ar".equals(lang) ? "الفجر" : "en".equals(lang) ? "Fajr" : "ফজর";
+                      String dhuhrName = isJumuah
+                          ? ("ar".equals(lang) ? "الجمعة" : "en".equals(lang) ? "Jumu'ah" : "জুমু'আ")
+                          : ("ar".equals(lang) ? "الظهر" : "en".equals(lang) ? "Dhuhr" : "যোহর");
+                      String asrName = "ar".equals(lang) ? "العصر" : "en".equals(lang) ? "Asr" : "আসর";
+                      String maghribName = "ar".equals(lang) ? "المغرب" : "en".equals(lang) ? "Maghrib" : "মাগরিব";
+                      String ishaName = "ar".equals(lang) ? "العشاء" : "en".equals(lang) ? "Isha" : "ইশা";
 
-                      String asrName = activeDaySched != null ? activeDaySched.optString("asrName", "") : "";
-                      if (asrName.isEmpty()) asrName = "ar".equals(lang) ? "العصر" : "en".equals(lang) ? "Asr" : "আসর";
 
-                      String maghribName = activeDaySched != null ? activeDaySched.optString("maghribName", "") : "";
-                      if (maghribName.isEmpty()) maghribName = "ar".equals(lang) ? "المغرب" : "en".equals(lang) ? "Maghrib" : "মাগরিব";
+                      String fajrRange = formatShortClock(fajrMins, lang) + "-" + formatShortClock((pSunriseStart - 1 + 1440) % 1440, lang);
+                      String dhuhrRange = formatShortClock(dhuhrMins, lang) + "-" + formatShortClock((asrMins - 1 + 1440) % 1440, lang);
+                      String asrRange = formatShortClock(asrMins, lang) + "-" + formatShortClock((pSunsetStart - 1 + 1440) % 1440, lang);
+                      String maghribRange = formatShortClock(maghribMins, lang) + "-" + formatShortClock((ishaMins - 1 + 1440) % 1440, lang);
+                      String ishaRange = formatShortClock(ishaMins, lang) + "-" + formatShortClock((fajrMins - 1 + 1440) % 1440, lang);
 
-                      String ishaName = activeDaySched != null ? activeDaySched.optString("ishaName", "") : "";
-                      if (ishaName.isEmpty()) ishaName = "ar".equals(lang) ? "العشاء" : "en".equals(lang) ? "Isha" : "ইশা";
 
-                      String fajrRange = (activeDaySched != null && !activeDaySched.optString("fajrRange", "").isEmpty())
-                          ? activeDaySched.optString("fajrRange")
-                          : (formatShortClock(fajrMins, lang) + "-" + formatShortClock((pSunriseStart - 1 + 1440) % 1440, lang));
-                      String dhuhrRange = (activeDaySched != null && !activeDaySched.optString("dhuhrRange", "").isEmpty())
-                          ? activeDaySched.optString("dhuhrRange")
-                          : (formatShortClock(dhuhrMins, lang) + "-" + formatShortClock((asrMins - 1 + 1440) % 1440, lang));
-                      String asrRange = (activeDaySched != null && !activeDaySched.optString("asrRange", "").isEmpty())
-                          ? activeDaySched.optString("asrRange")
-                          : (formatShortClock(asrMins, lang) + "-" + formatShortClock((pSunsetStart - 1 + 1440) % 1440, lang));
-                      String maghribRange = (activeDaySched != null && !activeDaySched.optString("maghribRange", "").isEmpty())
-                          ? activeDaySched.optString("maghribRange")
-                          : (formatShortClock(maghribMins, lang) + "-" + formatShortClock((ishaMins - 1 + 1440) % 1440, lang));
-                      String ishaRange = (activeDaySched != null && !activeDaySched.optString("ishaRange", "").isEmpty())
-                          ? activeDaySched.optString("ishaRange")
-                          : (formatShortClock(ishaMins, lang) + "-" + formatShortClock((fajrMins - 1 + 1440) % 1440, lang));
-
-                      // Live active Waqt detection anchored strictly to selected city's clock
+                      // Live active Waqt detection
                       String liveActiveWaqtKey = "isha";
                       String liveActiveTitle = ishaName;
                       int winStartMins = ishaMins;
@@ -2617,7 +2823,66 @@ jobs:
                       int posSecs = nowSecs;
                       boolean isProhibitedNow = false;
 
-                      if (nowMins >= fajrMins && nowMins < pSunriseStart) {
+
+                      long cachedAgeMs = cached != null ? Math.abs(System.currentTimeMillis() - cached.optLong("updatedAtEpochMs", 0L)) : Long.MAX_VALUE;
+                      boolean useFreshAppTelemetry = isCachedToday && (cachedAgeMs < 30000L) && (inspectedWaqt == null || inspectedWaqt.isEmpty());
+                      String freshSceneKey = cached != null ? cached.optString("activeSceneKey", "") : "";
+
+                      if (useFreshAppTelemetry && !freshSceneKey.isEmpty()) {
+                          if ("fajr".equals(freshSceneKey)) {
+                              liveActiveWaqtKey = "fajr";
+                              liveActiveTitle = fajrName;
+                              winStartMins = fajrMins;
+                              winEndMins = pSunriseStart;
+                          } else if ("prohibited_sunrise".equals(freshSceneKey)) {
+                              liveActiveWaqtKey = "prohibited";
+                              liveActiveTitle = "bn".equals(lang) ? "নিষিদ্ধ সময় (সূর্যোদয়)" : "ar".equals(lang) ? "وقت نهي" : "Forbidden (Sunrise)";
+                              winStartMins = pSunriseStart;
+                              winEndMins = pSunriseEnd;
+                              isProhibitedNow = true;
+                          } else if ("ishraq_duha".equals(freshSceneKey)) {
+                              liveActiveWaqtKey = "duha";
+                              liveActiveTitle = "bn".equals(lang) ? "চাশত / ইশরাক" : "ar".equals(lang) ? "الضحى" : "Chasht / Duha";
+                              winStartMins = pSunriseEnd;
+                              winEndMins = pZawalStart;
+                          } else if ("prohibited_zawal".equals(freshSceneKey)) {
+                              liveActiveWaqtKey = "prohibited";
+                              liveActiveTitle = "bn".equals(lang) ? "নিষিদ্ধ সময় (দ্বিপ্রহর)" : "ar".equals(lang) ? "وقت نهي" : "Forbidden (Zawal)";
+                              winStartMins = pZawalStart;
+                              winEndMins = pZawalEnd;
+                              isProhibitedNow = true;
+                          } else if ("dhuhr".equals(freshSceneKey) || "jumuah".equals(freshSceneKey)) {
+                              liveActiveWaqtKey = "dhuhr";
+                              liveActiveTitle = dhuhrName;
+                              winStartMins = pZawalEnd;
+                              winEndMins = asrMins;
+                          } else if ("asr".equals(freshSceneKey)) {
+                              liveActiveWaqtKey = "asr";
+                              liveActiveTitle = asrName;
+                              winStartMins = asrMins;
+                              winEndMins = pSunsetStart;
+                          } else if ("prohibited_sunset".equals(freshSceneKey)) {
+                              liveActiveWaqtKey = "prohibited";
+                              liveActiveTitle = "bn".equals(lang) ? "নিষিদ্ধ সময় (সূর্যাস্ত)" : "ar".equals(lang) ? "وقت نهي" : "Forbidden (Sunset)";
+                              winStartMins = pSunsetStart;
+                              winEndMins = maghribMins;
+                              isProhibitedNow = true;
+                          } else if ("maghrib".equals(freshSceneKey)) {
+                              liveActiveWaqtKey = "maghrib";
+                              liveActiveTitle = maghribName;
+                              winStartMins = maghribMins;
+                              winEndMins = ishaMins;
+                          } else {
+                              liveActiveWaqtKey = "isha";
+                              liveActiveTitle = ishaName;
+                              winStartMins = ishaMins;
+                              winEndMins = fajrMins + 1440;
+                          }
+                          String appTitleOverride = cached.optString("activeTitle", "");
+                          if (!appTitleOverride.isEmpty()) {
+                              liveActiveTitle = appTitleOverride;
+                          }
+                      } else if (nowMins >= fajrMins && nowMins < pSunriseStart) {
                           liveActiveWaqtKey = "fajr";
                           liveActiveTitle = fajrName;
                           winStartMins = fajrMins;
@@ -2670,15 +2935,31 @@ jobs:
                           }
                       }
 
-                      // Exact real-world UTC epoch ms for next Waqt transition in the selected city
-                      long locStartOfDayUtcMs = ((selectedCityEpochMs / 86400000L) * 86400000L) - Math.round(tzHours * 3600000.0);
-                      long nextTransitionEpochMs = locStartOfDayUtcMs + (winEndMins * 60000L);
 
-                      int elapsedSecs = Math.max(0, posSecs - winStartMins * 60);
-                      int remainingSecs = Math.max(0, winEndMins * 60 - posSecs);
+                      // Compute exact epoch milliseconds for the next Waqt transition
+                      Calendar startOfDay = (Calendar) cal.clone();
+                      startOfDay.set(Calendar.HOUR_OF_DAY, 0);
+                      startOfDay.set(Calendar.MINUTE, 0);
+                      startOfDay.set(Calendar.SECOND, 0);
+                      startOfDay.set(Calendar.MILLISECOND, 0);
+                      long nextTransitionEpochMs = startOfDay.getTimeInMillis() + (winEndMins * 60000L);
+
+
+                      int elapsedSecs = useFreshAppTelemetry && cached.has("elapsedSecs")
+                          ? Math.max(0, cached.optInt("elapsedSecs", 0))
+                          : Math.max(0, posSecs - winStartMins * 60);
+                      int remainingSecs = useFreshAppTelemetry && cached.has("remainingSecs")
+                          ? Math.max(0, cached.optInt("remainingSecs", 0))
+                          : Math.max(0, winEndMins * 60 - posSecs);
                       int totalWinSecs = Math.max(1, (winEndMins - winStartMins) * 60);
-                      int progressPct = Math.max(4, Math.min(100, (int) Math.round((elapsedSecs * 100.0) / totalWinSecs)));
+                      int progressPct = useFreshAppTelemetry && cached.has("progressPct")
+                          ? Math.max(4, Math.min(100, cached.optInt("progressPct", 4)))
+                          : Math.max(4, Math.min(100, (int) Math.round((elapsedSecs * 100.0) / totalWinSecs)));
 
+
+                      // Hardware Chronometer Base Calculation:
+                      // Keeps the live second-by-second countdown running smoothly in the background
+                      // via the Android System Launcher without needing the app screen to stay awake!
                       long elapsedRealtimeNow = SystemClock.elapsedRealtime();
                       long chronoBaseElapsedRealtime;
                       boolean chronoCountDown;
@@ -2686,6 +2967,7 @@ jobs:
                       String highlightedWaqtKey = liveActiveWaqtKey;
                       boolean isInspectingOther = inspectedWaqt != null && !inspectedWaqt.isEmpty() && !inspectedWaqt.equals(liveActiveWaqtKey);
                       boolean hasManualInspection = inspectedWaqt != null && !inspectedWaqt.isEmpty();
+
 
                       if (hasManualInspection) {
                           highlightedWaqtKey = inspectedWaqt;
@@ -2710,17 +2992,18 @@ jobs:
                               targetName = ishaName;
                           }
 
+
                           boolean isTargetCurrentlyActive = false;
                           int secsTarget = 0;
                           if ("isha".equals(inspectedWaqt)) {
                               int adjNow = nowMins < fajrMins ? nowMins + 1440 : nowMins;
                               if (adjNow >= targetStart && adjNow < targetEnd) {
                                   isTargetCurrentlyActive = true;
-                                  secsTarget = Math.max(0, targetEnd * 60 - adjNow * 60 - locSec);
+                                  secsTarget = Math.max(0, targetEnd * 60 - adjNow * 60 - cal.get(Calendar.SECOND));
                               } else {
                                   int minsUntil = targetStart - nowMins;
                                   if (minsUntil < 0) minsUntil += 1440;
-                                  secsTarget = Math.max(0, minsUntil * 60 - locSec);
+                                  secsTarget = Math.max(0, minsUntil * 60 - cal.get(Calendar.SECOND));
                               }
                           } else {
                               if (nowMins >= targetStart && nowMins < targetEnd) {
@@ -2729,9 +3012,10 @@ jobs:
                               } else {
                                   int minsUntil = targetStart - nowMins;
                                   if (minsUntil < 0) minsUntil += 1440;
-                                  secsTarget = Math.max(0, minsUntil * 60 - locSec);
+                                  secsTarget = Math.max(0, minsUntil * 60 - cal.get(Calendar.SECOND));
                               }
                           }
+
 
                           chronoCountDown = true;
                           chronoBaseElapsedRealtime = elapsedRealtimeNow + (secsTarget * 1000L);
@@ -2768,76 +3052,53 @@ jobs:
                           }
                       }
 
-                      // Selected-city Hijri, Bangla & Gregorian calendar lines
+
+                      // Compute Hijri Date (Umm al-Qura tabular / regional offset)
                       int offsetDays = "BD".equals(regionCode) ? -1 : 0;
-                      Calendar c1 = (Calendar) locCal.clone();
+                      Calendar c1 = (Calendar) cal.clone();
                       c1.add(Calendar.DAY_OF_MONTH, offsetDays);
                       Calendar c2 = (Calendar) c1.clone();
                       c2.add(Calendar.DAY_OF_MONTH, 1);
+
 
                       int[] h1 = solarToHijri(c1.get(Calendar.YEAR), c1.get(Calendar.MONTH) + 1, c1.get(Calendar.DAY_OF_MONTH));
                       int[] h2 = solarToHijri(c2.get(Calendar.YEAR), c2.get(Calendar.MONTH) + 1, c2.get(Calendar.DAY_OF_MONTH));
                       int[] activeH = isAfterMaghrib ? h2 : h1;
 
+
                       String[] hijriMonthsBn = {"মুহাররম","সফর","রবিউল আউয়াল","রবিউস সানি","জুমাদাল উলা","জুমাদাল আখিরাহ","রজব","শাবান","রমজান","শাওয়াল","জিলকদ","জিলহজ"};
                       String[] hijriMonthsAr = {"محرم","صفر","ربيع الأول","ربيع الآخر","جمادى الأولى","جمادى الآخرة","رجب","شعبان","رمضان","شوال","ذو القعدة","ذو الحجة"};
                       String[] hijriMonthsEn = {"Muharram","Safar","Rabi' al-Awwal","Rabi' al-Thani","Jumada al-Ula","Jumada al-Akhirah","Rajab","Sha'ban","Ramadan","Shawwal","Dhu al-Qi'dah","Dhu al-Hijjah"};
+                      String mName = "ar".equals(lang) ? hijriMonthsAr[activeH[1] - 1]
+                          : "en".equals(lang) ? hijriMonthsEn[activeH[1] - 1]
+                          : hijriMonthsBn[activeH[1] - 1];
 
-                      int safeMonthIdx = Math.max(0, Math.min(11, activeH[1] - 1));
-                      String mName = "ar".equals(lang) ? hijriMonthsAr[safeMonthIdx]
-                          : "en".equals(lang) ? hijriMonthsEn[safeMonthIdx]
-                          : hijriMonthsBn[safeMonthIdx];
 
-                      String activeDayStr = localizeDigits(String.valueOf(activeH[2]), lang);
-                      String activeYearStr = localizeDigits(String.valueOf(activeH[0]), lang);
                       String hijriMonthYear = "ar".equals(lang)
-                          ? (mName + " " + activeYearStr + " هـ")
+                          ? (mName + " " + localizeDigits(String.valueOf(activeH[0]), lang) + " هـ")
                           : "en".equals(lang)
                           ? (mName + " " + activeH[0] + " AH")
-                          : (mName + " " + activeYearStr + " হিজরি");
+                          : (mName + " " + localizeDigits(String.valueOf(activeH[0]), lang) + " হিজরি");
 
-                      String fullHijriDateLine = activeDayStr + " " + hijriMonthYear;
-                      if (activeDaySched != null) {
-                          String appHijriLine = isAfterMaghrib
-                              ? activeDaySched.optString("hijriAfterMaghrib", "")
-                              : activeDaySched.optString("hijriBeforeMaghrib", "");
-                          if (!appHijriLine.isEmpty()) {
-                              fullHijriDateLine = appHijriLine;
-                          }
-                      }
 
-                      int islamicWeekdayIdx = isAfterMaghrib ? (locDayOfWeek % 7) : ((locDayOfWeek + 6) % 7);
-                      String[] yawmBn = {"ইয়াওমুল আহাদ","ইয়াওমুল ইছনাইন","ইয়াওমুল ছুলাছা","ইয়াওমুল আরবিয়া","ইয়াওমুল খামীস","ইয়াওমুল জুমু'আহ","ইয়াওমুস সাবত"};
-                      String[] yawmAr = {"يوم الأحد","يوم الإثنين","يوم الثلاثاء","يوم الأربعاء","يوم الخميس","يوم الجمعة","يوم السبت"};
-                      String[] yawmEn = {"Yawm al-Ahad","Yawm al-Ithnayn","Yawm al-Thulatha","Yawm al-Arbi'a","Yawm al-Khamis","Yawm al-Jumu'ah","Yawm al-Sabt"};
-                      String arabicDateLine = "ar".equals(lang)
-                          ? yawmAr[islamicWeekdayIdx]
-                          : "en".equals(lang)
-                          ? yawmEn[islamicWeekdayIdx]
-                          : yawmBn[islamicWeekdayIdx];
+                      // Bangla Academy Calendar
+                      String banglaFull = computeBanglaDateLine(year, month, day, dayOfWeek, lang);
 
-                      String banglaFull = (activeDaySched != null && !activeDaySched.optString("banglaFull", "").isEmpty())
-                          ? activeDaySched.optString("banglaFull")
-                          : computeBanglaDateLine(locYear, locMonth, locDay, locDayOfWeek, lang);
 
+                      // Gregorian Date Line
                       Locale locObj = "ar".equals(lang) ? new Locale("ar", "SA") : "en".equals(lang) ? Locale.US : new Locale("bn", "BD");
-                      SimpleDateFormat sdfGreg = new SimpleDateFormat("EEEE, dd MMMM yyyy", locObj);
-                      sdfGreg.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
-                      String gregLine = (activeDaySched != null && !activeDaySched.optString("gregLine", "").isEmpty())
-                          ? activeDaySched.optString("gregLine")
-                          : sdfGreg.format(new Date(selectedCityEpochMs));
+                      String gregLine = new SimpleDateFormat("EEEE, dd MMMM yyyy", locObj).format(new Date());
+
 
                       String duhaRange = formatShortClock(pSunriseEnd, lang) + "-" + formatShortClock(pZawalStart, lang);
-                      String duhaPillText = (activeDaySched != null && !activeDaySched.optString("duhaPillText", "").isEmpty())
-                          ? activeDaySched.optString("duhaPillText")
-                          : ("bn".equals(lang) ? ("চাশত " + duhaRange) : "ar".equals(lang) ? ("الضحى " + duhaRange) : ("Duha " + duhaRange));
+                      String duhaPillText = "bn".equals(lang) ? ("চাশত " + duhaRange)
+                          : "ar".equals(lang) ? ("الضحى " + duhaRange)
+                          : ("Duha " + duhaRange);
 
-                      String sunriseFull = (activeDaySched != null && !activeDaySched.optString("sunriseFull", "").isEmpty())
-                          ? activeDaySched.optString("sunriseFull")
-                          : (("bn".equals(lang) ? "সূর্যোদয় " : "ar".equals(lang) ? "الشروق " : "Sunrise ") + formatShortClock(sunriseMins, lang));
-                      String sunsetFull = (activeDaySched != null && !activeDaySched.optString("sunsetFull", "").isEmpty())
-                          ? activeDaySched.optString("sunsetFull")
-                          : (("bn".equals(lang) ? "সূর্যাস্ত " : "ar".equals(lang) ? "الغروب " : "Sunset ") + formatShortClock(sunsetMins, lang));
+
+                      String sunriseFull = ("bn".equals(lang) ? "সূর্যোদয় " : "ar".equals(lang) ? "الشروق " : "Sunrise ") + formatShortClock(sunriseMins, lang);
+                      String sunsetFull = ("bn".equals(lang) ? "সূর্যাস্ত " : "ar".equals(lang) ? "الغروب " : "Sunset ") + formatShortClock(sunsetMins, lang);
+
 
                       out.put("locale", lang);
                       out.put("theme", effectiveTheme);
@@ -2845,9 +3106,16 @@ jobs:
                       out.put("hijriDay1", localizeDigits(String.valueOf(h1[2]), lang));
                       out.put("hijriDay2", localizeDigits(String.valueOf(h2[2]), lang));
                       out.put("isAfterMaghrib", isAfterMaghrib);
+                      if (isCachedToday && !cached.optString("hijriMonthYearLine", "").isEmpty()) {
+                          hijriMonthYear = cached.optString("hijriMonthYearLine");
+                      }
+                      if (isCachedToday && !cached.optString("banglaLine", "").isEmpty()) {
+                          banglaFull = cached.optString("banglaLine");
+                      }
+                      if (isCachedToday && !cached.optString("gregorianLine", "").isEmpty()) {
+                          gregLine = cached.optString("gregorianLine");
+                      }
                       out.put("hijriMonthYear", hijriMonthYear);
-                      out.put("fullHijriDateLine", fullHijriDateLine);
-                      out.put("arabicDateLine", arabicDateLine);
                       out.put("banglaFull", banglaFull);
                       out.put("gregLine", gregLine);
                       out.put("sunriseFull", sunriseFull);
@@ -2868,7 +3136,30 @@ jobs:
                       out.put("isInspectingOther", isInspectingOther);
                       out.put("isProhibitedNow", isProhibitedNow);
                       out.put("progressPct", progressPct);
+                      int displaySecs = (hasManualInspection || timerMode == 0)
+                          ? remainingSecs
+                          : elapsedSecs;
+                      int dHrs = displaySecs / 3600;
+                      int dMins = (displaySecs % 3600) / 60;
+                      int dSecs = displaySecs % 60;
+                      String formattedCountdownValue;
+                      if (useFreshAppTelemetry && cached != null && !cached.optString("formattedRemaining", "").isEmpty() && !hasManualInspection && timerMode == 0) {
+                          formattedCountdownValue = cached.optString("formattedRemaining");
+                      } else if ("ar".equals(lang)) {
+                          formattedCountdownValue = (dHrs > 0 ? (localizeDigits(String.valueOf(dHrs), "ar") + "س ") : "")
+                              + (dMins > 0 ? (localizeDigits(String.valueOf(dMins), "ar") + "د ") : "")
+                              + localizeDigits(String.format(Locale.US, "%02d", dSecs), "ar") + "ث";
+                      } else if ("en".equals(lang)) {
+                          formattedCountdownValue = (dHrs > 0 ? (dHrs + "h ") : "")
+                              + (dMins > 0 ? (dMins + "m. ") : "")
+                              + String.format(Locale.US, "%02d", dSecs) + "s.";
+                      } else {
+                          formattedCountdownValue = (dHrs > 0 ? (localizeDigits(String.valueOf(dHrs), "bn") + "ঘন্টা ") : "")
+                              + (dMins > 0 ? (localizeDigits(String.valueOf(dMins), "bn") + "মি. ") : "")
+                              + localizeDigits(String.format(Locale.US, "%02d", dSecs), "bn") + "সে.";
+                      }
                       out.put("footerPrefixLabel", footerPrefixLabel);
+                      out.put("formattedCountdownValue", formattedCountdownValue);
                       out.put("chronoBaseElapsedRealtime", chronoBaseElapsedRealtime);
                       out.put("chronoCountDown", chronoCountDown);
                       out.put("nextTransitionEpochMs", nextTransitionEpochMs);
@@ -2876,6 +3167,7 @@ jobs:
                   }
                   return out;
               }
+
 
               private static int calcSolarOffsetMins(double altitudeDeg, double latRad, double declRad) {
                   double altRad = Math.toRadians(altitudeDeg);
@@ -2886,6 +3178,7 @@ jobs:
                   return (int) Math.round(hDeg * 4.0);
               }
 
+
               private static String formatShortClock(int totalMins, String lang) {
                   int clamped = ((totalMins % 1440) + 1440) % 1440;
                   int h24 = clamped / 60;
@@ -2894,6 +3187,7 @@ jobs:
                   String raw = String.format(Locale.US, "%02d:%02d", h12, m);
                   return localizeDigits(raw, lang);
               }
+
 
               private static String localizeDigits(String input, String lang) {
                   if (input == null) return "";
@@ -2920,18 +3214,8 @@ jobs:
                   return input;
               }
 
+
               private static int[] solarToHijri(int y, int m, int d) {
-                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                      try {
-                          java.time.LocalDate gDate = java.time.LocalDate.of(y, m, d);
-                          java.time.chrono.HijrahDate hDate = java.time.chrono.HijrahDate.from(gDate);
-                          int hYear = hDate.get(java.time.temporal.ChronoField.YEAR_OF_ERA);
-                          int hMonth = hDate.get(java.time.temporal.ChronoField.MONTH_OF_YEAR);
-                          int hDay = hDate.get(java.time.temporal.ChronoField.DAY_OF_MONTH);
-                          return new int[]{hYear, Math.max(1, Math.min(12, hMonth)), Math.max(1, Math.min(30, hDay))};
-                      } catch (Exception ignored) {
-                      }
-                  }
                   int a = (14 - m) / 12;
                   int y2 = y + 4800 - a;
                   int m2 = m + 12 * a - 3;
@@ -2947,17 +3231,21 @@ jobs:
                   return new int[]{hYear, Math.max(1, Math.min(12, hMonth)), Math.max(1, Math.min(30, hDay))};
               }
 
+
               private static String computeBanglaDateLine(int gYear, int gMonthZeroBased, int gDay, int dayOfWeek, String lang) {
                   boolean isLeap = (gYear % 4 == 0 && gYear % 100 != 0) || (gYear % 400 == 0);
                   int[] monthLens = {31, 31, 31, 31, 31, 31, 30, 30, 30, 30, isLeap ? 30 : 29, 30};
+
 
                   Calendar cNow = Calendar.getInstance();
                   cNow.set(gYear, gMonthZeroBased, gDay, 0, 0, 0);
                   cNow.set(Calendar.MILLISECOND, 0);
 
+
                   Calendar cStart = Calendar.getInstance();
                   cStart.set(gYear, Calendar.APRIL, 14, 0, 0, 0);
                   cStart.set(Calendar.MILLISECOND, 0);
+
 
                   long diffDays = Math.round((cNow.getTimeInMillis() - cStart.getTimeInMillis()) / 86400000.0);
                   int bYear = gYear - 593;
@@ -2968,6 +3256,7 @@ jobs:
                       monthLens[10] = prevLeap ? 30 : 29;
                       diffDays = (prevLeap ? 366 : 365) + diffDays;
                   }
+
 
                   int bMonthIdx = 0;
                   int rem = (int) diffDays;
@@ -2981,10 +3270,12 @@ jobs:
                   int bDay = rem + 1;
                   int seasonIdx = bMonthIdx / 2;
 
+
                   String[] monthsBn = {"বৈশাখ","জ্যৈষ্ঠ","আষাঢ়","শ্রাবণ","ভাদ্র","আশ্বিন","কার্তিক","অগ্রহায়ণ","পৌষ","মাঘ","ফাল্গুন","চৈত্র"};
                   String[] seasonsBn = {"গ্রীষ্মকাল","বর্ষাকাল","শরৎকাল","হেমন্তকাল","শীতকাল","বসন্তকাল"};
                   String[] monthsEn = {"Boishakh","Jyoishtho","Asharh","Shrabon","Bhadro","Ashwin","Kartik","Ogrohayon","Poush","Magh","Falgun","Choitro"};
                   String[] seasonsEn = {"Grishmo","Borsha","Shorot","Hemonto","Sheet","Bosonto"};
+
 
                   if ("en".equals(lang)) {
                       return bDay + " " + monthsEn[bMonthIdx] + " " + bYear + " BS, " + seasonsEn[seasonIdx];
@@ -2993,9 +3284,16 @@ jobs:
                       + localizeDigits(String.valueOf(bYear), "bn") + " বঙ্গাব্দ, " + seasonsBn[seasonIdx];
               }
 
+
               private static CharSequence buildHijriSlashSpan(String d1, String d2, boolean isAfterMaghrib) {
-                  return (isAfterMaghrib && d2 != null && !d2.isEmpty()) ? d2 : (d1 != null ? d1 : "");
+                  String text = d1 + " / " + d2;
+                  SpannableString ss = new SpannableString(text);
+                  if (isAfterMaghrib && d1 != null && !d1.isEmpty()) {
+                      ss.setSpan(new StrikethroughSpan(), 0, d1.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                  }
+                  return ss;
               }
+
 
               // ========================================================================
               // SINGLE UNIFIED INTERACTIVE HOME-SCREEN WIDGET UPDATER
@@ -3010,11 +3308,14 @@ jobs:
                   boolean isInspectingOther = s.optBoolean("isInspectingOther", false);
                   boolean isProhibited = s.optBoolean("isProhibitedNow", false);
 
+
                   for (int appWidgetId : appWidgetIds) {
                       RemoteViews rv = new RemoteViews(context.getPackageName(), R.layout.widget_sunnah24_unified);
 
+
                       rv.setInt(R.id.w_root, "setBackgroundResource",
                           isDark ? R.drawable.widget_unified_bg_dark : R.drawable.widget_unified_bg_light);
+
 
                       // Deep, high-contrast typography colors to eliminate eye strain & visual fatigue
                       int primaryText = isDark ? Color.parseColor("#FFFFFF") : Color.parseColor("#0A1612");
@@ -3030,39 +3331,45 @@ jobs:
                           ? Color.parseColor("#FEE2E2")
                           : (isDark ? Color.parseColor("#FEF08A") : Color.parseColor("#052E16"));
 
-                      // Header Triple-Calendar Block (Unified Hijri Date on Line 1 + Location Pill on Line 2)
-                      String fullHijriStr = s.optString("fullHijriDateLine", "");
-                      if (fullHijriStr.isEmpty()) {
-                          fullHijriStr = buildHijriSlashSpan(s.optString("hijriDay1"), s.optString("hijriDay2"), s.optBoolean("isAfterMaghrib"))
-                              + " " + s.optString("hijriMonthYear");
-                      }
-                      rv.setTextViewText(R.id.w_hijri_days, fullHijriStr);
+
+                      // Header Triple-Calendar Block
+                      rv.setTextViewText(R.id.w_hijri_days,
+                          buildHijriSlashSpan(s.optString("hijriDay1"), s.optString("hijriDay2"), s.optBoolean("isAfterMaghrib")));
                       rv.setTextColor(R.id.w_hijri_days, primaryText);
 
-                      rv.setTextViewText(R.id.w_arabic_date, s.optString("arabicDateLine", ""));
-                      rv.setTextColor(R.id.w_arabic_date, accentText);
 
                       rv.setTextViewText(R.id.w_location_pill, s.optString("locationName"));
                       rv.setTextColor(R.id.w_location_pill, accentText);
 
+
+                      rv.setTextViewText(R.id.w_hijri_month_year, s.optString("hijriMonthYear"));
+                      rv.setTextColor(R.id.w_hijri_month_year, primaryText);
+
+
                       rv.setTextViewText(R.id.w_bangla_date, s.optString("banglaFull"));
                       rv.setTextColor(R.id.w_bangla_date, secondaryText);
 
+
                       rv.setTextViewText(R.id.w_greg_date, s.optString("gregLine"));
                       rv.setTextColor(R.id.w_greg_date, secondaryText);
+
 
                       // Middle Solar & Duha Telemetry Bar
                       rv.setInt(R.id.w_solar_bar, "setBackgroundResource",
                           isDark ? R.drawable.widget_solar_bar_dark : R.drawable.widget_solar_bar_light);
 
+
                       rv.setTextViewText(R.id.w_sunrise_text, s.optString("sunriseFull"));
                       rv.setTextColor(R.id.w_sunrise_text, primaryText);
+
 
                       rv.setTextViewText(R.id.w_duha_text, s.optString("duhaPillText"));
                       rv.setTextColor(R.id.w_duha_text, accentText);
 
+
                       rv.setTextViewText(R.id.w_sunset_text, s.optString("sunsetFull"));
                       rv.setTextColor(R.id.w_sunset_text, primaryText);
+
 
                       // 5 Fard Prayer Columns
                       rv.setTextViewText(R.id.w_fajr_name, s.optString("fajrName"));
@@ -3076,10 +3383,12 @@ jobs:
                       rv.setTextViewText(R.id.w_isha_name, s.optString("ishaName"));
                       rv.setTextViewText(R.id.w_isha_range, s.optString("ishaRange"));
 
+
                       int[] cols = {R.id.w_col_fajr, R.id.w_col_dhuhr, R.id.w_col_asr, R.id.w_col_maghrib, R.id.w_col_isha};
                       int[] names = {R.id.w_fajr_name, R.id.w_dhuhr_name, R.id.w_asr_name, R.id.w_maghrib_name, R.id.w_isha_name};
                       int[] ranges = {R.id.w_fajr_range, R.id.w_dhuhr_range, R.id.w_asr_range, R.id.w_maghrib_range, R.id.w_isha_range};
                       String[] keys = {"fajr", "dhuhr", "asr", "maghrib", "isha"};
+
 
                       for (int i = 0; i < 5; i++) {
                           boolean isHighlighted = keys[i].equals(highlightedKey);
@@ -3097,6 +3406,7 @@ jobs:
                           rv.setTextColor(names[i], isHighlighted ? activeNameColor : primaryText);
                           rv.setTextColor(ranges[i], isHighlighted ? activeRangeColor : idleRangeText);
 
+
                           // Interactive click on each Waqt column updates the whole widget in-place
                           rv.setOnClickPendingIntent(
                               cols[i],
@@ -3104,23 +3414,22 @@ jobs:
                           );
                       }
 
+
                       // Live Progress Bar & Hardware-Backed Background-Resilient Chronometer Countdown Footer
                       rv.setProgressBar(R.id.w_waqt_progress, 100, s.optInt("progressPct", 25), false);
                       rv.setInt(R.id.w_footer_pill, "setBackgroundResource", footerPillBg);
                       rv.setTextViewText(R.id.w_countdown_prefix, s.optString("footerPrefixLabel"));
                       rv.setTextColor(R.id.w_countdown_prefix, footerTextColor);
 
-                      long baseRealtime = s.optLong("chronoBaseElapsedRealtime", SystemClock.elapsedRealtime());
-                      boolean isCountDown = s.optBoolean("chronoCountDown", true);
-                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                          rv.setChronometerCountDown(R.id.w_countdown_chrono, isCountDown);
-                      }
-                      rv.setChronometer(R.id.w_countdown_chrono, baseRealtime, null, true);
-                      rv.setTextColor(R.id.w_countdown_chrono, footerTextColor);
+
+                      rv.setTextViewText(R.id.w_countdown_value, s.optString("formattedCountdownValue", ""));
+                      rv.setTextColor(R.id.w_countdown_value, footerTextColor);
+
 
                       // STRICT LAUNCH RULE:
                       // 1. ONLY clicking the App Brand Logo (`w_brand_logo`) launches the Sunnah 24 app
                       rv.setOnClickPendingIntent(R.id.w_brand_logo, buildAppLogoLaunchIntent(context));
+
 
                       // 2. Clicking ANY informational area updates/toggles the widget directly without opening the app
                       rv.setOnClickPendingIntent(R.id.w_calendar_info_area,
@@ -3128,9 +3437,10 @@ jobs:
                       rv.setOnClickPendingIntent(R.id.w_solar_bar,
                           buildBroadcastActionIntent(context, 402, ACTION_WIDGET_TOGGLE_THEME, null));
                       rv.setOnClickPendingIntent(R.id.w_refresh_btn,
-                          buildBroadcastActionIntent(context, 403, ACTION_WIDGET_REFRESH, null, true));
+                          buildBroadcastActionIntent(context, 403, ACTION_WIDGET_REFRESH, null));
                       rv.setOnClickPendingIntent(R.id.w_footer_pill,
                           buildBroadcastActionIntent(context, 404, ACTION_WIDGET_TOGGLE_TIMER, null));
+
 
                       mgr.updateAppWidget(appWidgetId, rv);
                   }
@@ -3139,12 +3449,15 @@ jobs:
           WIDGET_ENGINE_EOF
           sed -i 's/^          //' "$WIDGET_JAVA_DIR/Sunnah24WidgetEngine.java"
 
+
           cat << 'WIDGET_PROV_EOF' > "$WIDGET_JAVA_DIR/Sunnah24WidgetProvider.java"
           package com.mkrweb.sunnah24.widget;
+
 
           import android.appwidget.AppWidgetManager;
           import android.appwidget.AppWidgetProvider;
           import android.content.Context;
+
 
           public class Sunnah24WidgetProvider extends AppWidgetProvider {
               @Override
@@ -3153,12 +3466,14 @@ jobs:
                   Sunnah24WidgetEngine.scheduleNextExactTransitionAndTick(context);
               }
 
+
               @Override
               public void onEnabled(Context context) {
                   super.onEnabled(context);
                   Sunnah24WidgetEngine.refreshAllWidgets(context);
                   Sunnah24WidgetEngine.scheduleNextExactTransitionAndTick(context);
               }
+
 
               @Override
               public void onDisabled(Context context) {
@@ -3169,12 +3484,15 @@ jobs:
           WIDGET_PROV_EOF
           sed -i 's/^          //' "$WIDGET_JAVA_DIR/Sunnah24WidgetProvider.java"
 
+
           cat << 'WIDGET_TICK_EOF' > "$WIDGET_JAVA_DIR/Sunnah24WidgetTickReceiver.java"
           package com.mkrweb.sunnah24.widget;
+
 
           import android.content.BroadcastReceiver;
           import android.content.Context;
           import android.content.Intent;
+
 
           public class Sunnah24WidgetTickReceiver extends BroadcastReceiver {
               @Override
@@ -3185,6 +3503,7 @@ jobs:
           }
           WIDGET_TICK_EOF
           sed -i 's/^          //' "$WIDGET_JAVA_DIR/Sunnah24WidgetTickReceiver.java"
+
 
           # Modern Layered Drawables (Light & Dark Glassmorphic Surfaces, Active/Inspected Pills, Progress Bar)
           cat << 'EOF' > "$WIDGET_DRAWABLE_DIR/widget_unified_bg_light.xml"
@@ -3197,6 +3516,7 @@ jobs:
           EOF
           sed -i 's/^          //' "$WIDGET_DRAWABLE_DIR/widget_unified_bg_light.xml"
 
+
           cat << 'EOF' > "$WIDGET_DRAWABLE_DIR/widget_unified_bg_dark.xml"
           <?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
@@ -3206,6 +3526,7 @@ jobs:
           </shape>
           EOF
           sed -i 's/^          //' "$WIDGET_DRAWABLE_DIR/widget_unified_bg_dark.xml"
+
 
           cat << 'EOF' > "$WIDGET_DRAWABLE_DIR/widget_solar_bar_light.xml"
           <?xml version="1.0" encoding="utf-8"?>
@@ -3217,6 +3538,7 @@ jobs:
           EOF
           sed -i 's/^          //' "$WIDGET_DRAWABLE_DIR/widget_solar_bar_light.xml"
 
+
           cat << 'EOF' > "$WIDGET_DRAWABLE_DIR/widget_solar_bar_dark.xml"
           <?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
@@ -3226,6 +3548,7 @@ jobs:
           </shape>
           EOF
           sed -i 's/^          //' "$WIDGET_DRAWABLE_DIR/widget_solar_bar_dark.xml"
+
 
           cat << 'EOF' > "$WIDGET_DRAWABLE_DIR/widget_idle_pill_light.xml"
           <?xml version="1.0" encoding="utf-8"?>
@@ -3237,6 +3560,7 @@ jobs:
           EOF
           sed -i 's/^          //' "$WIDGET_DRAWABLE_DIR/widget_idle_pill_light.xml"
 
+
           cat << 'EOF' > "$WIDGET_DRAWABLE_DIR/widget_idle_pill_dark.xml"
           <?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
@@ -3246,6 +3570,7 @@ jobs:
           </shape>
           EOF
           sed -i 's/^          //' "$WIDGET_DRAWABLE_DIR/widget_idle_pill_dark.xml"
+
 
           cat << 'EOF' > "$WIDGET_DRAWABLE_DIR/widget_active_pill_light.xml"
           <?xml version="1.0" encoding="utf-8"?>
@@ -3257,6 +3582,7 @@ jobs:
           EOF
           sed -i 's/^          //' "$WIDGET_DRAWABLE_DIR/widget_active_pill_light.xml"
 
+
           cat << 'EOF' > "$WIDGET_DRAWABLE_DIR/widget_active_pill_dark.xml"
           <?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
@@ -3266,6 +3592,7 @@ jobs:
           </shape>
           EOF
           sed -i 's/^          //' "$WIDGET_DRAWABLE_DIR/widget_active_pill_dark.xml"
+
 
           cat << 'EOF' > "$WIDGET_DRAWABLE_DIR/widget_inspected_pill_light.xml"
           <?xml version="1.0" encoding="utf-8"?>
@@ -3277,6 +3604,7 @@ jobs:
           EOF
           sed -i 's/^          //' "$WIDGET_DRAWABLE_DIR/widget_inspected_pill_light.xml"
 
+
           cat << 'EOF' > "$WIDGET_DRAWABLE_DIR/widget_inspected_pill_dark.xml"
           <?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
@@ -3286,6 +3614,7 @@ jobs:
           </shape>
           EOF
           sed -i 's/^          //' "$WIDGET_DRAWABLE_DIR/widget_inspected_pill_dark.xml"
+
 
           cat << 'EOF' > "$WIDGET_DRAWABLE_DIR/widget_footer_pill_light.xml"
           <?xml version="1.0" encoding="utf-8"?>
@@ -3297,6 +3626,7 @@ jobs:
           EOF
           sed -i 's/^          //' "$WIDGET_DRAWABLE_DIR/widget_footer_pill_light.xml"
 
+
           cat << 'EOF' > "$WIDGET_DRAWABLE_DIR/widget_footer_pill_dark.xml"
           <?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
@@ -3306,6 +3636,7 @@ jobs:
           </shape>
           EOF
           sed -i 's/^          //' "$WIDGET_DRAWABLE_DIR/widget_footer_pill_dark.xml"
+
 
           cat << 'EOF' > "$WIDGET_DRAWABLE_DIR/widget_footer_pill_danger.xml"
           <?xml version="1.0" encoding="utf-8"?>
@@ -3317,6 +3648,7 @@ jobs:
           EOF
           sed -i 's/^          //' "$WIDGET_DRAWABLE_DIR/widget_footer_pill_danger.xml"
 
+
           cat << 'EOF' > "$WIDGET_DRAWABLE_DIR/widget_brand_badge_bg.xml"
           <?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
@@ -3326,6 +3658,7 @@ jobs:
           </shape>
           EOF
           sed -i 's/^          //' "$WIDGET_DRAWABLE_DIR/widget_brand_badge_bg.xml"
+
 
           cat << 'EOF' > "$WIDGET_DRAWABLE_DIR/widget_progress_drawable.xml"
           <?xml version="1.0" encoding="utf-8"?>
@@ -3348,6 +3681,7 @@ jobs:
           EOF
           sed -i 's/^          //' "$WIDGET_DRAWABLE_DIR/widget_progress_drawable.xml"
 
+
           # Rich Multi-Color Vector Icons for Sunrise, Sunset, 5 Waqts & Refresh
           cat << 'EOF' > "$WIDGET_DRAWABLE_DIR/ic_w_sunrise.xml"
           <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="20dp" android:height="20dp" android:viewportWidth="24" android:viewportHeight="24">
@@ -3357,6 +3691,7 @@ jobs:
           EOF
           sed -i 's/^          //' "$WIDGET_DRAWABLE_DIR/ic_w_sunrise.xml"
 
+
           cat << 'EOF' > "$WIDGET_DRAWABLE_DIR/ic_w_sunset.xml"
           <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="20dp" android:height="20dp" android:viewportWidth="24" android:viewportHeight="24">
               <path android:fillColor="#F97316" android:pathData="M12,8a5,5 0,0 1,5 5H7a5,5 0,0 1,5 -5z"/>
@@ -3365,6 +3700,7 @@ jobs:
           EOF
           sed -i 's/^          //' "$WIDGET_DRAWABLE_DIR/ic_w_sunset.xml"
 
+
           cat << 'EOF' > "$WIDGET_DRAWABLE_DIR/ic_w_fajr.xml"
           <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="26dp" android:height="26dp" android:viewportWidth="24" android:viewportHeight="24">
               <path android:fillColor="#FDE047" android:pathData="M12,8a4.5,4.5 0,0 1,4.5 4.5h-9A4.5,4.5 0,0 1,12 8z"/>
@@ -3372,6 +3708,7 @@ jobs:
           </vector>
           EOF
           sed -i 's/^          //' "$WIDGET_DRAWABLE_DIR/ic_w_fajr.xml"
+
 
           cat << 'EOF' > "$WIDGET_DRAWABLE_DIR/ic_w_dhuhr.xml"
           <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="26dp" android:height="26dp" android:viewportWidth="24" android:viewportHeight="24">
@@ -3382,6 +3719,7 @@ jobs:
           EOF
           sed -i 's/^          //' "$WIDGET_DRAWABLE_DIR/ic_w_dhuhr.xml"
 
+
           cat << 'EOF' > "$WIDGET_DRAWABLE_DIR/ic_w_asr.xml"
           <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="26dp" android:height="26dp" android:viewportWidth="24" android:viewportHeight="24">
               <path android:fillColor="#F59E0B" android:strokeColor="#B45309" android:strokeWidth="1.2" android:pathData="M12,7a4.5,4.5 0,1 0,0 9a4.5,4.5 0,1 0,0 -9z"/>
@@ -3391,6 +3729,7 @@ jobs:
           EOF
           sed -i 's/^          //' "$WIDGET_DRAWABLE_DIR/ic_w_asr.xml"
 
+
           cat << 'EOF' > "$WIDGET_DRAWABLE_DIR/ic_w_maghrib.xml"
           <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="26dp" android:height="26dp" android:viewportWidth="24" android:viewportHeight="24">
               <path android:fillColor="#FB923C" android:strokeColor="#C2410C" android:strokeWidth="1.2" android:pathData="M12,6a5,5 0,1 0,0 10a5,5 0,1 0,0 -10z"/>
@@ -3398,6 +3737,7 @@ jobs:
           </vector>
           EOF
           sed -i 's/^          //' "$WIDGET_DRAWABLE_DIR/ic_w_maghrib.xml"
+
 
           cat << 'EOF' > "$WIDGET_DRAWABLE_DIR/ic_w_isha.xml"
           <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="26dp" android:height="26dp" android:viewportWidth="24" android:viewportHeight="24">
@@ -3408,12 +3748,14 @@ jobs:
           EOF
           sed -i 's/^          //' "$WIDGET_DRAWABLE_DIR/ic_w_isha.xml"
 
+
           cat << 'EOF' > "$WIDGET_DRAWABLE_DIR/ic_w_refresh.xml"
           <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="18dp" android:height="18dp" android:viewportWidth="24" android:viewportHeight="24">
               <path android:strokeColor="#10B981" android:strokeWidth="2.3" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M21,12a9,9 0,1 1,-2.64 -6.36L21,8M21,3v5h-5"/>
           </vector>
           EOF
           sed -i 's/^          //' "$WIDGET_DRAWABLE_DIR/ic_w_refresh.xml"
+
 
           # Unified Combined Layout (`widget_sunnah24_unified.xml`)
           # - Enlarged, bold, high-contrast 5-Waqt time ranges (8.8sp bold, zero eye fatigue)
@@ -3427,10 +3769,11 @@ jobs:
               android:layout_height="match_parent"
               android:orientation="vertical"
               android:background="@drawable/widget_unified_bg_light"
-              android:paddingStart="10dp"
-              android:paddingEnd="10dp"
-              android:paddingTop="12dp"
-              android:paddingBottom="12dp">
+              android:paddingStart="14dp"
+              android:paddingEnd="14dp"
+              android:paddingTop="13dp"
+              android:paddingBottom="13dp">
+
 
               <!-- 1. TOP HEADER: Triple Calendar Info Area (Left) + Sunnah 24 App Logo Launcher (Right) -->
               <LinearLayout
@@ -3440,6 +3783,7 @@ jobs:
                   android:gravity="center_vertical"
                   android:orientation="horizontal">
 
+
                   <LinearLayout
                       android:id="@+id/w_calendar_info_area"
                       android:layout_width="0dp"
@@ -3448,42 +3792,51 @@ jobs:
                       android:layout_marginEnd="10dp"
                       android:orientation="vertical">
 
-                      <TextView
-                          android:id="@+id/w_hijri_days"
+
+                      <LinearLayout
                           android:layout_width="wrap_content"
                           android:layout_height="wrap_content"
-                          android:text="২৩ জুমাদাল আখিরাহ ১৪৪৮ হিজরি"
-                          android:textColor="#0A1612"
-                          android:textSize="12.0sp"
-                          android:textStyle="bold"
-                          android:maxLines="1"
-                          android:singleLine="true"
-                          android:includeFontPadding="false" />
+                          android:gravity="center_vertical"
+                          android:orientation="horizontal">
+
+
+                          <TextView
+                              android:id="@+id/w_hijri_days"
+                              android:layout_width="wrap_content"
+                              android:layout_height="wrap_content"
+                              android:text="২২ / ২৩"
+                              android:textColor="#0A1612"
+                              android:textSize="19sp"
+                              android:textStyle="bold"
+                              android:includeFontPadding="false" />
+
+
+                          <TextView
+                              android:id="@+id/w_location_pill"
+                              android:layout_width="wrap_content"
+                              android:layout_height="wrap_content"
+                              android:layout_marginStart="9dp"
+                              android:text="📍 ঢাকা"
+                              android:textColor="#047857"
+                              android:textSize="11sp"
+                              android:textStyle="bold"
+                              android:maxLines="1"
+                              android:ellipsize="end" />
+                      </LinearLayout>
+
 
                       <TextView
-                          android:id="@+id/w_arabic_date"
-                          android:layout_width="wrap_content"
-                          android:layout_height="wrap_content"
-                          android:layout_marginTop="1.5dp"
-                          android:text="ইয়াওমুল জুমু'আহ"
-                          android:textColor="#047857"
-                          android:textSize="10.2sp"
-                          android:textStyle="bold"
-                          android:maxLines="1"
-                          android:singleLine="true"
-                          android:includeFontPadding="false" />
-
-                      <TextView
-                          android:id="@+id/w_location_pill"
+                          android:id="@+id/w_hijri_month_year"
                           android:layout_width="wrap_content"
                           android:layout_height="wrap_content"
                           android:layout_marginTop="2dp"
-                          android:text="📍 ঢাকা"
-                          android:textColor="#047857"
-                          android:textSize="10.5sp"
+                          android:text="জুমাদাল আখিরাহ ১৪৪৮ হিজরি"
+                          android:textColor="#0A1612"
+                          android:textSize="12sp"
                           android:textStyle="bold"
                           android:maxLines="1"
                           android:ellipsize="end" />
+
 
                       <TextView
                           android:id="@+id/w_bangla_date"
@@ -3495,6 +3848,7 @@ jobs:
                           android:textSize="10sp"
                           android:maxLines="1"
                           android:ellipsize="end" />
+
 
                       <TextView
                           android:id="@+id/w_greg_date"
@@ -3508,6 +3862,7 @@ jobs:
                           android:ellipsize="end" />
                   </LinearLayout>
 
+
                   <!-- Right Side: Refresh Button + Exclusive App Launcher Brand Logo -->
                   <LinearLayout
                       android:id="@+id/w_right_controls"
@@ -3515,6 +3870,7 @@ jobs:
                       android:layout_height="wrap_content"
                       android:gravity="center_vertical"
                       android:orientation="horizontal">
+
 
                       <ImageView
                           android:id="@+id/w_refresh_btn"
@@ -3525,6 +3881,7 @@ jobs:
                           android:src="@drawable/ic_w_refresh"
                           android:contentDescription="Refresh Widget" />
 
+
                       <LinearLayout
                           android:id="@+id/w_brand_logo"
                           android:layout_width="50dp"
@@ -3534,6 +3891,7 @@ jobs:
                           android:orientation="vertical"
                           android:paddingStart="1dp" android:paddingEnd="1dp" android:paddingTop="3dp" android:paddingBottom="3dp">
 
+
                           <TextView
                               android:layout_width="wrap_content"
                               android:layout_height="wrap_content"
@@ -3541,6 +3899,7 @@ jobs:
                               android:textColor="#FDE047"
                               android:textSize="13sp"
                               android:includeFontPadding="false" />
+
 
                           <TextView
                               android:layout_width="wrap_content"
@@ -3553,6 +3912,7 @@ jobs:
                       </LinearLayout>
                   </LinearLayout>
               </LinearLayout>
+
 
               <!-- 2. MIDDLE SOLAR & DUHA TELEMETRY BAR (Breathable vertical spacing) -->
               <LinearLayout
@@ -3569,11 +3929,13 @@ jobs:
                   android:paddingTop="5.5dp"
                   android:paddingBottom="5.5dp">
 
+
                   <ImageView
                       android:layout_width="15dp"
                       android:layout_height="15dp"
                       android:src="@drawable/ic_w_sunrise"
                       android:contentDescription="Sunrise" />
+
 
                   <TextView
                       android:id="@+id/w_sunrise_text"
@@ -3585,6 +3947,7 @@ jobs:
                       android:textSize="10.2sp"
                       android:textStyle="bold"
                       android:maxLines="1" />
+
 
                   <TextView
                       android:id="@+id/w_duha_text"
@@ -3599,11 +3962,13 @@ jobs:
                       android:maxLines="1"
                       android:ellipsize="end" />
 
+
                   <ImageView
                       android:layout_width="15dp"
                       android:layout_height="15dp"
                       android:src="@drawable/ic_w_sunset"
                       android:contentDescription="Sunset" />
+
 
                   <TextView
                       android:id="@+id/w_sunset_text"
@@ -3617,6 +3982,7 @@ jobs:
                       android:maxLines="1" />
               </LinearLayout>
 
+
               <!-- 3. INTERACTIVE 5 FARD WAQT CARDS (Larger, Bold, Deep-Color Time Ranges & Breathable Cards) -->
               <LinearLayout
                   android:layout_width="match_parent"
@@ -3626,65 +3992,70 @@ jobs:
                   android:gravity="center"
                   android:orientation="horizontal">
 
+
                   <LinearLayout
                       android:id="@+id/w_col_fajr"
                       android:layout_width="0dp"
                       android:layout_height="match_parent"
                       android:layout_weight="1"
-                      android:layout_marginEnd="3dp"
+                      android:layout_marginEnd="4dp"
                       android:background="@drawable/widget_idle_pill_light"
                       android:gravity="center"
                       android:orientation="vertical"
-                      android:paddingStart="0dp" android:paddingEnd="0dp" android:paddingTop="5dp" android:paddingBottom="5dp">
+                      android:paddingStart="1dp" android:paddingEnd="1dp" android:paddingTop="5dp" android:paddingBottom="5dp">
                       <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_w_fajr" android:contentDescription="Fajr" />
-                      <TextView android:id="@+id/w_fajr_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="ফজর" android:textColor="#0A1612" android:textSize="11sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="none" />
-                      <TextView android:id="@+id/w_fajr_range" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="০৫:১৫-০৬:৩৬" android:textColor="#111827" android:textSize="8.0sp" android:textStyle="bold" android:maxLines="1" android:singleLine="true" android:ellipsize="none" android:includeFontPadding="false" />
+                      <TextView android:id="@+id/w_fajr_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="ফজর" android:textColor="#0A1612" android:textSize="11.5sp" android:textStyle="bold" android:maxLines="1" />
+                      <TextView android:id="@+id/w_fajr_range" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="০৫:১৫-০৬:৩৬" android:textColor="#111827" android:textSize="8.8sp" android:textStyle="bold" android:maxLines="1" android:includeFontPadding="false" />
                   </LinearLayout>
+
 
                   <LinearLayout
                       android:id="@+id/w_col_dhuhr"
                       android:layout_width="0dp"
                       android:layout_height="match_parent"
                       android:layout_weight="1"
-                      android:layout_marginEnd="3dp"
+                      android:layout_marginEnd="4dp"
                       android:background="@drawable/widget_idle_pill_light"
                       android:gravity="center"
                       android:orientation="vertical"
-                      android:paddingStart="0dp" android:paddingEnd="0dp" android:paddingTop="5dp" android:paddingBottom="5dp">
+                      android:paddingStart="1dp" android:paddingEnd="1dp" android:paddingTop="5dp" android:paddingBottom="5dp">
                       <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_w_dhuhr" android:contentDescription="Dhuhr" />
-                      <TextView android:id="@+id/w_dhuhr_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="জুমু'আ" android:textColor="#0A1612" android:textSize="11sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="none" />
-                      <TextView android:id="@+id/w_dhuhr_range" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="১১:৫৭-০২:৫৪" android:textColor="#111827" android:textSize="8.0sp" android:textStyle="bold" android:maxLines="1" android:singleLine="true" android:ellipsize="none" android:includeFontPadding="false" />
+                      <TextView android:id="@+id/w_dhuhr_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="জুমু'আ" android:textColor="#0A1612" android:textSize="11.5sp" android:textStyle="bold" android:maxLines="1" />
+                      <TextView android:id="@+id/w_dhuhr_range" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="১১:৫৭-০২:৫৪" android:textColor="#111827" android:textSize="8.8sp" android:textStyle="bold" android:maxLines="1" android:includeFontPadding="false" />
                   </LinearLayout>
+
 
                   <LinearLayout
                       android:id="@+id/w_col_asr"
                       android:layout_width="0dp"
                       android:layout_height="match_parent"
                       android:layout_weight="1"
-                      android:layout_marginEnd="3dp"
+                      android:layout_marginEnd="4dp"
                       android:background="@drawable/widget_idle_pill_light"
                       android:gravity="center"
                       android:orientation="vertical"
-                      android:paddingStart="0dp" android:paddingEnd="0dp" android:paddingTop="5dp" android:paddingBottom="5dp">
+                      android:paddingStart="1dp" android:paddingEnd="1dp" android:paddingTop="5dp" android:paddingBottom="5dp">
                       <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_w_asr" android:contentDescription="Asr" />
-                      <TextView android:id="@+id/w_asr_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="আসর" android:textColor="#0A1612" android:textSize="11sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="none" />
-                      <TextView android:id="@+id/w_asr_range" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="০২:৫৫-০৫:১৪" android:textColor="#111827" android:textSize="8.0sp" android:textStyle="bold" android:maxLines="1" android:singleLine="true" android:ellipsize="none" android:includeFontPadding="false" />
+                      <TextView android:id="@+id/w_asr_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="আসর" android:textColor="#0A1612" android:textSize="11.5sp" android:textStyle="bold" android:maxLines="1" />
+                      <TextView android:id="@+id/w_asr_range" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="০২:৫৫-০৫:১৪" android:textColor="#111827" android:textSize="8.8sp" android:textStyle="bold" android:maxLines="1" android:includeFontPadding="false" />
                   </LinearLayout>
+
 
                   <LinearLayout
                       android:id="@+id/w_col_maghrib"
                       android:layout_width="0dp"
                       android:layout_height="match_parent"
                       android:layout_weight="1"
-                      android:layout_marginEnd="3dp"
+                      android:layout_marginEnd="4dp"
                       android:background="@drawable/widget_idle_pill_light"
                       android:gravity="center"
                       android:orientation="vertical"
-                      android:paddingStart="0dp" android:paddingEnd="0dp" android:paddingTop="5dp" android:paddingBottom="5dp">
+                      android:paddingStart="1dp" android:paddingEnd="1dp" android:paddingTop="5dp" android:paddingBottom="5dp">
                       <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_w_maghrib" android:contentDescription="Maghrib" />
-                      <TextView android:id="@+id/w_maghrib_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="মাগরিব" android:textColor="#0A1612" android:textSize="11sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="none" />
-                      <TextView android:id="@+id/w_maghrib_range" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="০৫:১৭-০৬:৩৫" android:textColor="#111827" android:textSize="8.0sp" android:textStyle="bold" android:maxLines="1" android:singleLine="true" android:ellipsize="none" android:includeFontPadding="false" />
+                      <TextView android:id="@+id/w_maghrib_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="মাগরিব" android:textColor="#0A1612" android:textSize="11.5sp" android:textStyle="bold" android:maxLines="1" />
+                      <TextView android:id="@+id/w_maghrib_range" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="০৫:১৭-০৬:৩৫" android:textColor="#111827" android:textSize="8.8sp" android:textStyle="bold" android:maxLines="1" android:includeFontPadding="false" />
                   </LinearLayout>
+
 
                   <LinearLayout
                       android:id="@+id/w_col_isha"
@@ -3694,12 +4065,13 @@ jobs:
                       android:background="@drawable/widget_active_pill_light"
                       android:gravity="center"
                       android:orientation="vertical"
-                      android:paddingStart="0dp" android:paddingEnd="0dp" android:paddingTop="5dp" android:paddingBottom="5dp">
+                      android:paddingStart="1dp" android:paddingEnd="1dp" android:paddingTop="5dp" android:paddingBottom="5dp">
                       <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_w_isha" android:contentDescription="Isha" />
-                      <TextView android:id="@+id/w_isha_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="ইশা" android:textColor="#052E16" android:textSize="11sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="none" />
-                      <TextView android:id="@+id/w_isha_range" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="০৬:৩৬-০৫:১০" android:textColor="#022C22" android:textSize="8.0sp" android:textStyle="bold" android:maxLines="1" android:singleLine="true" android:ellipsize="none" android:includeFontPadding="false" />
+                      <TextView android:id="@+id/w_isha_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="ইশা" android:textColor="#052E16" android:textSize="11.5sp" android:textStyle="bold" android:maxLines="1" />
+                      <TextView android:id="@+id/w_isha_range" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="০৬:৩৬-০৫:১০" android:textColor="#022C22" android:textSize="8.8sp" android:textStyle="bold" android:maxLines="1" android:includeFontPadding="false" />
                   </LinearLayout>
               </LinearLayout>
+
 
               <!-- 4. PROGRESS BAR & BACKGROUND-RESILIENT CHRONOMETER COUNTDOWN FOOTER -->
               <ProgressBar
@@ -3713,6 +4085,7 @@ jobs:
                   android:progress="35"
                   android:progressDrawable="@drawable/widget_progress_drawable" />
 
+
               <LinearLayout
                   android:id="@+id/w_footer_pill"
                   android:layout_width="match_parent"
@@ -3724,6 +4097,7 @@ jobs:
                   android:paddingEnd="10dp"
                   android:paddingTop="6dp"
                   android:paddingBottom="6dp">
+
 
                   <TextView
                       android:id="@+id/w_countdown_prefix"
@@ -3737,19 +4111,23 @@ jobs:
                       android:maxLines="1"
                       android:ellipsize="end" />
 
-                  <Chronometer
-                      android:id="@+id/w_countdown_chrono"
+
+                  <TextView
+                      android:id="@+id/w_countdown_value"
                       android:layout_width="wrap_content"
                       android:layout_height="wrap_content"
                       android:gravity="center"
+                      android:text="১৮মি. ৪৫সে."
                       android:textColor="#052E16"
-                      android:textSize="11.5sp"
+                      android:textSize="11.2sp"
                       android:textStyle="bold"
-                      android:maxLines="1" />
+                      android:maxLines="1"
+                      android:singleLine="true" />
               </LinearLayout>
           </LinearLayout>
           EOF
           sed -i 's/^          //' "$WIDGET_LAYOUT_DIR/widget_sunnah24_unified.xml"
+
 
           # Single Standard AppWidgetProviderInfo Metadata XML (Resizable 4x2 to 5x3+)
           cat << 'EOF' > "$WIDGET_XML_DIR/widget_info_sunnah24.xml"
@@ -3770,6 +4148,7 @@ jobs:
           EOF
           sed -i 's/^          //' "$WIDGET_XML_DIR/widget_info_sunnah24.xml"
 
+
           cat << 'EOF' > "$WIDGET_VALUES_DIR/widget_strings.xml"
           <?xml version="1.0" encoding="utf-8"?>
           <resources>
@@ -3778,6 +4157,7 @@ jobs:
           EOF
           sed -i 's/^          //' "$WIDGET_VALUES_DIR/widget_strings.xml"
 
+
           # Register Single AppWidgetProvider + Background Tick/Boot/UserPresent Receiver in AndroidManifest.xml
           if [ -f "$MANIFEST_FILE" ]; then
             if ! grep -q "Sunnah24WidgetProvider" "$MANIFEST_FILE"; then
@@ -3785,10 +4165,12 @@ jobs:
             fi
           fi
 
+
           mkdir -p "$HOME/.gradle/init.d"
           cat << 'INIT_GRADLE_EOF' > "$HOME/.gradle/init.d/00-google-maven-mirror.init.gradle"
           def GOOGLE_MAVEN_CENTRAL = "https://maven-central.storage-download.googleapis.com/maven2/"
           def MAVEN_CENTRAL_PRIMARY = "https://repo1.maven.org/maven2/"
+
 
           settingsEvaluated { settings ->
               settings.pluginManagement.repositories {
@@ -3805,6 +4187,7 @@ jobs:
                   }
               } catch (Throwable ignored) {}
           }
+
 
           allprojects {
               buildscript {
@@ -3826,10 +4209,12 @@ jobs:
           sed -i 's/^          //' "$HOME/.gradle/init.d/00-google-maven-mirror.init.gradle"
           cp -f "$HOME/.gradle/init.d/00-google-maven-mirror.init.gradle" "android/maven-mirror.init.gradle"
 
+
           GRADLE_PROPS="android/gradle.properties"
           touch "$GRADLE_PROPS"
           if ! grep -q "org.gradle.internal.repository.max.tentatives" "$GRADLE_PROPS"; then
             cat << 'PROPS_EOF' >> "$GRADLE_PROPS"
+
 
           # --- ANTI-429 MAVEN RATE-LIMIT & NETWORK RESILIENCE TUNING ---
           org.gradle.jvmargs=-Xmx3072m -Dfile.encoding=UTF-8
@@ -3845,6 +4230,7 @@ jobs:
           PROPS_EOF
             sed -i 's/^          //' "$GRADLE_PROPS"
           fi
+
 
       - name: 7. Compile Sideload Release APK (assembleSideloadRelease) & Strip OTA Script from Play Store AAB (bundlePlaystoreRelease)
         working-directory: ./android
@@ -3866,11 +4252,13 @@ jobs:
              -Dorg.gradle.internal.repository.max.tentatives=8 \
              -Dorg.gradle.internal.repository.initial.backoff=5000)
 
+
           # Remove sideload-only s24_apk_ota_manager.js from Play Store assets before building Play Store AAB
           rm -f app/src/main/assets/public/s24_apk_ota_manager.js ../www/s24_apk_ota_manager.js
           if [ -f "app/src/main/assets/public/index.html" ]; then
             sed -i '/s24_apk_ota_manager.js/d' app/src/main/assets/public/index.html || true
           fi
+
 
           ./gradlew bundlePlaystoreRelease \
             --init-script maven-mirror.init.gradle \
@@ -3888,6 +4276,7 @@ jobs:
              -Dorg.gradle.internal.repository.max.tentatives=8 \
              -Dorg.gradle.internal.repository.initial.backoff=5000)
 
+
       - name: 7B. Android 16 (API 36) Emulator Boot & Launch Smoke Test
         if: github.event_name == 'workflow_dispatch'
         uses: reactivecircus/android-emulator-runner@v2
@@ -3904,6 +4293,7 @@ jobs:
             sleep 3
             adb shell pidof com.mkrweb.sunnah24
 
+
       - name: 8. Sign Sideload APK & Verify Signed Play Store AAB (Dynamic Version Filenames)
         run: |
           BUILT_APK=$(find android/app/build/outputs/apk/sideload/release -name "*.apk" | head -n 1)
@@ -3912,6 +4302,7 @@ jobs:
             exit 1
           fi
           SIGNED_APK="Sunnah-24-v${VERSION_NAME}-Enterprise-Signed.apk"
+
 
           BUILD_TOOLS_DIR=$(ls -d $ANDROID_HOME/build-tools/* | tail -n 1)
           if $BUILD_TOOLS_DIR/apksigner verify "$BUILT_APK" >/dev/null 2>&1; then
@@ -3932,8 +4323,10 @@ jobs:
               app-release-aligned.apk
           fi
 
+
           $BUILD_TOOLS_DIR/zipalign -c -v 4 "$SIGNED_APK"
           $BUILD_TOOLS_DIR/apksigner verify --verbose "$SIGNED_APK"
+
 
           AAB_PATH=$(find android/app/build/outputs/bundle/playstoreRelease -name "*.aab" | head -n 1)
           SIGNED_AAB="Sunnah-24-v${VERSION_NAME}-PlayStore-Signed.aab"
@@ -3956,6 +4349,7 @@ jobs:
             exit 1
           fi
 
+
       - name: 9. Upload Signed APK & Play Store AAB as Build Artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -3964,6 +4358,7 @@ jobs:
             Sunnah-24-v${{ env.VERSION_NAME }}-Enterprise-Signed.apk
             Sunnah-24-v${{ env.VERSION_NAME }}-PlayStore-Signed.aab
             SHA256SUMS.txt
+
 
       - name: 10. Publish Atomic GitHub Release with APK & Play Store AAB (Fault-Tolerant 403-Safe)
         if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
@@ -3987,6 +4382,7 @@ jobs:
           sed -i 's/^          //' /tmp/release_notes.md
           sed -i "s/\${VERSION_NAME}/${VERSION_NAME}/g" /tmp/release_notes.md
 
+
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$SIGNED_APK" "$SIGNED_AAB" SHA256SUMS.txt --clobber || true
             echo "✅ Updated existing GitHub Release $TAG"
@@ -3997,6 +4393,7 @@ jobs:
               echo "ℹ️ Notice: Default GITHUB_TOKEN has read-only Release permissions (403)."
             fi
           fi
+
 
           SYNC_PAT="${MULTI_REPO_PAT:-$GH_TOKEN}"
           RAW_REPOS="${TARGET_REPOSITORIES_INPUT} ${TARGET_REPOSITORIES_VARS}"
@@ -4019,11 +4416,3 @@ jobs:
               sleep 4
             done
           fi
-
-
-
-
-
-
-
-
