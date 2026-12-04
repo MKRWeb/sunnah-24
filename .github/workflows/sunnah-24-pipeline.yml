@@ -1330,6 +1330,17 @@ jobs:
                   super.onNewIntent(intent);
                   setIntent(intent);
                   handleWidgetSectionLaunchIntent(intent);
+                  if (intent != null && intent.getBooleanExtra("s24_trigger_ota", false) && this.bridge != null && this.bridge.getWebView() != null) {
+                      intent.removeExtra("s24_trigger_ota");
+                      this.bridge.getWebView().postDelayed(() -> {
+                          if (this.bridge != null && this.bridge.getWebView() != null) {
+                              this.bridge.getWebView().evaluateJavascript(
+                                  "if(window.Sunnah24ApkUpdater && window.Sunnah24ApkUpdater.checkForUpdate){window.Sunnah24ApkUpdater.checkForUpdate({manual:true,force:true});}",
+                                  null
+                              );
+                          }
+                      }, 600);
+                  }
               }
 
               @Override
@@ -1345,9 +1356,6 @@ jobs:
                       ws.setCacheMode(WebSettings.LOAD_DEFAULT);
                       webView.addJavascriptInterface(new PlayStoreSafeVaultBridge(), "AndroidDownloader");
                   }
-                  com.mkrweb.sunnah24.widget.Sunnah24WidgetEngine.refreshAllWidgets(getApplicationContext());
-                  com.mkrweb.sunnah24.widget.Sunnah24WidgetEngine.scheduleNextExactTransitionAndTick(getApplicationContext());
-
                   com.mkrweb.sunnah24.widget.Sunnah24WidgetEngine.refreshAllWidgets(getApplicationContext());
                   com.mkrweb.sunnah24.widget.Sunnah24WidgetEngine.scheduleNextExactTransitionAndTick(getApplicationContext());
 
@@ -1612,6 +1620,9 @@ jobs:
                   } else {
                       registerReceiver(downloadCompleteReceiver, filter);
                   }
+
+                  com.mkrweb.sunnah24.widget.Sunnah24WidgetEngine.refreshAllWidgets(getApplicationContext());
+                  com.mkrweb.sunnah24.widget.Sunnah24WidgetEngine.scheduleNextExactTransitionAndTick(getApplicationContext());
 
                   handleWidgetSectionLaunchIntent(getIntent());
 
@@ -2460,8 +2471,10 @@ jobs:
                   return recomputeLiveSolarState(obj, themeOverride, inspectedWaqt, timerMode);
               }
 
-              // Autonomous NOAA Solar & Regional Calendar Engine so the widget updates itself
-              // automatically in the background across every prayer transition, sunset rollover, and midnight
+              // Direct Single-Source-of-Truth App Engine Schedule Consumer (Muslim Bangla Style):
+              // Reads exact pre-computed prayer schedules (`todaySchedule` & `tomorrowSchedule`) and
+              // selected country/city timezone (`tzHours`) pushed directly by the app's astronomy engine,
+              // ensuring 100% parity across all countries/cities without device-timezone drift.
               private static JSONObject recomputeLiveSolarState(JSONObject cached, String themeOverride, String inspectedWaqt, int timerMode) {
                   JSONObject out = new JSONObject();
                   try {
@@ -2469,25 +2482,47 @@ jobs:
                       String appTheme = cached != null ? cached.optString("theme", "light") : "light";
                       String effectiveTheme = (themeOverride != null && !themeOverride.isEmpty()) ? themeOverride : appTheme;
                       String locName = cached != null ? cached.optString("locationName", "bn".equals(lang) ? "ঢাকা" : "Dhaka") : "ঢাকা";
-                      double lat = cached != null ? cached.optDouble("lat", 23.8103) : 23.8103;
-                      double lon = cached != null ? cached.optDouble("lon", 90.4125) : 90.4125;
-                      double fajrAngle = cached != null ? cached.optDouble("fajrAngle", 18.0) : 18.0;
-                      double ishaAngle = cached != null ? cached.optDouble("ishaAngle", 18.0) : 18.0;
-                      int ishaFixedMins = cached != null ? cached.optInt("ishaFixedMins", 0) : 0;
-                      int asrFactor = cached != null ? cached.optInt("asrShadowFactor", 2) : 2;
                       String regionCode = cached != null ? cached.optString("regionCode", "BD") : "BD";
 
-                      Calendar cal = Calendar.getInstance();
-                      int year = cal.get(Calendar.YEAR);
-                      int month = cal.get(Calendar.MONTH);
-                      int day = cal.get(Calendar.DAY_OF_MONTH);
-                      int dayOfYear = cal.get(Calendar.DAY_OF_YEAR);
-                      int dayOfWeek = cal.get(Calendar.DAY_OF_WEEK);
-                      double deviceTzHours = (cal.get(Calendar.ZONE_OFFSET) + cal.get(Calendar.DST_OFFSET)) / 3600000.0;
-                      boolean hasCachedLocation = cached != null && cached.has("tzHours") && cached.has("lat") && cached.has("lon");
-                      double tzHours = hasCachedLocation ? cached.optDouble("tzHours", deviceTzHours) : deviceTzHours;
+                      Calendar deviceCal = Calendar.getInstance();
+                      double deviceTzHours = (deviceCal.get(Calendar.ZONE_OFFSET) + deviceCal.get(Calendar.DST_OFFSET)) / 3600000.0;
+                      double tzHours = (cached != null && cached.has("tzHours")) ? cached.optDouble("tzHours", deviceTzHours) : deviceTzHours;
 
-                      double gamma = ((2.0 * Math.PI) / 365.25) * (dayOfYear - 1 + 0.5);
+                      // Exact wall-clock date & time in the SELECTED country/city's timezone
+                      long utcNowMs = System.currentTimeMillis();
+                      long selectedCityEpochMs = utcNowMs + Math.round(tzHours * 3600000.0);
+                      Calendar locCal = Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"));
+                      locCal.setTimeInMillis(selectedCityEpochMs);
+
+                      int locYear = locCal.get(Calendar.YEAR);
+                      int locMonth = locCal.get(Calendar.MONTH);
+                      int locDay = locCal.get(Calendar.DAY_OF_MONTH);
+                      int locDayOfYear = locCal.get(Calendar.DAY_OF_YEAR);
+                      int locDayOfWeek = locCal.get(Calendar.DAY_OF_WEEK);
+                      int locHour = locCal.get(Calendar.HOUR_OF_DAY);
+                      int locMin = locCal.get(Calendar.MINUTE);
+                      int locSec = locCal.get(Calendar.SECOND);
+
+                      String locDateKey = String.format(Locale.US, "%04d-%02d-%02d", locYear, locMonth + 1, locDay);
+
+                      // Select matching pre-computed schedule pushed by the App Engine (`todaySchedule` or `tomorrowSchedule`)
+                      JSONObject activeDaySched = null;
+                      if (cached != null) {
+                          JSONObject todayObj = cached.optJSONObject("todaySchedule");
+                          JSONObject tomorrowObj = cached.optJSONObject("tomorrowSchedule");
+                          if (todayObj != null && locDateKey.equals(todayObj.optString("dateKey", ""))) {
+                              activeDaySched = todayObj;
+                          } else if (tomorrowObj != null && locDateKey.equals(tomorrowObj.optString("dateKey", ""))) {
+                              activeDaySched = tomorrowObj;
+                          } else if (todayObj != null) {
+                              activeDaySched = todayObj;
+                          }
+                      }
+
+                      // Fallback coordinates only if widget is placed before app ever opens
+                      double lat = cached != null ? cached.optDouble("lat", 23.8103) : 23.8103;
+                      double lon = cached != null ? cached.optDouble("lon", 90.4125) : 90.4125;
+                      double gamma = ((2.0 * Math.PI) / 365.25) * (locDayOfYear - 1 + 0.5);
                       double eqTime = 229.18 * (0.000075
                           + 0.001868 * Math.cos(gamma)
                           - 0.032077 * Math.sin(gamma)
@@ -2500,104 +2535,81 @@ jobs:
                           + 0.000907 * Math.sin(2.0 * gamma)
                           - 0.002697 * Math.cos(3.0 * gamma)
                           + 0.00148 * Math.sin(3.0 * gamma);
-
                       double latRad = Math.toRadians(lat);
                       int solarNoonMins = (int) Math.round(720.0 - 4.0 * lon - eqTime + tzHours * 60.0);
-
                       int sunHalfDayMins = calcSolarOffsetMins(-0.833, latRad, declRad);
                       int sunriseMins = solarNoonMins - sunHalfDayMins;
                       int sunsetMins = solarNoonMins + sunHalfDayMins;
-                      int nightDur = 1440 - (sunsetMins - sunriseMins);
-
-                      int fajrOff = calcSolarOffsetMins(-fajrAngle, latRad, declRad);
-                      int maxFajrOff = sunHalfDayMins + (int) Math.round(nightDur / 7.0) + 35;
-                      int fajrMins = Math.max(120, solarNoonMins - Math.min(fajrOff, maxFajrOff));
-
+                      int fajrMins = Math.max(120, solarNoonMins - calcSolarOffsetMins(-18.0, latRad, declRad));
                       int zawalMins = solarNoonMins - 6;
                       int dhuhrMins = solarNoonMins + 3;
-
                       double zenithDiff = Math.abs(latRad - declRad);
-                      double asrAltDeg = Math.toDegrees(Math.atan(1.0 / (asrFactor + Math.tan(zenithDiff))));
+                      double asrAltDeg = Math.toDegrees(Math.atan(1.0 / (2 + Math.tan(zenithDiff))));
                       int asrMins = solarNoonMins + calcSolarOffsetMins(asrAltDeg, latRad, declRad);
-
                       int maghribMins = sunsetMins + 2;
-                      int ishaMins;
-                      if (ishaFixedMins > 0) {
-                          ishaMins = maghribMins + ishaFixedMins;
-                      } else {
-                          int ishaOff = calcSolarOffsetMins(-ishaAngle, latRad, declRad);
-                          int maxIshaOff = sunHalfDayMins + (int) Math.round(nightDur / 7.0) + 35;
-                          ishaMins = Math.min(23 * 60, solarNoonMins + Math.min(ishaOff, maxIshaOff));
-                      }
+                      int ishaMins = Math.min(23 * 60, solarNoonMins + calcSolarOffsetMins(-18.0, latRad, declRad));
+                      int pSunriseEnd = sunriseMins + 15;
+                      int pSunsetStart = sunsetMins - 15;
 
-                      // When telemetry from the app was pushed today, use the app's exact location-based minutes!
-                      boolean isCachedToday = false;
-                      if (cached != null) {
-                          long cachedTs = cached.optLong("updatedAtEpochMs", 0L);
-                          if (cachedTs > 0L) {
-                              Calendar cCheck = Calendar.getInstance();
-                              cCheck.setTimeInMillis(cachedTs);
-                              if (cCheck.get(Calendar.YEAR) == year && cCheck.get(Calendar.DAY_OF_YEAR) == dayOfYear) {
-                                  isCachedToday = true;
-                              }
-                          }
+                      // Override with exact App Engine prayer minutes whenever available
+                      if (activeDaySched != null) {
+                          fajrMins = activeDaySched.optInt("fajrMins", fajrMins);
+                          sunriseMins = activeDaySched.optInt("sunriseMins", sunriseMins);
+                          pSunriseEnd = activeDaySched.optInt("pSunriseEndMins", sunriseMins + 15);
+                          zawalMins = activeDaySched.optInt("zawalMins", zawalMins);
+                          dhuhrMins = activeDaySched.optInt("dhuhrMins", dhuhrMins);
+                          asrMins = activeDaySched.optInt("asrMins", asrMins);
+                          pSunsetStart = activeDaySched.optInt("pSunsetStartMins", sunsetMins - 15);
+                          sunsetMins = activeDaySched.optInt("sunsetMins", sunsetMins);
+                          maghribMins = activeDaySched.optInt("maghribMins", maghribMins);
+                          ishaMins = activeDaySched.optInt("ishaMins", ishaMins);
                       }
-                      if (isCachedToday && cached.has("fajrMins") && cached.has("asrMins") && cached.has("maghribMins") && cached.has("ishaMins")) {
-                          fajrMins = cached.optInt("fajrMins", fajrMins);
-                          sunriseMins = cached.optInt("sunriseMins", sunriseMins);
-                          zawalMins = cached.optInt("zawalMins", zawalMins);
-                          dhuhrMins = cached.optInt("dhuhrMins", dhuhrMins);
-                          asrMins = cached.optInt("asrMins", asrMins);
-                          sunsetMins = cached.optInt("sunsetMins", sunsetMins);
-                          maghribMins = cached.optInt("maghribMins", maghribMins);
-                          ishaMins = cached.optInt("ishaMins", ishaMins);
-                      }
-
-                      // Compare current instant in the selected location's timezone (`tzHours`) against the selected location's prayer minutes!
-                      double tzDeltaHours = tzHours - deviceTzHours;
-                      long locInstantMillis = cal.getTimeInMillis() + Math.round(tzDeltaHours * 3600000.0);
-                      Calendar locCal = Calendar.getInstance(java.util.TimeZone.getTimeZone("GMT"));
-                      locCal.setTimeInMillis(locInstantMillis);
-                      int locHour = locCal.get(Calendar.HOUR_OF_DAY);
-                      int locMin = locCal.get(Calendar.MINUTE);
-                      int locSec = locCal.get(Calendar.SECOND);
 
                       int pSunriseStart = sunriseMins;
-                      int pSunriseEnd = sunriseMins + 15;
                       int pZawalStart = zawalMins;
                       int pZawalEnd = dhuhrMins;
-                      int pSunsetStart = sunsetMins - 15;
 
                       int nowMins = locHour * 60 + locMin;
                       int nowSecs = nowMins * 60 + locSec;
                       boolean isAfterMaghrib = nowMins >= sunsetMins;
-                      boolean isJumuah = (locCal.get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY);
+                      boolean isJumuah = (locDayOfWeek == Calendar.FRIDAY);
 
-                      String fajrName = "ar".equals(lang) ? "الفجر" : "en".equals(lang) ? "Fajr" : "ফজর";
-                      String dhuhrName = isJumuah
-                          ? ("ar".equals(lang) ? "الجمعة" : "en".equals(lang) ? "Jumu'ah" : "জুমু'আ")
-                          : ("ar".equals(lang) ? "الظهر" : "en".equals(lang) ? "Dhuhr" : "যোহর");
-                      String asrName = "ar".equals(lang) ? "العصر" : "en".equals(lang) ? "Asr" : "আসর";
-                      String maghribName = "ar".equals(lang) ? "المغرب" : "en".equals(lang) ? "Maghrib" : "মাগরিব";
-                      String ishaName = "ar".equals(lang) ? "العشاء" : "en".equals(lang) ? "Isha" : "ইশা";
+                      String fajrName = activeDaySched != null ? activeDaySched.optString("fajrName", "") : "";
+                      if (fajrName.isEmpty()) fajrName = "ar".equals(lang) ? "الفجر" : "en".equals(lang) ? "Fajr" : "ফজর";
 
-                      String fajrRange = (isCachedToday && !cached.optString("fajrRange", "").isEmpty())
-                          ? cached.optString("fajrRange")
+                      String dhuhrName = activeDaySched != null ? activeDaySched.optString("dhuhrName", "") : "";
+                      if (dhuhrName.isEmpty()) {
+                          dhuhrName = isJumuah
+                              ? ("ar".equals(lang) ? "الجمعة" : "en".equals(lang) ? "Jumu'ah" : "জুমু'আ")
+                              : ("ar".equals(lang) ? "الظهر" : "en".equals(lang) ? "Dhuhr" : "যোহর");
+                      }
+
+                      String asrName = activeDaySched != null ? activeDaySched.optString("asrName", "") : "";
+                      if (asrName.isEmpty()) asrName = "ar".equals(lang) ? "العصر" : "en".equals(lang) ? "Asr" : "আসর";
+
+                      String maghribName = activeDaySched != null ? activeDaySched.optString("maghribName", "") : "";
+                      if (maghribName.isEmpty()) maghribName = "ar".equals(lang) ? "المغرب" : "en".equals(lang) ? "Maghrib" : "মাগরিব";
+
+                      String ishaName = activeDaySched != null ? activeDaySched.optString("ishaName", "") : "";
+                      if (ishaName.isEmpty()) ishaName = "ar".equals(lang) ? "العشاء" : "en".equals(lang) ? "Isha" : "ইশা";
+
+                      String fajrRange = (activeDaySched != null && !activeDaySched.optString("fajrRange", "").isEmpty())
+                          ? activeDaySched.optString("fajrRange")
                           : (formatShortClock(fajrMins, lang) + "-" + formatShortClock((pSunriseStart - 1 + 1440) % 1440, lang));
-                      String dhuhrRange = (isCachedToday && !cached.optString("dhuhrRange", "").isEmpty())
-                          ? cached.optString("dhuhrRange")
+                      String dhuhrRange = (activeDaySched != null && !activeDaySched.optString("dhuhrRange", "").isEmpty())
+                          ? activeDaySched.optString("dhuhrRange")
                           : (formatShortClock(dhuhrMins, lang) + "-" + formatShortClock((asrMins - 1 + 1440) % 1440, lang));
-                      String asrRange = (isCachedToday && !cached.optString("asrRange", "").isEmpty())
-                          ? cached.optString("asrRange")
+                      String asrRange = (activeDaySched != null && !activeDaySched.optString("asrRange", "").isEmpty())
+                          ? activeDaySched.optString("asrRange")
                           : (formatShortClock(asrMins, lang) + "-" + formatShortClock((pSunsetStart - 1 + 1440) % 1440, lang));
-                      String maghribRange = (isCachedToday && !cached.optString("maghribRange", "").isEmpty())
-                          ? cached.optString("maghribRange")
+                      String maghribRange = (activeDaySched != null && !activeDaySched.optString("maghribRange", "").isEmpty())
+                          ? activeDaySched.optString("maghribRange")
                           : (formatShortClock(maghribMins, lang) + "-" + formatShortClock((ishaMins - 1 + 1440) % 1440, lang));
-                      String ishaRange = (isCachedToday && !cached.optString("ishaRange", "").isEmpty())
-                          ? cached.optString("ishaRange")
+                      String ishaRange = (activeDaySched != null && !activeDaySched.optString("ishaRange", "").isEmpty())
+                          ? activeDaySched.optString("ishaRange")
                           : (formatShortClock(ishaMins, lang) + "-" + formatShortClock((fajrMins - 1 + 1440) % 1440, lang));
 
-                      // Live active Waqt detection
+                      // Live active Waqt detection anchored strictly to selected city's clock
                       String liveActiveWaqtKey = "isha";
                       String liveActiveTitle = ishaName;
                       int winStartMins = ishaMins;
@@ -2658,20 +2670,15 @@ jobs:
                           }
                       }
 
-                      // Compute exact device-clock epoch milliseconds for the next Waqt transition
-                      // in the selected location's timezone so AlarmManager fires at the exact right moment!
-                      long locStartOfDayMs = ((locInstantMillis / 86400000L) * 86400000L);
-                      long nextLocTransitionMs = locStartOfDayMs + (winEndMins * 60000L);
-                      long nextTransitionEpochMs = nextLocTransitionMs - Math.round(tzDeltaHours * 3600000.0);
+                      // Exact real-world UTC epoch ms for next Waqt transition in the selected city
+                      long locStartOfDayUtcMs = ((selectedCityEpochMs / 86400000L) * 86400000L) - Math.round(tzHours * 3600000.0);
+                      long nextTransitionEpochMs = locStartOfDayUtcMs + (winEndMins * 60000L);
 
                       int elapsedSecs = Math.max(0, posSecs - winStartMins * 60);
                       int remainingSecs = Math.max(0, winEndMins * 60 - posSecs);
                       int totalWinSecs = Math.max(1, (winEndMins - winStartMins) * 60);
                       int progressPct = Math.max(4, Math.min(100, (int) Math.round((elapsedSecs * 100.0) / totalWinSecs)));
 
-                      // Hardware Chronometer Base Calculation:
-                      // Keeps the live second-by-second countdown running smoothly in the background
-                      // via the Android System Launcher without needing the app screen to stay awake!
                       long elapsedRealtimeNow = SystemClock.elapsedRealtime();
                       long chronoBaseElapsedRealtime;
                       boolean chronoCountDown;
@@ -2722,7 +2729,7 @@ jobs:
                               } else {
                                   int minsUntil = targetStart - nowMins;
                                   if (minsUntil < 0) minsUntil += 1440;
-                                  secsTarget = Math.max(0, minsUntil * 60 - cal.get(Calendar.SECOND));
+                                  secsTarget = Math.max(0, minsUntil * 60 - locSec);
                               }
                           }
 
@@ -2761,12 +2768,9 @@ jobs:
                           }
                       }
 
-                      // Ultimate Hijri & Arabic Date Engine:
-                      // Computes exact Umm al-Qura Hijri date (with Maghrib rollover & regional moon offset),
-                      // preserves the exact localized headline ("২৩ জুমাদাল আখিরাহ ১৪৪৮ হিজরি"),
-                      // AND builds the authentic Arabic Hijri date string ("٢٣ جمادى الآخرة ١٤٤٨ هـ")!
+                      // Selected-city Hijri, Bangla & Gregorian calendar lines
                       int offsetDays = "BD".equals(regionCode) ? -1 : 0;
-                      Calendar c1 = (Calendar) cal.clone();
+                      Calendar c1 = (Calendar) locCal.clone();
                       c1.add(Calendar.DAY_OF_MONTH, offsetDays);
                       Calendar c2 = (Calendar) c1.clone();
                       c2.add(Calendar.DAY_OF_MONTH, 1);
@@ -2783,89 +2787,57 @@ jobs:
                       String mName = "ar".equals(lang) ? hijriMonthsAr[safeMonthIdx]
                           : "en".equals(lang) ? hijriMonthsEn[safeMonthIdx]
                           : hijriMonthsBn[safeMonthIdx];
-                      String arMonthName = hijriMonthsAr[safeMonthIdx];
 
                       String activeDayStr = localizeDigits(String.valueOf(activeH[2]), lang);
                       String activeYearStr = localizeDigits(String.valueOf(activeH[0]), lang);
-                      String arDayStr = localizeDigits(String.valueOf(activeH[2]), "ar");
-                      String arYearStr = localizeDigits(String.valueOf(activeH[0]), "ar");
-
                       String hijriMonthYear = "ar".equals(lang)
                           ? (mName + " " + activeYearStr + " هـ")
                           : "en".equals(lang)
                           ? (mName + " " + activeH[0] + " AH")
                           : (mName + " " + activeYearStr + " হিজরি");
 
-                      if (cached != null) {
-                          long cachedTs = cached.optLong("updatedAtEpochMs", 0L);
-                          if (cachedTs > 0L) {
-                              Calendar cachedCal = Calendar.getInstance();
-                              cachedCal.setTimeInMillis(cachedTs);
-                              if (cachedCal.get(Calendar.YEAR) == year && cachedCal.get(Calendar.DAY_OF_YEAR) == dayOfYear) {
-                                  String cDay1 = cached.optString("hijriDayPrimary", "");
-                                  String cDay2 = cached.optString("hijriDaySecondary", "");
-                                  String cMonthYear = cached.optString("hijriMonthYearLine", "");
-                                  if (!cDay1.isEmpty() && !cDay2.isEmpty()) {
-                                      activeDayStr = isAfterMaghrib ? cDay2 : cDay1;
-                                  }
-                                  if (!cMonthYear.isEmpty()) {
-                                      hijriMonthYear = cMonthYear;
-                                  }
-                              }
+                      String fullHijriDateLine = activeDayStr + " " + hijriMonthYear;
+                      if (activeDaySched != null) {
+                          String appHijriLine = isAfterMaghrib
+                              ? activeDaySched.optString("hijriAfterMaghrib", "")
+                              : activeDaySched.optString("hijriBeforeMaghrib", "");
+                          if (!appHijriLine.isEmpty()) {
+                              fullHijriDateLine = appHijriLine;
                           }
                       }
 
-                      int islamicWeekdayIdx = isAfterMaghrib ? (dayOfWeek % 7) : ((dayOfWeek + 6) % 7);
-                      String[] yawmBn = {
-                          "ইয়াওমুল আহাদ",
-                          "ইয়াওমুল ইছনাইন",
-                          "ইয়াওমুল ছুলাছা",
-                          "ইয়াওমুল আরবিয়া",
-                          "ইয়াওমুল খামীস",
-                          "ইয়াওমুল জুমু'আহ",
-                          "ইয়াওমুস সাবত"
-                      };
-                      String[] yawmAr = {
-                          "يوم الأحد",
-                          "يوم الإثنين",
-                          "يوم الثلاثاء",
-                          "يوم الأربعاء",
-                          "يوم الخميس",
-                          "يوم الجمعة",
-                          "يوم السبت"
-                      };
-                      String[] yawmEn = {
-                          "Yawm al-Ahad",
-                          "Yawm al-Ithnayn",
-                          "Yawm al-Thulatha",
-                          "Yawm al-Arbi'a",
-                          "Yawm al-Khamis",
-                          "Yawm al-Jumu'ah",
-                          "Yawm al-Sabt"
-                      };
-                      String arabicDayInBangla = "ar".equals(lang)
+                      int islamicWeekdayIdx = isAfterMaghrib ? (locDayOfWeek % 7) : ((locDayOfWeek + 6) % 7);
+                      String[] yawmBn = {"ইয়াওমুল আহাদ","ইয়াওমুল ইছনাইন","ইয়াওমুল ছুলাছা","ইয়াওমুল আরবিয়া","ইয়াওমুল খামীস","ইয়াওমুল জুমু'আহ","ইয়াওমুস সাবত"};
+                      String[] yawmAr = {"يوم الأحد","يوم الإثنين","يوم الثلاثاء","يوم الأربعاء","يوم الخميس","يوم الجمعة","يوم السبت"};
+                      String[] yawmEn = {"Yawm al-Ahad","Yawm al-Ithnayn","Yawm al-Thulatha","Yawm al-Arbi'a","Yawm al-Khamis","Yawm al-Jumu'ah","Yawm al-Sabt"};
+                      String arabicDateLine = "ar".equals(lang)
                           ? yawmAr[islamicWeekdayIdx]
                           : "en".equals(lang)
                           ? yawmEn[islamicWeekdayIdx]
                           : yawmBn[islamicWeekdayIdx];
 
-                      String fullHijriDateLine = activeDayStr + " " + hijriMonthYear;
-                      String arabicDateLine = arabicDayInBangla;
+                      String banglaFull = (activeDaySched != null && !activeDaySched.optString("banglaFull", "").isEmpty())
+                          ? activeDaySched.optString("banglaFull")
+                          : computeBanglaDateLine(locYear, locMonth, locDay, locDayOfWeek, lang);
 
-                      // Bangla Academy Calendar
-                      String banglaFull = computeBanglaDateLine(year, month, day, dayOfWeek, lang);
-
-                      // Gregorian Date Line
                       Locale locObj = "ar".equals(lang) ? new Locale("ar", "SA") : "en".equals(lang) ? Locale.US : new Locale("bn", "BD");
-                      String gregLine = new SimpleDateFormat("EEEE, dd MMMM yyyy", locObj).format(new Date());
+                      SimpleDateFormat sdfGreg = new SimpleDateFormat("EEEE, dd MMMM yyyy", locObj);
+                      sdfGreg.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+                      String gregLine = (activeDaySched != null && !activeDaySched.optString("gregLine", "").isEmpty())
+                          ? activeDaySched.optString("gregLine")
+                          : sdfGreg.format(new Date(selectedCityEpochMs));
 
                       String duhaRange = formatShortClock(pSunriseEnd, lang) + "-" + formatShortClock(pZawalStart, lang);
-                      String duhaPillText = "bn".equals(lang) ? ("চাশত " + duhaRange)
-                          : "ar".equals(lang) ? ("الضحى " + duhaRange)
-                          : ("Duha " + duhaRange);
+                      String duhaPillText = (activeDaySched != null && !activeDaySched.optString("duhaPillText", "").isEmpty())
+                          ? activeDaySched.optString("duhaPillText")
+                          : ("bn".equals(lang) ? ("চাশত " + duhaRange) : "ar".equals(lang) ? ("الضحى " + duhaRange) : ("Duha " + duhaRange));
 
-                      String sunriseFull = ("bn".equals(lang) ? "সূর্যোদয় " : "ar".equals(lang) ? "الشروق " : "Sunrise ") + formatShortClock(sunriseMins, lang);
-                      String sunsetFull = ("bn".equals(lang) ? "সূর্যাস্ত " : "ar".equals(lang) ? "الغروب " : "Sunset ") + formatShortClock(sunsetMins, lang);
+                      String sunriseFull = (activeDaySched != null && !activeDaySched.optString("sunriseFull", "").isEmpty())
+                          ? activeDaySched.optString("sunriseFull")
+                          : (("bn".equals(lang) ? "সূর্যোদয় " : "ar".equals(lang) ? "الشروق " : "Sunrise ") + formatShortClock(sunriseMins, lang));
+                      String sunsetFull = (activeDaySched != null && !activeDaySched.optString("sunsetFull", "").isEmpty())
+                          ? activeDaySched.optString("sunsetFull")
+                          : (("bn".equals(lang) ? "সূর্যাস্ত " : "ar".equals(lang) ? "الغروب " : "Sunset ") + formatShortClock(sunsetMins, lang));
 
                       out.put("locale", lang);
                       out.put("theme", effectiveTheme);
@@ -4047,6 +4019,7 @@ jobs:
               sleep 4
             done
           fi
+
 
 
 
