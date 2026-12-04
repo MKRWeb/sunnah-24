@@ -1192,7 +1192,7 @@ jobs:
             sed -i '/REQUEST_INSTALL_PACKAGES/d' "$MANIFEST_FILE" || true
             sed -i '/READ_EXTERNAL_STORAGE/d' "$MANIFEST_FILE" || true
             sed -i '/WRITE_EXTERNAL_STORAGE/d' "$MANIFEST_FILE" || true
-            sed -i '/<\/manifest>/i \    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove" />\n    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove" />\n    <uses-permission android:name="android.permission.AD_ID" tools:node="remove" />' "$MANIFEST_FILE"
+            sed -i '/<\/manifest>/i \    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove" />\n    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove" />\n    <uses-permission android:name="android.permission.AD_ID" tools:node="remove" />\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />\n    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />' "$MANIFEST_FILE"
           fi
 
           # Sideload Flavor Manifest: grants REQUEST_INSTALL_PACKAGES ONLY to sideload APK
@@ -2138,12 +2138,13 @@ jobs:
 
           # ============================================================================
           # 3. Single Unified Interactive Android Home-Screen AppWidget (Sunnah 24)
-          # - World-Class Drift-Free 1Hz Live Countdown Engine (AlarmManager + Foreground
-          #   Screen-On Receiver + Monotonic SystemClock.elapsedRealtime() Alignment)
-          # - Exact "শুরু হতে বাকি :" / "শেষ হতে বাকি :" Second-by-Second Live Ticker
-          # - On-Screen Toast Feedback ("✅ উইজেট হালনাগাদ করা হয়েছে" / "✅ উইজেট ইতিমধ্যেই হালনাগাদ আছে")
-          #   whenever the user taps the Manual Refresh Button on the Home Screen Widget
-          # - Natural 4x3 default size & App-Synced Umm al-Qura Hijri Date
+          # - High-Contrast, Fatigue-Free Larger & Deeper 5-Waqt Time Ranges
+          # - True Background-Resilient Live Countdown (Chronometer + Multi-Tier
+          #   AlarmManager + Foreground/Screen-On/Time-Tick Broadcast Receivers)
+          #   so the countdown NEVER freezes even when screen is off or in Doze!
+          # - Airy, Breathable Card Proportions & Generous Spacing
+          # - Tapping ANY info item updates the whole widget in-place; ONLY tapping
+          #   the Sunnah 24 App Logo opens the app.
           # ============================================================================
           WIDGET_JAVA_DIR="android/app/src/main/java/com/mkrweb/sunnah24/widget"
           WIDGET_LAYOUT_DIR="android/app/src/main/res/layout"
@@ -2158,29 +2159,23 @@ jobs:
           import android.app.AlarmManager;
           import android.app.PendingIntent;
           import android.appwidget.AppWidgetManager;
-          import android.content.BroadcastReceiver;
           import android.content.ComponentName;
           import android.content.Context;
           import android.content.Intent;
-          import android.content.IntentFilter;
           import android.content.SharedPreferences;
           import android.graphics.Color;
-          import android.icu.util.IslamicCalendar;
-          import android.icu.util.ULocale;
           import android.os.Build;
-          import android.os.Handler;
-          import android.os.Looper;
-          import android.os.PowerManager;
           import android.os.SystemClock;
+          import android.text.SpannableString;
+          import android.text.Spanned;
+          import android.text.style.StrikethroughSpan;
           import android.widget.RemoteViews;
-          import android.widget.Toast;
           import com.mkrweb.sunnah24.MainActivity;
           import com.mkrweb.sunnah24.R;
           import java.text.SimpleDateFormat;
           import java.util.Calendar;
           import java.util.Date;
           import java.util.Locale;
-          import java.util.concurrent.atomic.AtomicBoolean;
           import org.json.JSONObject;
 
           public class Sunnah24WidgetEngine {
@@ -2190,140 +2185,20 @@ jobs:
               public static final String KEY_INSPECTED_WAQT = "inspected_waqt_key";
               public static final String KEY_COUNTDOWN_MODE = "countdown_display_mode"; // 0 = remaining, 1 = elapsed
               public static final String KEY_WIDGET_THEME_OVERRIDE = "widget_theme_override"; // "" = follow app, "light", "dark"
-              public static final String KEY_LAST_RENDER_SIGNATURE = "last_render_signature";
-              public static final String KEY_LAST_MANUAL_REFRESH_MS = "last_manual_refresh_epoch_ms";
 
               public static final String ACTION_WIDGET_TICK = "com.mkrweb.sunnah24.ACTION_WIDGET_TICK";
               public static final String ACTION_WIDGET_REFRESH = "com.mkrweb.sunnah24.ACTION_WIDGET_REFRESH";
-              public static final String ACTION_WIDGET_MANUAL_REFRESH = "com.mkrweb.sunnah24.ACTION_WIDGET_MANUAL_REFRESH";
               public static final String ACTION_WIDGET_SELECT_WAQT = "com.mkrweb.sunnah24.ACTION_WIDGET_SELECT_WAQT";
               public static final String ACTION_WIDGET_TOGGLE_TIMER = "com.mkrweb.sunnah24.ACTION_WIDGET_TOGGLE_TIMER";
               public static final String ACTION_WIDGET_TOGGLE_THEME = "com.mkrweb.sunnah24.ACTION_WIDGET_TOGGLE_THEME";
               public static final String EXTRA_WAQT_KEY = "waqt_key";
-
-              // ========================================================================
-              // WORLD-CLASS DRIFT-FREE 1Hz LIVE COUNTDOWN TICKER ENGINE
-              // Combines:
-              // 1. High-resolution Monotonic Clock (`SystemClock.elapsedRealtime()`)
-              //    phase-locked to wall-clock second boundaries (`1000 - (now % 1000)`).
-              // 2. Process-resident `Handler` 1Hz loop while screen is interactive (ON)
-              //    for zero-jitter second-by-second countdowns (`01`, `00`, `59`...).
-              // 3. `AlarmManager` fallback chain + `ACTION_SCREEN_ON` / `ACTION_USER_PRESENT`
-              //    receiver so even after Doze or process restart, the 1Hz ticker resumes
-              //    immediately the instant the user wakes or unlocks their phone.
-              // ========================================================================
-              private static final Handler LIVE_TICK_HANDLER = new Handler(Looper.getMainLooper());
-              private static final AtomicBoolean IS_1HZ_LOOP_RUNNING = new AtomicBoolean(false);
-              private static final AtomicBoolean IS_SCREEN_RECEIVER_REGISTERED = new AtomicBoolean(false);
-              private static volatile Context appContextRef = null;
-
-              private static final Runnable LIVE_1HZ_TICK_RUNNABLE = new Runnable() {
-                  @Override
-                  public void run() {
-                      Context ctx = appContextRef;
-                      if (ctx == null || !hasAnyActiveWidget(ctx) || !isDeviceScreenInteractive(ctx)) {
-                          IS_1HZ_LOOP_RUNNING.set(false);
-                          return;
-                      }
-                      try {
-                          refreshAllWidgets(ctx);
-                      } catch (Exception ignored) {
-                      }
-                      // Phase-lock next execution strictly to the start of the next wall-clock second (+15ms guard)
-                      long nowWallMs = System.currentTimeMillis();
-                      long delayToNextSecondMs = Math.max(50L, 1000L - (nowWallMs % 1000L) + 15L);
-                      LIVE_TICK_HANDLER.postDelayed(this, delayToNextSecondMs);
-                  }
-              };
-
-              private static void ensureScreenWakeReceiverRegistered(Context context) {
-                  if (context == null) return;
-                  appContextRef = context.getApplicationContext();
-                  if (!IS_SCREEN_RECEIVER_REGISTERED.compareAndSet(false, true)) {
-                      return;
-                  }
-                  try {
-                      IntentFilter screenFilter = new IntentFilter();
-                      screenFilter.addAction(Intent.ACTION_SCREEN_ON);
-                      screenFilter.addAction(Intent.ACTION_USER_PRESENT);
-                      screenFilter.addAction(Intent.ACTION_SCREEN_OFF);
-                      BroadcastReceiver screenReceiver = new BroadcastReceiver() {
-                          @Override
-                          public void onReceive(Context c, Intent intent) {
-                              if (c == null || intent == null) return;
-                              String act = intent.getAction();
-                              if (Intent.ACTION_SCREEN_ON.equals(act) || Intent.ACTION_USER_PRESENT.equals(act)) {
-                                  refreshAllWidgets(c);
-                                  startLive1HzTickerIfInteractive(c);
-                                  scheduleNextExactTransitionAndTick(c);
-                              } else if (Intent.ACTION_SCREEN_OFF.equals(act)) {
-                                  stopLive1HzTicker();
-                                  scheduleNextExactTransitionAndTick(c);
-                              }
-                          }
-                      };
-                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                          appContextRef.registerReceiver(screenReceiver, screenFilter, Context.RECEIVER_NOT_EXPORTED);
-                      } else {
-                          appContextRef.registerReceiver(screenReceiver, screenFilter);
-                      }
-                  } catch (Exception ignored) {
-                      IS_SCREEN_RECEIVER_REGISTERED.set(false);
-                  }
-              }
-
-              public static void startLive1HzTickerIfInteractive(Context context) {
-                  if (context == null) return;
-                  ensureScreenWakeReceiverRegistered(context);
-                  if (!hasAnyActiveWidget(context) || !isDeviceScreenInteractive(context)) {
-                      stopLive1HzTicker();
-                      return;
-                  }
-                  if (IS_1HZ_LOOP_RUNNING.compareAndSet(false, true)) {
-                      LIVE_TICK_HANDLER.removeCallbacks(LIVE_1HZ_TICK_RUNNABLE);
-                      long nowWallMs = System.currentTimeMillis();
-                      long initialDelayMs = Math.max(25L, 1000L - (nowWallMs % 1000L) + 15L);
-                      LIVE_TICK_HANDLER.postDelayed(LIVE_1HZ_TICK_RUNNABLE, initialDelayMs);
-                  }
-              }
-
-              public static void stopLive1HzTicker() {
-                  IS_1HZ_LOOP_RUNNING.set(false);
-                  LIVE_TICK_HANDLER.removeCallbacks(LIVE_1HZ_TICK_RUNNABLE);
-              }
 
               public static void saveTelemetryAndRefreshAll(Context context, String jsonPayload) {
                   if (context == null || jsonPayload == null || jsonPayload.trim().isEmpty()) return;
                   SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
                   prefs.edit().putString(KEY_WIDGET_JSON, jsonPayload).apply();
                   refreshAllWidgets(context);
-                  startLive1HzTickerIfInteractive(context);
                   scheduleNextExactTransitionAndTick(context);
-              }
-
-              private static void showOnScreenRefreshFeedback(Context context, String lang, boolean wasStaleOrChanged) {
-                  if (context == null) return;
-                  final Context appCtx = context.getApplicationContext();
-                  final String toastMsg;
-                  if ("ar".equals(lang)) {
-                      toastMsg = wasStaleOrChanged
-                          ? "✅ تم تحديث أوقات الصلاة والتقويم في الويدجت"
-                          : "✅ الويدجت محدّث بالفعل بأحدث البيانات";
-                  } else if ("en".equals(lang)) {
-                      toastMsg = wasStaleOrChanged
-                          ? "✅ Widget prayer times & calendar updated"
-                          : "✅ Widget is already up to date";
-                  } else {
-                      toastMsg = wasStaleOrChanged
-                          ? "✅ উইজেটের নামাজের সময় ও তারিখ হালনাগাদ করা হয়েছে"
-                          : "✅ উইজেট ইতিমধ্যেই সর্বশেষ তথ্যে হালনাগাদ আছে";
-                  }
-                  LIVE_TICK_HANDLER.post(() -> {
-                      try {
-                          Toast.makeText(appCtx, toastMsg, Toast.LENGTH_SHORT).show();
-                      } catch (Exception ignored) {
-                      }
-                  });
               }
 
               public static void handleInteractiveAction(Context context, Intent intent) {
@@ -2335,6 +2210,7 @@ jobs:
                       String tappedWaqt = intent.getStringExtra(EXTRA_WAQT_KEY);
                       String currentInspected = prefs.getString(KEY_INSPECTED_WAQT, "");
                       if (tappedWaqt != null && tappedWaqt.equals(currentInspected)) {
+                          // Tapping the same inspected pill again resets back to live auto-tracked Waqt
                           prefs.edit().putString(KEY_INSPECTED_WAQT, "").apply();
                       } else if (tappedWaqt != null) {
                           prefs.edit().putString(KEY_INSPECTED_WAQT, tappedWaqt).apply();
@@ -2346,54 +2222,14 @@ jobs:
                       String curOverride = prefs.getString(KEY_WIDGET_THEME_OVERRIDE, "");
                       String nextTheme = "dark".equals(curOverride) ? "light" : "dark";
                       prefs.edit().putString(KEY_WIDGET_THEME_OVERRIDE, nextTheme).apply();
-                  } else if (ACTION_WIDGET_MANUAL_REFRESH.equals(action)) {
-                      // Manual refresh button clicked on Home Screen Widget:
-                      // 1. Check whether manual inspection/override was active or >15s elapsed since last manual sync
-                      String prevInspected = prefs.getString(KEY_INSPECTED_WAQT, "");
-                      String prevThemeOverride = prefs.getString(KEY_WIDGET_THEME_OVERRIDE, "");
-                      int prevTimerMode = prefs.getInt(KEY_COUNTDOWN_MODE, 0);
-                      long lastManualMs = prefs.getLong(KEY_LAST_MANUAL_REFRESH_MS, 0L);
-                      long nowMs = System.currentTimeMillis();
-
-                      boolean hadOverrideOrStale = (!prevInspected.isEmpty())
-                          || (!prevThemeOverride.isEmpty())
-                          || (prevTimerMode != 0)
-                          || ((nowMs - lastManualMs) > 15000L);
-
-                      prefs.edit()
-                          .putString(KEY_INSPECTED_WAQT, "")
-                          .putString(KEY_WIDGET_THEME_OVERRIDE, "")
-                          .putInt(KEY_COUNTDOWN_MODE, 0)
-                          .putLong(KEY_LAST_MANUAL_REFRESH_MS, nowMs)
-                          .apply();
-
-                      JSONObject freshState = loadOrComputeState(context);
-                      String lang = freshState.optString("locale", "bn");
-                      String newSig = freshState.optString("liveActiveWaqtKey", "")
-                          + "|" + freshState.optString("activeHijriDay", "")
-                          + "|" + freshState.optString("hijriMonthYear", "")
-                          + "|" + freshState.optBoolean("isAfterMaghrib", false)
-                          + "|" + freshState.optString("fajrRange", "")
-                          + "|" + freshState.optString("ishaRange", "");
-                      String oldSig = prefs.getString(KEY_LAST_RENDER_SIGNATURE, "");
-                      boolean changed = hadOverrideOrStale || !newSig.equals(oldSig);
-                      prefs.edit().putString(KEY_LAST_RENDER_SIGNATURE, newSig).apply();
-
-                      refreshAllWidgets(context);
-                      startLive1HzTickerIfInteractive(context);
-                      scheduleNextExactTransitionAndTick(context);
-                      showOnScreenRefreshFeedback(context, lang, changed);
-                      return;
                   } else if (ACTION_WIDGET_REFRESH.equals(action)) {
                       prefs.edit()
                           .putString(KEY_INSPECTED_WAQT, "")
                           .putString(KEY_WIDGET_THEME_OVERRIDE, "")
-                          .putInt(KEY_COUNTDOWN_MODE, 0)
                           .apply();
                   }
 
                   refreshAllWidgets(context);
-                  startLive1HzTickerIfInteractive(context);
                   scheduleNextExactTransitionAndTick(context);
               }
 
@@ -2416,79 +2252,76 @@ jobs:
                   return ids != null && ids.length > 0;
               }
 
-              private static boolean isDeviceScreenInteractive(Context context) {
-                  try {
-                      PowerManager pm = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
-                      if (pm != null) {
-                          return pm.isInteractive();
-                      }
-                  } catch (Exception ignored) {
-                  }
-                  return true;
-              }
-
+              // Multi-Tier Background-Resilient Scheduler:
+              // 1. Uses setAlarmClock() for the exact prayer boundary transition so Android Doze NEVER defers a Waqt switch
+              // 2. Schedules 1-minute RTC_WAKEUP / setAndAllowWhileIdle background ticks + repeating fallback
+              // 3. Pairs with native Android <Chronometer> in RemoteViews so seconds tick continuously in hardware/launcher
+              //    even when the screen was off or the app process was killed!
               public static void scheduleNextExactTransitionAndTick(Context context) {
                   if (context == null) return;
-                  ensureScreenWakeReceiverRegistered(context);
                   AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
                   if (am == null) return;
 
-                  Intent tickIntent = new Intent(context, Sunnah24WidgetTickReceiver.class);
-                  tickIntent.setPackage(context.getPackageName());
-                  tickIntent.setAction(ACTION_WIDGET_TICK);
                   int flags = PendingIntent.FLAG_UPDATE_CURRENT
                       | (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? PendingIntent.FLAG_IMMUTABLE : 0);
+
+                  Intent tickIntent = new Intent(context, Sunnah24WidgetTickReceiver.class);
+                  tickIntent.setAction(ACTION_WIDGET_TICK);
                   PendingIntent tickPi = PendingIntent.getBroadcast(context, 2409, tickIntent, flags);
 
+                  Intent boundaryIntent = new Intent(context, Sunnah24WidgetTickReceiver.class);
+                  boundaryIntent.setAction(ACTION_WIDGET_REFRESH);
+                  PendingIntent boundaryPi = PendingIntent.getBroadcast(context, 2419, boundaryIntent, flags);
+
                   if (!hasAnyActiveWidget(context)) {
-                      stopLive1HzTicker();
                       am.cancel(tickPi);
+                      am.cancel(boundaryPi);
                       return;
                   }
 
-                  // Start in-process 1Hz loop whenever screen is ON for smooth, zero-jitter second ticks
-                  startLive1HzTickerIfInteractive(context);
-
-                  // Also arm AlarmManager as a durable watchdog so even if the OS reclaims the process,
-                  // the widget resumes ticking automatically
                   long nowMs = System.currentTimeMillis();
-                  boolean screenOn = isDeviceScreenInteractive(context);
-                  long nextTickMs = screenOn
-                      ? (((nowMs / 1000L) + 1L) * 1000L + 35L)
-                      : (((nowMs / 60000L) + 1L) * 60000L + 120L);
+                  long nextMinuteMs = ((nowMs / 60000L) + 1L) * 60000L + 150L;
 
+                  // Tier A: Background 1-minute tick (survives screen-off & Doze idle windows)
                   try {
-                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !am.canScheduleExactAlarms()) {
-                          am.setAndAllowWhileIdle(AlarmManager.RTC, nextTickMs, tickPi);
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                          if (am.canScheduleExactAlarms()) {
+                              am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, nextMinuteMs, tickPi);
+                          } else {
+                              am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, nextMinuteMs, tickPi);
+                          }
                       } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                          am.setExactAndAllowWhileIdle(AlarmManager.RTC, nextTickMs, tickPi);
+                          am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, nextMinuteMs, tickPi);
                       } else {
-                          am.setExact(AlarmManager.RTC, nextTickMs, tickPi);
+                          am.setExact(AlarmManager.RTC_WAKEUP, nextMinuteMs, tickPi);
                       }
-                  } catch (Exception e) {
+                  } catch (Exception ignored) {
                       try {
                           if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                              am.setAndAllowWhileIdle(AlarmManager.RTC, nextTickMs, tickPi);
+                              am.setAndAllowWhileIdle(AlarmManager.RTC, nextMinuteMs, tickPi);
                           } else {
-                              am.set(AlarmManager.RTC, nextTickMs, tickPi);
+                              am.set(AlarmManager.RTC, nextMinuteMs, tickPi);
                           }
-                      } catch (Exception ignored) {
+                      } catch (Exception ignored2) {
                       }
                   }
 
-                  // Schedule exact boundary wake-up at the very second the next Waqt or Prohibited window starts
+                  // Tier B: Exact Waqt Boundary Wake-Up (Zero-delay switch at Fajr/Sunrise/Dhuhr/Asr/Maghrib/Isha)
                   try {
                       JSONObject s = loadOrComputeState(context);
                       long nextBoundaryEpochMs = s.optLong("nextTransitionEpochMs", 0L);
                       if (nextBoundaryEpochMs > nowMs + 1000L) {
-                          Intent boundaryIntent = new Intent(context, Sunnah24WidgetTickReceiver.class);
-                          boundaryIntent.setPackage(context.getPackageName());
-                          boundaryIntent.setAction(ACTION_WIDGET_REFRESH);
-                          PendingIntent boundaryPi = PendingIntent.getBroadcast(context, 2419, boundaryIntent, flags);
-                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                              am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, nextBoundaryEpochMs + 250L, boundaryPi);
+                          long triggerAt = nextBoundaryEpochMs + 250L;
+                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                              if (am.canScheduleExactAlarms()) {
+                                  am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, boundaryPi);
+                              } else {
+                                  am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, boundaryPi);
+                              }
+                          } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                              am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, boundaryPi);
                           } else {
-                              am.set(AlarmManager.RTC_WAKEUP, nextBoundaryEpochMs + 250L, boundaryPi);
+                              am.setExact(AlarmManager.RTC_WAKEUP, triggerAt, boundaryPi);
                           }
                       }
                   } catch (Exception ignored) {
@@ -2497,7 +2330,6 @@ jobs:
 
               private static PendingIntent buildAppLogoLaunchIntent(Context context) {
                   Intent launch = new Intent(context, MainActivity.class);
-                  launch.setPackage(context.getPackageName());
                   launch.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
                   int flags = PendingIntent.FLAG_UPDATE_CURRENT
                       | (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? PendingIntent.FLAG_IMMUTABLE : 0);
@@ -2506,7 +2338,6 @@ jobs:
 
               private static PendingIntent buildBroadcastActionIntent(Context context, int reqCode, String action, String waqtKey) {
                   Intent intent = new Intent(context, Sunnah24WidgetTickReceiver.class);
-                  intent.setPackage(context.getPackageName());
                   intent.setAction(action);
                   if (waqtKey != null) {
                       intent.putExtra(EXTRA_WAQT_KEY, waqtKey);
@@ -2532,99 +2363,8 @@ jobs:
                   return recomputeLiveSolarState(obj, themeOverride, inspectedWaqt, timerMode);
               }
 
-              // Formats seconds into Hours, Minutes/m., and Seconds/s. with exact 2-digit second precision
-              private static String formatLiveCountdownWithSeconds(int totalSecs, String lang) {
-                  int safeSecs = Math.max(0, totalSecs);
-                  int hrs = safeSecs / 3600;
-                  int mins = (safeSecs % 3600) / 60;
-                  int secs = safeSecs % 60;
-
-                  String padMins = String.format(Locale.US, "%02d", mins);
-                  String padSecs = String.format(Locale.US, "%02d", secs);
-
-                  if ("bn".equals(lang)) {
-                      String hStr = localizeDigits(String.valueOf(hrs), "bn");
-                      String mStr = localizeDigits(padMins, "bn");
-                      String sStr = localizeDigits(padSecs, "bn");
-                      if (hrs > 0) {
-                          return hStr + "ঘন্টা " + mStr + "মি. " + sStr + "সে.";
-                      }
-                      if (mins > 0) {
-                          return localizeDigits(String.valueOf(mins), "bn") + "মি. " + sStr + "সে.";
-                      }
-                      return sStr + "সে.";
-                  }
-
-                  if ("ar".equals(lang)) {
-                      String hStr = localizeDigits(String.valueOf(hrs), "ar");
-                      String mStr = localizeDigits(padMins, "ar");
-                      String sStr = localizeDigits(padSecs, "ar");
-                      if (hrs > 0) {
-                          return hStr + "س " + mStr + "د " + sStr + "ث";
-                      }
-                      if (mins > 0) {
-                          return localizeDigits(String.valueOf(mins), "ar") + "د " + sStr + "ث";
-                      }
-                      return sStr + "ث";
-                  }
-
-                  if (hrs > 0) {
-                      return hrs + "h " + padMins + "m. " + padSecs + "s.";
-                  }
-                  if (mins > 0) {
-                      return mins + "m. " + padSecs + "s.";
-                  }
-                  return padSecs + "s.";
-              }
-
-              // Exact Umm al-Qura Hijri conversion matching JS `Intl.DateTimeFormat('en-u-ca-islamic-umalqura')`
-              private static int[] solarToUmmAlQuraHijri(int gYear, int gMonthZeroBased, int gDay) {
-                  try {
-                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                          Calendar greg = Calendar.getInstance();
-                          greg.set(gYear, gMonthZeroBased, gDay, 12, 0, 0);
-                          greg.set(Calendar.MILLISECOND, 0);
-
-                          IslamicCalendar ummAlQura = new IslamicCalendar(new ULocale("en@calendar=islamic-umalqura"));
-                          ummAlQura.setTimeInMillis(greg.getTimeInMillis());
-                          int hYear = ummAlQura.get(IslamicCalendar.YEAR);
-                          int hMonth = ummAlQura.get(IslamicCalendar.MONTH) + 1;
-                          int hDay = ummAlQura.get(IslamicCalendar.DAY_OF_MONTH);
-                          return new int[]{hYear, Math.max(1, Math.min(12, hMonth)), Math.max(1, Math.min(30, hDay))};
-                      }
-                  } catch (Exception ignored) {
-                  }
-                  return fallbackTabularHijri(gYear, gMonthZeroBased + 1, gDay);
-              }
-
-              private static int[] fallbackTabularHijri(int y, int m, int d) {
-                  int a = (14 - m) / 12;
-                  int y2 = y + 4800 - a;
-                  int m2 = m + 12 * a - 3;
-                  int jd = d + (153 * m2 + 2) / 5 + 365 * y2 + y2 / 4 - y2 / 100 + y2 / 400 - 32045;
-                  int l = jd - 1948440 + 10632;
-                  int n = (l - 1) / 10631;
-                  l = l - 10631 * n + 354;
-                  int j = ((10985 - l) / 5316) * ((50 * l) / 17719) + (l / 5670) * ((43 * l) / 15238);
-                  l = l - ((30 - j) / 15) * ((17719 * j) / 50) - (j / 16) * ((15238 * j) / 43) + 29;
-                  int hMonth = (24 * l) / 709;
-                  int hDay = l - (709 * hMonth) / 24;
-                  int hYear = 30 * n + j - 30;
-                  return new int[]{hYear, Math.max(1, Math.min(12, hMonth)), Math.max(1, Math.min(30, hDay))};
-              }
-
-              // ====================================================================
-              // 1-TO-1 PORT OF MAIN APP'S CORE PRAYER & LIVE COUNTDOWN ENGINE
-              // Mirrors `astronomy.js` (`computeSeasonalPrayerSchedule`) and
-              // `ui.js` (`computeActiveOngoingWaqtTelemetry`) line-for-line:
-              // 1. Directly uses the Main App's synced prayer minute boundaries
-              //    (`fajrMins`, `sunriseMins`, `zawalMins`, `dhuhrMins`, `asrMins`,
-              //    `sunsetMins`, `maghribMins`, `ishaMins`) for today's date, and
-              //    recomputes with the exact `astronomy.js` NOAA formula on day rollover.
-              // 2. Evaluates `nowTotalSecs` using the exact same `Calendar.getInstance()`
-              //    local clock logic as `ui.js` (`now.getHours()*3600 + now.getMinutes()*60
-              //    + now.getSeconds()`), eliminating any timezone double-shift bug!
-              // ====================================================================
+              // Autonomous NOAA Solar & Regional Calendar Engine so the widget updates itself
+              // automatically in the background across every prayer transition, sunset rollover, and midnight
               private static JSONObject recomputeLiveSolarState(JSONObject cached, String themeOverride, String inspectedWaqt, int timerMode) {
                   JSONObject out = new JSONObject();
                   try {
@@ -2640,83 +2380,55 @@ jobs:
                       int asrFactor = cached != null ? cached.optInt("asrShadowFactor", 2) : 2;
                       String regionCode = cached != null ? cached.optString("regionCode", "BD") : "BD";
 
-                      // Exact same local Date/Calendar clock used by Main App (`new Date()`)
                       Calendar cal = Calendar.getInstance();
                       int year = cal.get(Calendar.YEAR);
                       int month = cal.get(Calendar.MONTH);
                       int day = cal.get(Calendar.DAY_OF_MONTH);
                       int dayOfYear = cal.get(Calendar.DAY_OF_YEAR);
                       int dayOfWeek = cal.get(Calendar.DAY_OF_WEEK);
-                      double localTzOffsetHours = (cal.get(Calendar.ZONE_OFFSET) + cal.get(Calendar.DST_OFFSET)) / 3600000.0;
-                      double tzHours = cached != null ? cached.optDouble("tzHours", localTzOffsetHours) : localTzOffsetHours;
+                      double tzHours = (cal.get(Calendar.ZONE_OFFSET) + cal.get(Calendar.DST_OFFSET)) / 3600000.0;
 
-                      String todayKey = String.format(Locale.US, "%04d-%02d-%02d", year, month + 1, day);
+                      double gamma = ((2.0 * Math.PI) / 365.25) * (dayOfYear - 1 + 0.5);
+                      double eqTime = 229.18 * (0.000075
+                          + 0.001868 * Math.cos(gamma)
+                          - 0.032077 * Math.sin(gamma)
+                          - 0.014615 * Math.cos(2.0 * gamma)
+                          - 0.040849 * Math.sin(2.0 * gamma));
+                      double declRad = 0.006918
+                          - 0.399912 * Math.cos(gamma)
+                          + 0.070257 * Math.sin(gamma)
+                          - 0.006758 * Math.cos(2.0 * gamma)
+                          + 0.000907 * Math.sin(2.0 * gamma)
+                          - 0.002697 * Math.cos(3.0 * gamma)
+                          + 0.00148 * Math.sin(3.0 * gamma);
 
-                      int fajrMins;
-                      int sunriseMins;
-                      int zawalMins;
-                      int dhuhrMins;
-                      int asrMins;
-                      int sunsetMins;
-                      int maghribMins;
+                      double latRad = Math.toRadians(lat);
+                      int solarNoonMins = (int) Math.round(720.0 - 4.0 * lon - eqTime + tzHours * 60.0);
+
+                      int sunHalfDayMins = calcSolarOffsetMins(-0.833, latRad, declRad);
+                      int sunriseMins = solarNoonMins - sunHalfDayMins;
+                      int sunsetMins = solarNoonMins + sunHalfDayMins;
+                      int nightDur = 1440 - (sunsetMins - sunriseMins);
+
+                      int fajrOff = calcSolarOffsetMins(-fajrAngle, latRad, declRad);
+                      int maxFajrOff = sunHalfDayMins + (int) Math.round(nightDur / 7.0) + 35;
+                      int fajrMins = Math.max(120, solarNoonMins - Math.min(fajrOff, maxFajrOff));
+
+                      int zawalMins = solarNoonMins - 6;
+                      int dhuhrMins = solarNoonMins + 3;
+
+                      double zenithDiff = Math.abs(latRad - declRad);
+                      double asrAltDeg = Math.toDegrees(Math.atan(1.0 / (asrFactor + Math.tan(zenithDiff))));
+                      int asrMins = solarNoonMins + calcSolarOffsetMins(asrAltDeg, latRad, declRad);
+
+                      int maghribMins = sunsetMins + 2;
                       int ishaMins;
-
-                      // 1. If Main App synced today's exact `computeSeasonalPrayerSchedule(now)` boundaries, use them directly!
-                      if (cached != null
-                          && todayKey.equals(cached.optString("scheduleDateKey", ""))
-                          && cached.has("fajrMins")
-                          && cached.has("ishaMins")) {
-                          fajrMins = cached.optInt("fajrMins", 315);
-                          sunriseMins = cached.optInt("sunriseMins", 397);
-                          zawalMins = cached.optInt("zawalMins", 710);
-                          dhuhrMins = cached.optInt("dhuhrMins", 719);
-                          asrMins = cached.optInt("asrMins", 895);
-                          sunsetMins = cached.optInt("sunsetMins", 1034);
-                          maghribMins = cached.optInt("maghribMins", 1036);
-                          ishaMins = cached.optInt("ishaMins", 1116);
+                      if (ishaFixedMins > 0) {
+                          ishaMins = maghribMins + ishaFixedMins;
                       } else {
-                          // 2. Identical `astronomy.js` `computeSeasonalPrayerSchedule` NOAA solar calculation
-                          double gamma = ((2.0 * Math.PI) / 365.25) * (dayOfYear - 1 + 0.5);
-                          double eqTime = 229.18 * (0.000075
-                              + 0.001868 * Math.cos(gamma)
-                              - 0.032077 * Math.sin(gamma)
-                              - 0.014615 * Math.cos(2.0 * gamma)
-                              - 0.040849 * Math.sin(2.0 * gamma));
-                          double declRad = 0.006918
-                              - 0.399912 * Math.cos(gamma)
-                              + 0.070257 * Math.sin(gamma)
-                              - 0.006758 * Math.cos(2.0 * gamma)
-                              + 0.000907 * Math.sin(2.0 * gamma)
-                              - 0.002697 * Math.cos(3.0 * gamma)
-                              + 0.00148 * Math.sin(3.0 * gamma);
-
-                          double latRad = Math.toRadians(lat);
-                          int solarNoonMins = (int) Math.round(720.0 - 4.0 * lon - eqTime + tzHours * 60.0);
-
-                          int sunHalfDayMins = calcSolarOffsetMins(-0.833, latRad, declRad);
-                          sunriseMins = solarNoonMins - sunHalfDayMins;
-                          sunsetMins = solarNoonMins + sunHalfDayMins;
-                          int nightDur = 1440 - (sunsetMins - sunriseMins);
-
-                          int fajrOff = calcSolarOffsetMins(-fajrAngle, latRad, declRad);
-                          int maxFajrOff = sunHalfDayMins + (int) Math.round(nightDur / 7.0) + 35;
-                          fajrMins = Math.max(120, solarNoonMins - Math.min(fajrOff, maxFajrOff));
-
-                          zawalMins = solarNoonMins - 6;
-                          dhuhrMins = solarNoonMins + 3;
-
-                          double zenithDiff = Math.abs(latRad - declRad);
-                          double asrAltDeg = Math.toDegrees(Math.atan(1.0 / (asrFactor + Math.tan(zenithDiff))));
-                          asrMins = solarNoonMins + calcSolarOffsetMins(asrAltDeg, latRad, declRad);
-
-                          maghribMins = sunsetMins + 2;
-                          if (ishaFixedMins > 0) {
-                              ishaMins = maghribMins + ishaFixedMins;
-                          } else {
-                              int ishaOff = calcSolarOffsetMins(-ishaAngle, latRad, declRad);
-                              int maxIshaOff = sunHalfDayMins + (int) Math.round(nightDur / 7.0) + 35;
-                              ishaMins = Math.min(23 * 60, solarNoonMins + Math.min(ishaOff, maxIshaOff));
-                          }
+                          int ishaOff = calcSolarOffsetMins(-ishaAngle, latRad, declRad);
+                          int maxIshaOff = sunHalfDayMins + (int) Math.round(nightDur / 7.0) + 35;
+                          ishaMins = Math.min(23 * 60, solarNoonMins + Math.min(ishaOff, maxIshaOff));
                       }
 
                       int pSunriseStart = sunriseMins;
@@ -2725,11 +2437,8 @@ jobs:
                       int pZawalEnd = dhuhrMins;
                       int pSunsetStart = sunsetMins - 15;
 
-                      // Identical `ui.js` (`computeActiveOngoingWaqtTelemetry`) local clock seconds evaluation
-                      int nowTotalSecs = cal.get(Calendar.HOUR_OF_DAY) * 3600
-                          + cal.get(Calendar.MINUTE) * 60
-                          + cal.get(Calendar.SECOND);
-                      double nowMins = nowTotalSecs / 60.0;
+                      int nowMins = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE);
+                      int nowSecs = nowMins * 60 + cal.get(Calendar.SECOND);
                       boolean isAfterMaghrib = nowMins >= sunsetMins;
                       boolean isJumuah = (dayOfWeek == Calendar.FRIDAY);
 
@@ -2747,12 +2456,12 @@ jobs:
                       String maghribRange = formatShortClock(maghribMins, lang) + "-" + formatShortClock((ishaMins - 1 + 1440) % 1440, lang);
                       String ishaRange = formatShortClock(ishaMins, lang) + "-" + formatShortClock((fajrMins - 1 + 1440) % 1440, lang);
 
-                      // Identical `ui.js` (`computeActiveOngoingWaqtTelemetry`) active Waqt & boundary rules
+                      // Live active Waqt detection
                       String liveActiveWaqtKey = "isha";
                       String liveActiveTitle = ishaName;
                       int winStartMins = ishaMins;
                       int winEndMins = fajrMins + 1440;
-                      int currentPosSecs = nowTotalSecs;
+                      int posSecs = nowSecs;
                       boolean isProhibitedNow = false;
 
                       if (nowMins >= fajrMins && nowMins < pSunriseStart) {
@@ -2804,11 +2513,11 @@ jobs:
                           winStartMins = ishaMins;
                           winEndMins = fajrMins + 1440;
                           if (nowMins < fajrMins) {
-                              currentPosSecs = nowTotalSecs + 86400;
+                              posSecs = nowSecs + 86400;
                           }
                       }
 
-                      // Exact epoch ms for next Waqt transition on device clock
+                      // Compute exact epoch milliseconds for the next Waqt transition
                       Calendar startOfDay = (Calendar) cal.clone();
                       startOfDay.set(Calendar.HOUR_OF_DAY, 0);
                       startOfDay.set(Calendar.MINUTE, 0);
@@ -2816,22 +2525,22 @@ jobs:
                       startOfDay.set(Calendar.MILLISECOND, 0);
                       long nextTransitionEpochMs = startOfDay.getTimeInMillis() + (winEndMins * 60000L);
 
-                      int winStartSecs = winStartMins * 60;
-                      int winEndSecs = winEndMins * 60;
-                      int totalDurationSecs = Math.max(1, winEndSecs - winStartSecs);
-                      int elapsedSecs = Math.max(0, Math.min(totalDurationSecs, currentPosSecs - winStartSecs));
-                      int remainingSecs = Math.max(0, winEndSecs - currentPosSecs);
-                      int progressPct = Math.max(4, Math.min(100, (int) Math.round((elapsedSecs * 100.0) / totalDurationSecs)));
+                      int elapsedSecs = Math.max(0, posSecs - winStartMins * 60);
+                      int remainingSecs = Math.max(0, winEndMins * 60 - posSecs);
+                      int totalWinSecs = Math.max(1, (winEndMins - winStartMins) * 60);
+                      int progressPct = Math.max(4, Math.min(100, (int) Math.round((elapsedSecs * 100.0) / totalWinSecs)));
 
-                      String elapsedTimerStr = formatLiveCountdownWithSeconds(elapsedSecs, lang);
-                      String remainingTimerStr = formatLiveCountdownWithSeconds(remainingSecs, lang);
-
-                      // Footer Status Line with "শুরু হতে বাকি :" / "শেষ হতে বাকি :" + live 1Hz seconds
-                      String footerStatusLine;
+                      // Hardware Chronometer Base Calculation:
+                      // Keeps the live second-by-second countdown running smoothly in the background
+                      // via the Android System Launcher without needing the app screen to stay awake!
+                      long elapsedRealtimeNow = SystemClock.elapsedRealtime();
+                      long chronoBaseElapsedRealtime;
+                      boolean chronoCountDown;
+                      String footerPrefixLabel;
                       String highlightedWaqtKey = liveActiveWaqtKey;
                       boolean isInspectingOther = inspectedWaqt != null && !inspectedWaqt.isEmpty() && !inspectedWaqt.equals(liveActiveWaqtKey);
-
                       boolean hasManualInspection = inspectedWaqt != null && !inspectedWaqt.isEmpty();
+
                       if (hasManualInspection) {
                           highlightedWaqtKey = inspectedWaqt;
                           int targetStart = fajrMins;
@@ -2858,84 +2567,70 @@ jobs:
                           boolean isTargetCurrentlyActive = false;
                           int secsTarget = 0;
                           if ("isha".equals(inspectedWaqt)) {
-                              int adjNowSecs = nowMins < fajrMins ? nowTotalSecs + 86400 : nowTotalSecs;
-                              if (adjNowSecs >= targetStart * 60 && adjNowSecs < targetEnd * 60) {
+                              int adjNow = nowMins < fajrMins ? nowMins + 1440 : nowMins;
+                              if (adjNow >= targetStart && adjNow < targetEnd) {
                                   isTargetCurrentlyActive = true;
-                                  secsTarget = Math.max(0, targetEnd * 60 - adjNowSecs);
+                                  secsTarget = Math.max(0, targetEnd * 60 - adjNow * 60 - cal.get(Calendar.SECOND));
                               } else {
-                                  int secsUntil = targetStart * 60 - nowTotalSecs;
-                                  if (secsUntil < 0) secsUntil += 86400;
-                                  secsTarget = Math.max(0, secsUntil);
+                                  int minsUntil = targetStart - nowMins;
+                                  if (minsUntil < 0) minsUntil += 1440;
+                                  secsTarget = Math.max(0, minsUntil * 60 - cal.get(Calendar.SECOND));
                               }
                           } else {
                               if (nowMins >= targetStart && nowMins < targetEnd) {
                                   isTargetCurrentlyActive = true;
-                                  secsTarget = Math.max(0, targetEnd * 60 - nowTotalSecs);
+                                  secsTarget = Math.max(0, targetEnd * 60 - nowSecs);
                               } else {
-                                  int secsUntil = targetStart * 60 - nowTotalSecs;
-                                  if (secsUntil < 0) secsUntil += 86400;
-                                  secsTarget = Math.max(0, secsUntil);
+                                  int minsUntil = targetStart - nowMins;
+                                  if (minsUntil < 0) minsUntil += 1440;
+                                  secsTarget = Math.max(0, minsUntil * 60 - cal.get(Calendar.SECOND));
                               }
                           }
 
-                          String liveTargetTimer = formatLiveCountdownWithSeconds(secsTarget, lang);
+                          chronoCountDown = true;
+                          chronoBaseElapsedRealtime = elapsedRealtimeNow + (secsTarget * 1000L);
                           if (isTargetCurrentlyActive) {
-                              footerStatusLine = "bn".equals(lang)
-                                  ? ("⏳ " + targetName + " শেষ হতে বাকি : " + liveTargetTimer)
+                              footerPrefixLabel = "bn".equals(lang)
+                                  ? ("⏳ " + targetName + " শেষ হতে বাকি : ")
                                   : "ar".equals(lang)
-                                  ? ("⏳ المتبقي لانتهاء " + targetName + " : " + liveTargetTimer)
-                                  : ("⏳ " + targetName + " ends in : " + liveTargetTimer);
+                                  ? ("⏳ المتبقي لانتهاء " + targetName + " : ")
+                                  : ("⏳ " + targetName + " ends in : ");
                           } else {
-                              footerStatusLine = "bn".equals(lang)
-                                  ? ("📌 " + targetName + " শুরু হতে বাকি : " + liveTargetTimer)
+                              footerPrefixLabel = "bn".equals(lang)
+                                  ? ("📌 " + targetName + " শুরু হতে বাকি : ")
                                   : "ar".equals(lang)
-                                  ? ("📌 " + targetName + " يبدأ بعد : " + liveTargetTimer)
-                                  : ("📌 " + targetName + " starts in : " + liveTargetTimer);
+                                  ? ("📌 " + targetName + " يبدأ بعد : ")
+                                  : ("📌 " + targetName + " starts in : ");
                           }
                       } else {
                           if (timerMode == 1) {
-                              footerStatusLine = "bn".equals(lang)
-                                  ? ("⏱️ " + liveActiveTitle + " অতিবাহিত হয়েছে : " + elapsedTimerStr)
+                              chronoCountDown = false;
+                              chronoBaseElapsedRealtime = elapsedRealtimeNow - (elapsedSecs * 1000L);
+                              footerPrefixLabel = "bn".equals(lang)
+                                  ? ("⏱️ " + liveActiveTitle + " অতিবাহিত : ")
                                   : "ar".equals(lang)
-                                  ? ("⏱️ مضى من " + liveActiveTitle + " : " + elapsedTimerStr)
-                                  : ("⏱️ " + liveActiveTitle + " elapsed : " + elapsedTimerStr);
+                                  ? ("⏱️ مضى من " + liveActiveTitle + " : ")
+                                  : ("⏱️ " + liveActiveTitle + " elapsed : ");
                           } else {
-                              footerStatusLine = "bn".equals(lang)
-                                  ? ("⏳ " + liveActiveTitle + " শেষ হতে বাকি : " + remainingTimerStr)
+                              chronoCountDown = true;
+                              chronoBaseElapsedRealtime = elapsedRealtimeNow + (remainingSecs * 1000L);
+                              footerPrefixLabel = "bn".equals(lang)
+                                  ? ("⏳ " + liveActiveTitle + " শেষ হতে বাকি : ")
                                   : "ar".equals(lang)
-                                  ? ("⏳ المتبقي لانتهاء " + liveActiveTitle + " : " + remainingTimerStr)
-                                  : ("⏳ " + liveActiveTitle + " ends in : " + remainingTimerStr);
+                                  ? ("⏳ المتبقي لانتهاء " + liveActiveTitle + " : ")
+                                  : ("⏳ " + liveActiveTitle + " ends in : ");
                           }
                       }
 
-                      // ====================================================================
-                      // ARABIC / HIJRI DATE — 100% SYNCHRONIZED WITH APP COUNTING ENGINE
-                      // ====================================================================
-                      int[] h1;
-                      int[] h2;
-                      if (cached != null
-                          && todayKey.equals(cached.optString("hijriCalendarDateKey", ""))
-                          && cached.optInt("hijriRawDay1", 0) > 0
-                          && cached.optInt("hijriRawDay2", 0) > 0) {
-                          h1 = new int[]{
-                              cached.optInt("hijriRawYear1", 1448),
-                              cached.optInt("hijriRawMonth1", 1),
-                              cached.optInt("hijriRawDay1", 1)
-                          };
-                          h2 = new int[]{
-                              cached.optInt("hijriRawYear2", 1448),
-                              cached.optInt("hijriRawMonth2", 1),
-                              cached.optInt("hijriRawDay2", 2)
-                          };
-                      } else {
-                          int offsetDays = "BD".equals(regionCode) ? -1 : 0;
-                          Calendar c1 = (Calendar) cal.clone();
-                          c1.add(Calendar.DAY_OF_MONTH, offsetDays);
-                          Calendar c2 = (Calendar) c1.clone();
-                          c2.add(Calendar.DAY_OF_MONTH, 1);
-                          h1 = solarToUmmAlQuraHijri(c1.get(Calendar.YEAR), c1.get(Calendar.MONTH), c1.get(Calendar.DAY_OF_MONTH));
-                          h2 = solarToUmmAlQuraHijri(c2.get(Calendar.YEAR), c2.get(Calendar.MONTH), c2.get(Calendar.DAY_OF_MONTH));
-                      }
+                      // Compute Hijri Date (Umm al-Qura tabular / regional offset)
+                      int offsetDays = "BD".equals(regionCode) ? -1 : 0;
+                      Calendar c1 = (Calendar) cal.clone();
+                      c1.add(Calendar.DAY_OF_MONTH, offsetDays);
+                      Calendar c2 = (Calendar) c1.clone();
+                      c2.add(Calendar.DAY_OF_MONTH, 1);
+
+                      int[] h1 = solarToHijri(c1.get(Calendar.YEAR), c1.get(Calendar.MONTH) + 1, c1.get(Calendar.DAY_OF_MONTH));
+                      int[] h2 = solarToHijri(c2.get(Calendar.YEAR), c2.get(Calendar.MONTH) + 1, c2.get(Calendar.DAY_OF_MONTH));
                       int[] activeH = isAfterMaghrib ? h2 : h1;
 
                       String[] hijriMonthsBn = {"মুহাররম","সফর","রবিউল আউয়াল","রবিউস সানি","জুমাদাল উলা","জুমাদাল আখিরাহ","রজব","শাবান","রমজান","শাওয়াল","জিলকদ","জিলহজ"};
@@ -2969,8 +2664,6 @@ jobs:
                       out.put("locale", lang);
                       out.put("theme", effectiveTheme);
                       out.put("locationName", "📍 " + locName);
-                      String activeHijriDayStr = localizeDigits(String.valueOf(activeH[2]), lang);
-                      out.put("activeHijriDay", activeHijriDayStr);
                       out.put("hijriDay1", localizeDigits(String.valueOf(h1[2]), lang));
                       out.put("hijriDay2", localizeDigits(String.valueOf(h2[2]), lang));
                       out.put("isAfterMaghrib", isAfterMaghrib);
@@ -2995,7 +2688,9 @@ jobs:
                       out.put("isInspectingOther", isInspectingOther);
                       out.put("isProhibitedNow", isProhibitedNow);
                       out.put("progressPct", progressPct);
-                      out.put("footerStatusLine", footerStatusLine);
+                      out.put("footerPrefixLabel", footerPrefixLabel);
+                      out.put("chronoBaseElapsedRealtime", chronoBaseElapsedRealtime);
+                      out.put("chronoCountDown", chronoCountDown);
                       out.put("nextTransitionEpochMs", nextTransitionEpochMs);
                   } catch (Exception ignored) {
                   }
@@ -3045,6 +2740,22 @@ jobs:
                   return input;
               }
 
+              private static int[] solarToHijri(int y, int m, int d) {
+                  int a = (14 - m) / 12;
+                  int y2 = y + 4800 - a;
+                  int m2 = m + 12 * a - 3;
+                  int jd = d + (153 * m2 + 2) / 5 + 365 * y2 + y2 / 4 - y2 / 100 + y2 / 400 - 32045;
+                  int l = jd - 1948440 + 10632;
+                  int n = (l - 1) / 10631;
+                  l = l - 10631 * n + 354;
+                  int j = ((10985 - l) / 5316) * ((50 * l) / 17719) + (l / 5670) * ((43 * l) / 15238);
+                  l = l - ((30 - j) / 15) * ((17719 * j) / 50) - (j / 16) * ((15238 * j) / 43) + 29;
+                  int hMonth = (24 * l) / 709;
+                  int hDay = l - (709 * hMonth) / 24;
+                  int hYear = 30 * n + j - 30;
+                  return new int[]{hYear, Math.max(1, Math.min(12, hMonth)), Math.max(1, Math.min(30, hDay))};
+              }
+
               private static String computeBanglaDateLine(int gYear, int gMonthZeroBased, int gDay, int dayOfWeek, String lang) {
                   boolean isLeap = (gYear % 4 == 0 && gYear % 100 != 0) || (gYear % 400 == 0);
                   int[] monthLens = {31, 31, 31, 31, 31, 31, 30, 30, 30, 30, isLeap ? 30 : 29, 30};
@@ -3091,11 +2802,20 @@ jobs:
                       + localizeDigits(String.valueOf(bYear), "bn") + " বঙ্গাব্দ, " + seasonsBn[seasonIdx];
               }
 
+              private static CharSequence buildHijriSlashSpan(String d1, String d2, boolean isAfterMaghrib) {
+                  String text = d1 + " / " + d2;
+                  SpannableString ss = new SpannableString(text);
+                  if (isAfterMaghrib && d1 != null && !d1.isEmpty()) {
+                      ss.setSpan(new StrikethroughSpan(), 0, d1.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                  }
+                  return ss;
+              }
+
               // ========================================================================
               // SINGLE UNIFIED INTERACTIVE HOME-SCREEN WIDGET UPDATER
               // - Tapping the App Brand Logo (`w_brand_logo`) opens the Sunnah 24 App
-              // - Tapping Manual Refresh (`w_refresh_btn`) updates the widget immediately
-              //   and shows an on-screen confirmation Toast notification
+              // - Tapping ANY prayer pill, calendar info, solar bar, or countdown updates
+              //   the entire widget in-place with immediate visual & astronomical sync
               // ========================================================================
               public static void updateUnifiedWidgets(Context context, AppWidgetManager mgr, int[] appWidgetIds) {
                   JSONObject s = loadOrComputeState(context);
@@ -3110,20 +2830,23 @@ jobs:
                       rv.setInt(R.id.w_root, "setBackgroundResource",
                           isDark ? R.drawable.widget_unified_bg_dark : R.drawable.widget_unified_bg_light);
 
-                      int primaryText = isDark ? Color.parseColor("#F8FAFC") : Color.parseColor("#0F172A");
-                      int secondaryText = isDark ? Color.parseColor("#CBD5E1") : Color.parseColor("#334155");
+                      // Deep, high-contrast typography colors to eliminate eye strain & visual fatigue
+                      int primaryText = isDark ? Color.parseColor("#FFFFFF") : Color.parseColor("#0A1612");
+                      int secondaryText = isDark ? Color.parseColor("#E2E8F0") : Color.parseColor("#1E293B");
+                      int idleRangeText = isDark ? Color.parseColor("#F1F5F9") : Color.parseColor("#111827");
                       int accentText = isDark ? Color.parseColor("#34D399") : Color.parseColor("#047857");
-                      int activeNameColor = isDark ? Color.parseColor("#FFFFFF") : Color.parseColor("#064E3B");
-                      int activeRangeColor = isDark ? Color.parseColor("#A7F3D0") : Color.parseColor("#065F46");
+                      int activeNameColor = isDark ? Color.parseColor("#FFFFFF") : Color.parseColor("#052E16");
+                      int activeRangeColor = isDark ? Color.parseColor("#ECFDF5") : Color.parseColor("#022C22");
                       int footerPillBg = isProhibited
                           ? R.drawable.widget_footer_pill_danger
                           : (isDark ? R.drawable.widget_footer_pill_dark : R.drawable.widget_footer_pill_light);
                       int footerTextColor = isProhibited
                           ? Color.parseColor("#FEE2E2")
-                          : (isDark ? Color.parseColor("#FDE047") : Color.parseColor("#064E3B"));
+                          : (isDark ? Color.parseColor("#FEF08A") : Color.parseColor("#052E16"));
 
-                      // Header Triple-Calendar Block (Single Active Hijri Date with Maghrib Sunset Rollover)
-                      rv.setTextViewText(R.id.w_hijri_days, s.optString("activeHijriDay", s.optString("hijriDay1")));
+                      // Header Triple-Calendar Block
+                      rv.setTextViewText(R.id.w_hijri_days,
+                          buildHijriSlashSpan(s.optString("hijriDay1"), s.optString("hijriDay2"), s.optBoolean("isAfterMaghrib")));
                       rv.setTextColor(R.id.w_hijri_days, primaryText);
 
                       rv.setTextViewText(R.id.w_location_pill, s.optString("locationName"));
@@ -3182,33 +2905,40 @@ jobs:
                           }
                           rv.setInt(cols[i], "setBackgroundResource", pillBg);
                           rv.setTextColor(names[i], isHighlighted ? activeNameColor : primaryText);
-                          rv.setTextColor(ranges[i], isHighlighted ? activeRangeColor : secondaryText);
+                          rv.setTextColor(ranges[i], isHighlighted ? activeRangeColor : idleRangeText);
 
+                          // Interactive click on each Waqt column updates the whole widget in-place
                           rv.setOnClickPendingIntent(
                               cols[i],
                               buildBroadcastActionIntent(context, 410 + i, ACTION_WIDGET_SELECT_WAQT, keys[i])
                           );
                       }
 
-                      // Live Progress Bar & Interactive Countdown Footer
+                      // Live Progress Bar & Hardware-Backed Background-Resilient Chronometer Countdown Footer
                       rv.setProgressBar(R.id.w_waqt_progress, 100, s.optInt("progressPct", 25), false);
                       rv.setInt(R.id.w_footer_pill, "setBackgroundResource", footerPillBg);
-                      rv.setTextViewText(R.id.w_countdown_text, s.optString("footerStatusLine"));
-                      rv.setTextColor(R.id.w_countdown_text, footerTextColor);
+                      rv.setTextViewText(R.id.w_countdown_prefix, s.optString("footerPrefixLabel"));
+                      rv.setTextColor(R.id.w_countdown_prefix, footerTextColor);
+
+                      long baseRealtime = s.optLong("chronoBaseElapsedRealtime", SystemClock.elapsedRealtime());
+                      boolean isCountDown = s.optBoolean("chronoCountDown", true);
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                          rv.setChronometerCountDown(R.id.w_countdown_chrono, isCountDown);
+                      }
+                      rv.setChronometer(R.id.w_countdown_chrono, baseRealtime, null, true);
+                      rv.setTextColor(R.id.w_countdown_chrono, footerTextColor);
 
                       // STRICT LAUNCH RULE:
                       // 1. ONLY clicking the App Brand Logo (`w_brand_logo`) launches the Sunnah 24 app
                       rv.setOnClickPendingIntent(R.id.w_brand_logo, buildAppLogoLaunchIntent(context));
 
-                      // 2. Clicking Manual Refresh (`w_refresh_btn`) triggers immediate refresh + on-screen status notification
-                      rv.setOnClickPendingIntent(R.id.w_refresh_btn,
-                          buildBroadcastActionIntent(context, 403, ACTION_WIDGET_MANUAL_REFRESH, null));
-
-                      // 3. Clicking calendar info, solar bar, or countdown footer updates/toggles in-place
+                      // 2. Clicking ANY informational area updates/toggles the widget directly without opening the app
                       rv.setOnClickPendingIntent(R.id.w_calendar_info_area,
                           buildBroadcastActionIntent(context, 401, ACTION_WIDGET_REFRESH, null));
                       rv.setOnClickPendingIntent(R.id.w_solar_bar,
                           buildBroadcastActionIntent(context, 402, ACTION_WIDGET_TOGGLE_THEME, null));
+                      rv.setOnClickPendingIntent(R.id.w_refresh_btn,
+                          buildBroadcastActionIntent(context, 403, ACTION_WIDGET_REFRESH, null));
                       rv.setOnClickPendingIntent(R.id.w_footer_pill,
                           buildBroadcastActionIntent(context, 404, ACTION_WIDGET_TOGGLE_TIMER, null));
 
@@ -3225,34 +2955,24 @@ jobs:
           import android.appwidget.AppWidgetManager;
           import android.appwidget.AppWidgetProvider;
           import android.content.Context;
-          import android.os.Bundle;
 
           public class Sunnah24WidgetProvider extends AppWidgetProvider {
               @Override
               public void onUpdate(Context context, AppWidgetManager appWidgetManager, int[] appWidgetIds) {
                   Sunnah24WidgetEngine.updateUnifiedWidgets(context, appWidgetManager, appWidgetIds);
-                  Sunnah24WidgetEngine.startLive1HzTickerIfInteractive(context);
                   Sunnah24WidgetEngine.scheduleNextExactTransitionAndTick(context);
-              }
-
-              @Override
-              public void onAppWidgetOptionsChanged(Context context, AppWidgetManager appWidgetManager, int appWidgetId, Bundle newOptions) {
-                  super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions);
-                  Sunnah24WidgetEngine.updateUnifiedWidgets(context, appWidgetManager, new int[]{appWidgetId});
               }
 
               @Override
               public void onEnabled(Context context) {
                   super.onEnabled(context);
                   Sunnah24WidgetEngine.refreshAllWidgets(context);
-                  Sunnah24WidgetEngine.startLive1HzTickerIfInteractive(context);
                   Sunnah24WidgetEngine.scheduleNextExactTransitionAndTick(context);
               }
 
               @Override
               public void onDisabled(Context context) {
                   super.onDisabled(context);
-                  Sunnah24WidgetEngine.stopLive1HzTicker();
                   Sunnah24WidgetEngine.scheduleNextExactTransitionAndTick(context);
               }
           }
@@ -3281,7 +3001,7 @@ jobs:
           <?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
               <solid android:color="#F6FBF8" />
-              <corners android:radius="22dp" />
+              <corners android:radius="24dp" />
               <stroke android:width="1.2dp" android:color="#CBE3D4" />
           </shape>
           EOF
@@ -3291,7 +3011,7 @@ jobs:
           <?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
               <solid android:color="#10251D" />
-              <corners android:radius="22dp" />
+              <corners android:radius="24dp" />
               <stroke android:width="1.2dp" android:color="#234D3C" />
           </shape>
           EOF
@@ -3301,7 +3021,7 @@ jobs:
           <?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
               <solid android:color="#E6F3EC" />
-              <corners android:radius="12dp" />
+              <corners android:radius="14dp" />
               <stroke android:width="0.8dp" android:color="#C3E0CF" />
           </shape>
           EOF
@@ -3311,7 +3031,7 @@ jobs:
           <?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
               <solid android:color="#163327" />
-              <corners android:radius="12dp" />
+              <corners android:radius="14dp" />
               <stroke android:width="0.8dp" android:color="#275442" />
           </shape>
           EOF
@@ -3321,8 +3041,8 @@ jobs:
           <?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
               <solid android:color="#F4F8F6" />
-              <corners android:radius="14dp" />
-              <stroke android:width="0.8dp" android:color="#DCECE3" />
+              <corners android:radius="15dp" />
+              <stroke android:width="0.9dp" android:color="#D2E6DB" />
           </shape>
           EOF
           sed -i 's/^          //' "$WIDGET_DRAWABLE_DIR/widget_idle_pill_light.xml"
@@ -3331,8 +3051,8 @@ jobs:
           <?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
               <solid android:color="#132B22" />
-              <corners android:radius="14dp" />
-              <stroke android:width="0.8dp" android:color="#214638" />
+              <corners android:radius="15dp" />
+              <stroke android:width="0.9dp" android:color="#244E3E" />
           </shape>
           EOF
           sed -i 's/^          //' "$WIDGET_DRAWABLE_DIR/widget_idle_pill_dark.xml"
@@ -3341,8 +3061,8 @@ jobs:
           <?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
               <solid android:color="#C6F0D8" />
-              <corners android:radius="14dp" />
-              <stroke android:width="1.4dp" android:color="#10B981" />
+              <corners android:radius="15dp" />
+              <stroke android:width="1.5dp" android:color="#10B981" />
           </shape>
           EOF
           sed -i 's/^          //' "$WIDGET_DRAWABLE_DIR/widget_active_pill_light.xml"
@@ -3351,8 +3071,8 @@ jobs:
           <?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
               <solid android:color="#0A5C43" />
-              <corners android:radius="14dp" />
-              <stroke android:width="1.4dp" android:color="#34D399" />
+              <corners android:radius="15dp" />
+              <stroke android:width="1.5dp" android:color="#34D399" />
           </shape>
           EOF
           sed -i 's/^          //' "$WIDGET_DRAWABLE_DIR/widget_active_pill_dark.xml"
@@ -3361,8 +3081,8 @@ jobs:
           <?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
               <solid android:color="#FDEAA8" />
-              <corners android:radius="14dp" />
-              <stroke android:width="1.4dp" android:color="#F59E0B" />
+              <corners android:radius="15dp" />
+              <stroke android:width="1.5dp" android:color="#F59E0B" />
           </shape>
           EOF
           sed -i 's/^          //' "$WIDGET_DRAWABLE_DIR/widget_inspected_pill_light.xml"
@@ -3371,8 +3091,8 @@ jobs:
           <?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
               <solid android:color="#7C3A12" />
-              <corners android:radius="14dp" />
-              <stroke android:width="1.4dp" android:color="#FBBF24" />
+              <corners android:radius="15dp" />
+              <stroke android:width="1.5dp" android:color="#FBBF24" />
           </shape>
           EOF
           sed -i 's/^          //' "$WIDGET_DRAWABLE_DIR/widget_inspected_pill_dark.xml"
@@ -3381,7 +3101,7 @@ jobs:
           <?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
               <solid android:color="#DCFCE7" />
-              <corners android:radius="12dp" />
+              <corners android:radius="14dp" />
               <stroke android:width="1dp" android:color="#86EFAC" />
           </shape>
           EOF
@@ -3391,7 +3111,7 @@ jobs:
           <?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
               <solid android:color="#143326" />
-              <corners android:radius="12dp" />
+              <corners android:radius="14dp" />
               <stroke android:width="1dp" android:color="#10B981" />
           </shape>
           EOF
@@ -3401,7 +3121,7 @@ jobs:
           <?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
               <solid android:color="#991B1B" />
-              <corners android:radius="12dp" />
+              <corners android:radius="14dp" />
               <stroke android:width="1dp" android:color="#F87171" />
           </shape>
           EOF
@@ -3411,7 +3131,7 @@ jobs:
           <?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
               <solid android:color="#065F46" />
-              <corners android:radius="15dp" />
+              <corners android:radius="16dp" />
               <stroke android:width="1.2dp" android:color="#FDE047" />
           </shape>
           EOF
@@ -3499,27 +3219,30 @@ jobs:
           sed -i 's/^          //' "$WIDGET_DRAWABLE_DIR/ic_w_isha.xml"
 
           cat << 'EOF' > "$WIDGET_DRAWABLE_DIR/ic_w_refresh.xml"
-          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="20dp" android:height="20dp" android:viewportWidth="24" android:viewportHeight="24">
-              <path android:strokeColor="#10B981" android:strokeWidth="2.4" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M21,12a9,9 0,1 1,-2.64 -6.36L21,8M21,3v5h-5"/>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="18dp" android:height="18dp" android:viewportWidth="24" android:viewportHeight="24">
+              <path android:strokeColor="#10B981" android:strokeWidth="2.3" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M21,12a9,9 0,1 1,-2.64 -6.36L21,8M21,3v5h-5"/>
           </vector>
           EOF
           sed -i 's/^          //' "$WIDGET_DRAWABLE_DIR/ic_w_refresh.xml"
 
           # Unified Combined Layout (`widget_sunnah24_unified.xml`)
+          # - Enlarged, bold, high-contrast 5-Waqt time ranges (8.8sp bold, zero eye fatigue)
+          # - Airy, breathable vertical & horizontal padding across header, solar bar, prayer cards & footer
+          # - Hardware-backed <Chronometer> countdown that ticks live even in background / screen-off
           cat << 'EOF' > "$WIDGET_LAYOUT_DIR/widget_sunnah24_unified.xml"
           <?xml version="1.0" encoding="utf-8"?>
           <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
               android:id="@+id/w_root"
               android:layout_width="match_parent"
-              android:layout_height="wrap_content"
+              android:layout_height="match_parent"
               android:orientation="vertical"
               android:background="@drawable/widget_unified_bg_light"
-              android:paddingStart="12dp"
-              android:paddingEnd="12dp"
-              android:paddingTop="10dp"
-              android:paddingBottom="10dp">
+              android:paddingStart="14dp"
+              android:paddingEnd="14dp"
+              android:paddingTop="13dp"
+              android:paddingBottom="13dp">
 
-              <!-- 1. TOP HEADER: Triple Calendar Info Area (Left) + Refresh & Sunnah 24 App Logo (Right) -->
+              <!-- 1. TOP HEADER: Triple Calendar Info Area (Left) + Sunnah 24 App Logo Launcher (Right) -->
               <LinearLayout
                   android:layout_width="match_parent"
                   android:layout_height="wrap_content"
@@ -3532,7 +3255,7 @@ jobs:
                       android:layout_width="0dp"
                       android:layout_height="wrap_content"
                       android:layout_weight="1"
-                      android:layout_marginEnd="6dp"
+                      android:layout_marginEnd="10dp"
                       android:orientation="vertical">
 
                       <LinearLayout
@@ -3545,9 +3268,9 @@ jobs:
                               android:id="@+id/w_hijri_days"
                               android:layout_width="wrap_content"
                               android:layout_height="wrap_content"
-                              android:text="২২"
-                              android:textColor="#0F172A"
-                              android:textSize="18sp"
+                              android:text="২২ / ২৩"
+                              android:textColor="#0A1612"
+                              android:textSize="19sp"
                               android:textStyle="bold"
                               android:includeFontPadding="false" />
 
@@ -3555,10 +3278,10 @@ jobs:
                               android:id="@+id/w_location_pill"
                               android:layout_width="wrap_content"
                               android:layout_height="wrap_content"
-                              android:layout_marginStart="8dp"
+                              android:layout_marginStart="9dp"
                               android:text="📍 ঢাকা"
                               android:textColor="#047857"
-                              android:textSize="10.5sp"
+                              android:textSize="11sp"
                               android:textStyle="bold"
                               android:maxLines="1"
                               android:ellipsize="end" />
@@ -3568,9 +3291,9 @@ jobs:
                           android:id="@+id/w_hijri_month_year"
                           android:layout_width="wrap_content"
                           android:layout_height="wrap_content"
-                          android:layout_marginTop="1dp"
+                          android:layout_marginTop="2dp"
                           android:text="জুমাদাল আখিরাহ ১৪৪৮ হিজরি"
-                          android:textColor="#0F172A"
+                          android:textColor="#0A1612"
                           android:textSize="12sp"
                           android:textStyle="bold"
                           android:maxLines="1"
@@ -3580,9 +3303,9 @@ jobs:
                           android:id="@+id/w_bangla_date"
                           android:layout_width="wrap_content"
                           android:layout_height="wrap_content"
-                          android:layout_marginTop="1dp"
+                          android:layout_marginTop="2dp"
                           android:text="১৯ অগ্রহায়ণ ১৪৩৩ বঙ্গাব্দ, হেমন্তকাল"
-                          android:textColor="#334155"
+                          android:textColor="#1E293B"
                           android:textSize="10sp"
                           android:maxLines="1"
                           android:ellipsize="end" />
@@ -3591,14 +3314,15 @@ jobs:
                           android:id="@+id/w_greg_date"
                           android:layout_width="wrap_content"
                           android:layout_height="wrap_content"
+                          android:layout_marginTop="1dp"
                           android:text="শুক্রবার, ০৪ ডিসেম্বর ২০২৬"
-                          android:textColor="#475569"
-                          android:textSize="9.5sp"
+                          android:textColor="#334155"
+                          android:textSize="9.8sp"
                           android:maxLines="1"
                           android:ellipsize="end" />
                   </LinearLayout>
 
-                  <!-- Right Side: Dedicated Touch-Target Refresh Button + App Launcher Brand Logo -->
+                  <!-- Right Side: Refresh Button + Exclusive App Launcher Brand Logo -->
                   <LinearLayout
                       android:id="@+id/w_right_controls"
                       android:layout_width="wrap_content"
@@ -3608,23 +3332,18 @@ jobs:
 
                       <ImageView
                           android:id="@+id/w_refresh_btn"
-                          android:layout_width="34dp"
-                          android:layout_height="34dp"
-                          android:layout_marginEnd="6dp"
-                          android:padding="7dp"
-                          android:background="@drawable/widget_idle_pill_light"
-                          android:clickable="true"
-                          android:focusable="true"
+                          android:layout_width="28dp"
+                          android:layout_height="28dp"
+                          android:layout_marginEnd="7dp"
+                          android:padding="4dp"
                           android:src="@drawable/ic_w_refresh"
                           android:contentDescription="Refresh Widget" />
 
                       <LinearLayout
                           android:id="@+id/w_brand_logo"
-                          android:layout_width="48dp"
-                          android:layout_height="48dp"
+                          android:layout_width="50dp"
+                          android:layout_height="50dp"
                           android:background="@drawable/widget_brand_badge_bg"
-                          android:clickable="true"
-                          android:focusable="true"
                           android:gravity="center"
                           android:orientation="vertical"
                           android:paddingStart="1dp" android:paddingEnd="1dp" android:paddingTop="3dp" android:paddingBottom="3dp">
@@ -3642,31 +3361,31 @@ jobs:
                               android:layout_height="wrap_content"
                               android:text="সুন্নাহ ২৪"
                               android:textColor="#FFFFFF"
-                              android:textSize="9sp"
+                              android:textSize="9.5sp"
                               android:textStyle="bold"
                               android:includeFontPadding="false" />
                       </LinearLayout>
                   </LinearLayout>
               </LinearLayout>
 
-              <!-- 2. MIDDLE SOLAR & DUHA TELEMETRY BAR (Tap to toggle Light/Dark widget theme) -->
+              <!-- 2. MIDDLE SOLAR & DUHA TELEMETRY BAR (Breathable vertical spacing) -->
               <LinearLayout
                   android:id="@+id/w_solar_bar"
                   android:layout_width="match_parent"
                   android:layout_height="wrap_content"
-                  android:layout_marginTop="6dp"
-                  android:layout_marginBottom="6dp"
+                  android:layout_marginTop="9dp"
+                  android:layout_marginBottom="9dp"
                   android:background="@drawable/widget_solar_bar_light"
                   android:gravity="center_vertical"
                   android:orientation="horizontal"
-                  android:paddingStart="8dp"
-                  android:paddingEnd="8dp"
-                  android:paddingTop="4dp"
-                  android:paddingBottom="4dp">
+                  android:paddingStart="10dp"
+                  android:paddingEnd="10dp"
+                  android:paddingTop="5.5dp"
+                  android:paddingBottom="5.5dp">
 
                   <ImageView
-                      android:layout_width="14dp"
-                      android:layout_height="14dp"
+                      android:layout_width="15dp"
+                      android:layout_height="15dp"
                       android:src="@drawable/ic_w_sunrise"
                       android:contentDescription="Sunrise" />
 
@@ -3676,8 +3395,8 @@ jobs:
                       android:layout_height="wrap_content"
                       android:layout_marginStart="4dp"
                       android:text="সূর্যোদয় ০৬:৩৭"
-                      android:textColor="#0F172A"
-                      android:textSize="9.8sp"
+                      android:textColor="#0A1612"
+                      android:textSize="10.2sp"
                       android:textStyle="bold"
                       android:maxLines="1" />
 
@@ -3689,14 +3408,14 @@ jobs:
                       android:gravity="center"
                       android:text="চাশত ০৬:৫২-১১:৫০"
                       android:textColor="#047857"
-                      android:textSize="9.8sp"
+                      android:textSize="10.2sp"
                       android:textStyle="bold"
                       android:maxLines="1"
                       android:ellipsize="end" />
 
                   <ImageView
-                      android:layout_width="14dp"
-                      android:layout_height="14dp"
+                      android:layout_width="15dp"
+                      android:layout_height="15dp"
                       android:src="@drawable/ic_w_sunset"
                       android:contentDescription="Sunset" />
 
@@ -3706,16 +3425,17 @@ jobs:
                       android:layout_height="wrap_content"
                       android:layout_marginStart="4dp"
                       android:text="সূর্যাস্ত ০৫:১৪"
-                      android:textColor="#0F172A"
-                      android:textSize="9.8sp"
+                      android:textColor="#0A1612"
+                      android:textSize="10.2sp"
                       android:textStyle="bold"
                       android:maxLines="1" />
               </LinearLayout>
 
-              <!-- 3. INTERACTIVE 5 FARD WAQT CARDS -->
+              <!-- 3. INTERACTIVE 5 FARD WAQT CARDS (Larger, Bold, Deep-Color Time Ranges & Breathable Cards) -->
               <LinearLayout
                   android:layout_width="match_parent"
-                  android:layout_height="wrap_content"
+                  android:layout_height="0dp"
+                  android:layout_weight="1"
                   android:baselineAligned="false"
                   android:gravity="center"
                   android:orientation="horizontal">
@@ -3723,91 +3443,86 @@ jobs:
                   <LinearLayout
                       android:id="@+id/w_col_fajr"
                       android:layout_width="0dp"
-                      android:layout_height="wrap_content"
-                      android:minHeight="62dp"
+                      android:layout_height="match_parent"
                       android:layout_weight="1"
-                      android:layout_marginEnd="3dp"
+                      android:layout_marginEnd="4dp"
                       android:background="@drawable/widget_idle_pill_light"
                       android:gravity="center"
                       android:orientation="vertical"
                       android:paddingStart="1dp" android:paddingEnd="1dp" android:paddingTop="5dp" android:paddingBottom="5dp">
-                      <ImageView android:layout_width="21dp" android:layout_height="21dp" android:src="@drawable/ic_w_fajr" android:contentDescription="Fajr" />
-                      <TextView android:id="@+id/w_fajr_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="ফজর" android:textSize="11sp" android:textStyle="bold" android:maxLines="1" />
-                      <TextView android:id="@+id/w_fajr_range" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:text="০৫:১৫-০৬:৩৬" android:textSize="7.4sp" android:maxLines="1" android:includeFontPadding="false" />
+                      <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_w_fajr" android:contentDescription="Fajr" />
+                      <TextView android:id="@+id/w_fajr_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="ফজর" android:textColor="#0A1612" android:textSize="11.5sp" android:textStyle="bold" android:maxLines="1" />
+                      <TextView android:id="@+id/w_fajr_range" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="০৫:১৫-০৬:৩৬" android:textColor="#111827" android:textSize="8.8sp" android:textStyle="bold" android:maxLines="1" android:includeFontPadding="false" />
                   </LinearLayout>
 
                   <LinearLayout
                       android:id="@+id/w_col_dhuhr"
                       android:layout_width="0dp"
-                      android:layout_height="wrap_content"
-                      android:minHeight="62dp"
+                      android:layout_height="match_parent"
                       android:layout_weight="1"
-                      android:layout_marginEnd="3dp"
+                      android:layout_marginEnd="4dp"
                       android:background="@drawable/widget_idle_pill_light"
                       android:gravity="center"
                       android:orientation="vertical"
                       android:paddingStart="1dp" android:paddingEnd="1dp" android:paddingTop="5dp" android:paddingBottom="5dp">
-                      <ImageView android:layout_width="21dp" android:layout_height="21dp" android:src="@drawable/ic_w_dhuhr" android:contentDescription="Dhuhr" />
-                      <TextView android:id="@+id/w_dhuhr_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="জুমু'আ" android:textSize="11sp" android:textStyle="bold" android:maxLines="1" />
-                      <TextView android:id="@+id/w_dhuhr_range" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:text="১১:৫৭-০২:৫৪" android:textSize="7.4sp" android:maxLines="1" android:includeFontPadding="false" />
+                      <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_w_dhuhr" android:contentDescription="Dhuhr" />
+                      <TextView android:id="@+id/w_dhuhr_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="জুমু'আ" android:textColor="#0A1612" android:textSize="11.5sp" android:textStyle="bold" android:maxLines="1" />
+                      <TextView android:id="@+id/w_dhuhr_range" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="১১:৫৭-০২:৫৪" android:textColor="#111827" android:textSize="8.8sp" android:textStyle="bold" android:maxLines="1" android:includeFontPadding="false" />
                   </LinearLayout>
 
                   <LinearLayout
                       android:id="@+id/w_col_asr"
                       android:layout_width="0dp"
-                      android:layout_height="wrap_content"
-                      android:minHeight="62dp"
+                      android:layout_height="match_parent"
                       android:layout_weight="1"
-                      android:layout_marginEnd="3dp"
+                      android:layout_marginEnd="4dp"
                       android:background="@drawable/widget_idle_pill_light"
                       android:gravity="center"
                       android:orientation="vertical"
                       android:paddingStart="1dp" android:paddingEnd="1dp" android:paddingTop="5dp" android:paddingBottom="5dp">
-                      <ImageView android:layout_width="21dp" android:layout_height="21dp" android:src="@drawable/ic_w_asr" android:contentDescription="Asr" />
-                      <TextView android:id="@+id/w_asr_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="আসর" android:textSize="11sp" android:textStyle="bold" android:maxLines="1" />
-                      <TextView android:id="@+id/w_asr_range" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:text="০২:৫৫-০৫:১৪" android:textSize="7.4sp" android:maxLines="1" android:includeFontPadding="false" />
+                      <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_w_asr" android:contentDescription="Asr" />
+                      <TextView android:id="@+id/w_asr_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="আসর" android:textColor="#0A1612" android:textSize="11.5sp" android:textStyle="bold" android:maxLines="1" />
+                      <TextView android:id="@+id/w_asr_range" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="০২:৫৫-০৫:১৪" android:textColor="#111827" android:textSize="8.8sp" android:textStyle="bold" android:maxLines="1" android:includeFontPadding="false" />
                   </LinearLayout>
 
                   <LinearLayout
                       android:id="@+id/w_col_maghrib"
                       android:layout_width="0dp"
-                      android:layout_height="wrap_content"
-                      android:minHeight="62dp"
+                      android:layout_height="match_parent"
                       android:layout_weight="1"
-                      android:layout_marginEnd="3dp"
+                      android:layout_marginEnd="4dp"
                       android:background="@drawable/widget_idle_pill_light"
                       android:gravity="center"
                       android:orientation="vertical"
                       android:paddingStart="1dp" android:paddingEnd="1dp" android:paddingTop="5dp" android:paddingBottom="5dp">
-                      <ImageView android:layout_width="21dp" android:layout_height="21dp" android:src="@drawable/ic_w_maghrib" android:contentDescription="Maghrib" />
-                      <TextView android:id="@+id/w_maghrib_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="মাগরিব" android:textSize="11sp" android:textStyle="bold" android:maxLines="1" />
-                      <TextView android:id="@+id/w_maghrib_range" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:text="০৫:১৭-০৬:৩৫" android:textSize="7.4sp" android:maxLines="1" android:includeFontPadding="false" />
+                      <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_w_maghrib" android:contentDescription="Maghrib" />
+                      <TextView android:id="@+id/w_maghrib_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="মাগরিব" android:textColor="#0A1612" android:textSize="11.5sp" android:textStyle="bold" android:maxLines="1" />
+                      <TextView android:id="@+id/w_maghrib_range" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="০৫:১৭-০৬:৩৫" android:textColor="#111827" android:textSize="8.8sp" android:textStyle="bold" android:maxLines="1" android:includeFontPadding="false" />
                   </LinearLayout>
 
                   <LinearLayout
                       android:id="@+id/w_col_isha"
                       android:layout_width="0dp"
-                      android:layout_height="wrap_content"
-                      android:minHeight="62dp"
+                      android:layout_height="match_parent"
                       android:layout_weight="1"
                       android:background="@drawable/widget_active_pill_light"
                       android:gravity="center"
                       android:orientation="vertical"
                       android:paddingStart="1dp" android:paddingEnd="1dp" android:paddingTop="5dp" android:paddingBottom="5dp">
-                      <ImageView android:layout_width="21dp" android:layout_height="21dp" android:src="@drawable/ic_w_isha" android:contentDescription="Isha" />
-                      <TextView android:id="@+id/w_isha_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="ইশা" android:textSize="11sp" android:textStyle="bold" android:maxLines="1" />
-                      <TextView android:id="@+id/w_isha_range" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:text="০৬:৩৬-০৫:১০" android:textSize="7.4sp" android:maxLines="1" android:includeFontPadding="false" />
+                      <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_w_isha" android:contentDescription="Isha" />
+                      <TextView android:id="@+id/w_isha_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="ইশা" android:textColor="#052E16" android:textSize="11.5sp" android:textStyle="bold" android:maxLines="1" />
+                      <TextView android:id="@+id/w_isha_range" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="০৬:৩৬-০৫:১০" android:textColor="#022C22" android:textSize="8.8sp" android:textStyle="bold" android:maxLines="1" android:includeFontPadding="false" />
                   </LinearLayout>
               </LinearLayout>
 
-              <!-- 4. PROGRESS BAR & 1Hz LIVE SECOND-PRECISION COUNTDOWN FOOTER -->
+              <!-- 4. PROGRESS BAR & BACKGROUND-RESILIENT CHRONOMETER COUNTDOWN FOOTER -->
               <ProgressBar
                   android:id="@+id/w_waqt_progress"
                   style="?android:attr/progressBarStyleHorizontal"
                   android:layout_width="match_parent"
-                  android:layout_height="4dp"
-                  android:layout_marginTop="6dp"
-                  android:layout_marginBottom="5dp"
+                  android:layout_height="4.5dp"
+                  android:layout_marginTop="9dp"
+                  android:layout_marginBottom="7dp"
                   android:max="100"
                   android:progress="35"
                   android:progressDrawable="@drawable/widget_progress_drawable" />
@@ -3819,37 +3534,47 @@ jobs:
                   android:background="@drawable/widget_footer_pill_light"
                   android:gravity="center"
                   android:orientation="horizontal"
-                  android:paddingStart="8dp"
-                  android:paddingEnd="8dp"
-                  android:paddingTop="5dp"
-                  android:paddingBottom="5dp">
+                  android:paddingStart="10dp"
+                  android:paddingEnd="10dp"
+                  android:paddingTop="6dp"
+                  android:paddingBottom="6dp">
 
                   <TextView
-                      android:id="@+id/w_countdown_text"
+                      android:id="@+id/w_countdown_prefix"
                       android:layout_width="wrap_content"
                       android:layout_height="wrap_content"
                       android:gravity="center"
-                      android:text="⏳ ইশা শেষ হতে বাকি : ২ঘন্টা ১৫মি. ৩০সে."
-                      android:textColor="#064E3B"
-                      android:textSize="10.5sp"
+                      android:text="⏳ ইশা শেষ হতে বাকি : "
+                      android:textColor="#052E16"
+                      android:textSize="11sp"
                       android:textStyle="bold"
                       android:maxLines="1"
                       android:ellipsize="end" />
+
+                  <Chronometer
+                      android:id="@+id/w_countdown_chrono"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:gravity="center"
+                      android:textColor="#052E16"
+                      android:textSize="11.5sp"
+                      android:textStyle="bold"
+                      android:maxLines="1" />
               </LinearLayout>
           </LinearLayout>
           EOF
           sed -i 's/^          //' "$WIDGET_LAYOUT_DIR/widget_sunnah24_unified.xml"
 
-          # Single Standard AppWidgetProviderInfo Metadata XML (Natural 4x3 full footprint on Home Screen)
+          # Single Standard AppWidgetProviderInfo Metadata XML (Resizable 4x2 to 5x3+)
           cat << 'EOF' > "$WIDGET_XML_DIR/widget_info_sunnah24.xml"
           <?xml version="1.0" encoding="utf-8"?>
           <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-              android:minWidth="250dp"
+              android:minWidth="280dp"
               android:minHeight="180dp"
-              android:targetCellWidth="4"
+              android:targetCellWidth="5"
               android:targetCellHeight="3"
-              android:minResizeWidth="220dp"
-              android:minResizeHeight="155dp"
+              android:minResizeWidth="240dp"
+              android:minResizeHeight="150dp"
               android:resizeMode="horizontal|vertical"
               android:updatePeriodMillis="1800000"
               android:initialLayout="@layout/widget_sunnah24_unified"
@@ -3867,10 +3592,10 @@ jobs:
           EOF
           sed -i 's/^          //' "$WIDGET_VALUES_DIR/widget_strings.xml"
 
-          # Register AppWidgetProvider + Tick/Transition/Manual-Refresh Receiver in AndroidManifest.xml
+          # Register Single AppWidgetProvider + Background Tick/Boot/UserPresent Receiver in AndroidManifest.xml
           if [ -f "$MANIFEST_FILE" ]; then
             if ! grep -q "Sunnah24WidgetProvider" "$MANIFEST_FILE"; then
-              sed -i '/<\/application>/i               <receiver                  android:name="com.mkrweb.sunnah24.widget.Sunnah24WidgetProvider"                  android:exported="true"                  android:label="সুন্নাহ ২৪ • Sunnah 24">                  <intent-filter>                      <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />                  </intent-filter>                  <meta-data                      android:name="android.appwidget.provider"                      android:resource="@xml/widget_info_sunnah24" />              </receiver>              <receiver                  android:name="com.mkrweb.sunnah24.widget.Sunnah24WidgetTickReceiver"                  android:exported="false">                  <intent-filter>                      <action android:name="com.mkrweb.sunnah24.ACTION_WIDGET_TICK" />                      <action android:name="com.mkrweb.sunnah24.ACTION_WIDGET_REFRESH" />                      <action android:name="com.mkrweb.sunnah24.ACTION_WIDGET_MANUAL_REFRESH" />                      <action android:name="com.mkrweb.sunnah24.ACTION_WIDGET_SELECT_WAQT" />                      <action android:name="com.mkrweb.sunnah24.ACTION_WIDGET_TOGGLE_TIMER" />                      <action android:name="com.mkrweb.sunnah24.ACTION_WIDGET_TOGGLE_THEME" />                      <action android:name="android.intent.action.TIME_SET" />                      <action android:name="android.intent.action.TIMEZONE_CHANGED" />                      <action android:name="android.intent.action.DATE_CHANGED" />                      <action android:name="android.intent.action.BOOT_COMPLETED" />                  </intent-filter>              </receiver>' "$MANIFEST_FILE"
+              sed -i '/<\/application>/i               <receiver                  android:name="com.mkrweb.sunnah24.widget.Sunnah24WidgetProvider"                  android:exported="true"                  android:label="সুন্নাহ ২৪ • Sunnah 24">                  <intent-filter>                      <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />                  </intent-filter>                  <meta-data                      android:name="android.appwidget.provider"                      android:resource="@xml/widget_info_sunnah24" />              </receiver>              <receiver                  android:name="com.mkrweb.sunnah24.widget.Sunnah24WidgetTickReceiver"                  android:exported="true">                  <intent-filter>                      <action android:name="com.mkrweb.sunnah24.ACTION_WIDGET_TICK" />                      <action android:name="com.mkrweb.sunnah24.ACTION_WIDGET_REFRESH" />                      <action android:name="com.mkrweb.sunnah24.ACTION_WIDGET_SELECT_WAQT" />                      <action android:name="com.mkrweb.sunnah24.ACTION_WIDGET_TOGGLE_TIMER" />                      <action android:name="com.mkrweb.sunnah24.ACTION_WIDGET_TOGGLE_THEME" />                      <action android:name="android.intent.action.TIME_SET" />                      <action android:name="android.intent.action.TIMEZONE_CHANGED" />                      <action android:name="android.intent.action.DATE_CHANGED" />                      <action android:name="android.intent.action.BOOT_COMPLETED" />                      <action android:name="android.intent.action.USER_PRESENT" />                      <action android:name="android.intent.action.SCREEN_ON" />                  </intent-filter>              </receiver>' "$MANIFEST_FILE"
             fi
           fi
 
