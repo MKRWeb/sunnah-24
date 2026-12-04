@@ -1548,9 +1548,6 @@ jobs:
               private volatile File pendingResumeApk = null;
               private volatile String pendingResumeSha256 = "";
               private volatile String lastNotifiedVersionTag = "";
-              private volatile String pendingNotifTag = "";
-              private volatile String pendingNotifTitle = "";
-              private volatile String pendingNotifBody = "";
 
               private final BroadcastReceiver downloadCompleteReceiver = new BroadcastReceiver() {
                   @Override
@@ -1657,25 +1654,6 @@ jobs:
                       String expectedHash = pendingResumeSha256;
                       pendingResumeSha256 = "";
                       verifyAndLaunchInstaller(resumeCandidate, -1L, expectedHash);
-                  }
-              }
-
-              @Override
-              public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
-                  super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-                  if (requestCode == REQ_POST_NOTIFICATIONS
-                      && grantResults != null
-                      && grantResults.length > 0
-                      && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                      String tag = pendingNotifTag;
-                      if (tag != null && !tag.isEmpty()) {
-                          String title = pendingNotifTitle;
-                          String body = pendingNotifBody;
-                          pendingNotifTag = "";
-                          pendingNotifTitle = "";
-                          pendingNotifBody = "";
-                          new SnapTubeStyleApkBridge().showUpdateNotification(tag, title, body);
-                      }
                   }
               }
 
@@ -2022,9 +2000,6 @@ jobs:
                       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
                           && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
                           != PackageManager.PERMISSION_GRANTED) {
-                          pendingNotifTag = cleanTag;
-                          pendingNotifTitle = title != null ? title : "";
-                          pendingNotifBody = body != null ? body : "";
                           return;
                       }
 
