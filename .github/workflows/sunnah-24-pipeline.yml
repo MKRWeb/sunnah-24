@@ -1942,6 +1942,20 @@ jobs:
                       }
                   }
               }
+
+              @Override
+              public void onResume() {
+                  super.onResume();
+                  com.mkrweb.sunnah24.widget.Sunnah24WidgetEngine.setAppForeground(getApplicationContext(), true);
+                  com.mkrweb.sunnah24.widget.Sunnah24WidgetEngine.refreshAllWidgets(getApplicationContext());
+                  com.mkrweb.sunnah24.widget.Sunnah24WidgetEngine.scheduleNextExactTransitionAndTick(getApplicationContext());
+              }
+
+              @Override
+              public void onPause() {
+                  super.onPause();
+                  com.mkrweb.sunnah24.widget.Sunnah24WidgetEngine.setAppForeground(getApplicationContext(), false);
+              }
           }
           REL_JAVA_EOF
           sed -i 's/^          //' "$PLAYSTORE_JAVA_DIR/MainActivity.java"
@@ -2174,9 +2188,17 @@ jobs:
 
 
               @Override
+              public void onPause() {
+                  super.onPause();
+                  com.mkrweb.sunnah24.widget.Sunnah24WidgetEngine.setAppForeground(getApplicationContext(), false);
+              }
+
+              @Override
               public void onResume() {
                   super.onResume();
+                  com.mkrweb.sunnah24.widget.Sunnah24WidgetEngine.setAppForeground(getApplicationContext(), true);
                   com.mkrweb.sunnah24.widget.Sunnah24WidgetEngine.refreshAllWidgets(getApplicationContext());
+                  com.mkrweb.sunnah24.widget.Sunnah24WidgetEngine.scheduleNextExactTransitionAndTick(getApplicationContext());
                   if (this.bridge != null && this.bridge.getWebView() != null) {
                       this.bridge.getWebView().postDelayed(() -> {
                           if (this.bridge != null && this.bridge.getWebView() != null) {
@@ -2970,10 +2992,22 @@ jobs:
 
               private static final android.os.Handler LIVE_TICK_HANDLER = new android.os.Handler(android.os.Looper.getMainLooper());
               private static volatile Runnable activeLiveTickRunnable = null;
+              private static volatile boolean isAppForeground = false;
 
-
-              private static void ensureInProcessSecondTicker(final Context context) {
+              public static void setAppForeground(Context context, boolean foreground) {
+                  isAppForeground = foreground;
                   if (context == null) return;
+                  if (foreground && hasAnyActiveWidget(context)) {
+                      ensureForegroundUiSync(context);
+                  } else if (!foreground && activeLiveTickRunnable != null) {
+                      LIVE_TICK_HANDLER.removeCallbacks(activeLiveTickRunnable);
+                      activeLiveTickRunnable = null;
+                  }
+              }
+
+              // Runs ONLY while host Activity is in foreground (zero background RAN/CPU wakeups)
+              private static void ensureForegroundUiSync(final Context context) {
+                  if (context == null || !isAppForeground) return;
                   final Context appCtx = context.getApplicationContext();
                   if (activeLiveTickRunnable != null) {
                       LIVE_TICK_HANDLER.removeCallbacks(activeLiveTickRunnable);
@@ -2981,17 +3015,17 @@ jobs:
                   activeLiveTickRunnable = new Runnable() {
                       @Override
                       public void run() {
-                          if (!hasAnyActiveWidget(appCtx)) {
+                          if (!isAppForeground || !hasAnyActiveWidget(appCtx)) {
                               activeLiveTickRunnable = null;
                               return;
                           }
                           refreshAllWidgets(appCtx);
                           long delayMs = 1000L - (System.currentTimeMillis() % 1000L) + 15L;
-                          LIVE_TICK_HANDLER.postDelayed(this, Math.max(200L, delayMs));
+                          LIVE_TICK_HANDLER.postDelayed(this, Math.max(250L, delayMs));
                       }
                   };
                   long initialDelay = 1000L - (System.currentTimeMillis() % 1000L) + 15L;
-                  LIVE_TICK_HANDLER.postDelayed(activeLiveTickRunnable, Math.max(200L, initialDelay));
+                  LIVE_TICK_HANDLER.postDelayed(activeLiveTickRunnable, Math.max(250L, initialDelay));
               }
 
 
@@ -3143,8 +3177,10 @@ jobs:
 
 
 
+                  // Always cancel legacy 1-second tick alarm so background RAN/CPU is never woken every second
+                  am.cancel(tickPi);
+
                   if (!hasAnyActiveWidget(context)) {
-                      am.cancel(tickPi);
                       am.cancel(boundaryPi);
                       if (activeLiveTickRunnable != null) {
                           LIVE_TICK_HANDLER.removeCallbacks(activeLiveTickRunnable);
@@ -3153,46 +3189,15 @@ jobs:
                       return;
                   }
 
-
-                  ensureInProcessSecondTicker(context);
-
-
-
-
-                  long nowMs = System.currentTimeMillis();
-                  long nextTickMs = (((nowMs / 1000L) + 1L) * 1000L + 15L);
-
-
-                  try {
-                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                          if (am.canScheduleExactAlarms()) {
-                              am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, nextTickMs, tickPi);
-                          } else {
-                              am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, nextTickMs, tickPi);
-                          }
-                      } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                          am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, nextTickMs, tickPi);
-                      } else {
-                          am.setExact(AlarmManager.RTC_WAKEUP, nextTickMs, tickPi);
-                      }
-                  } catch (Exception ignored) {
-                      try {
-                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                              am.setAndAllowWhileIdle(AlarmManager.RTC, nextTickMs, tickPi);
-                          } else {
-                              am.set(AlarmManager.RTC, nextTickMs, tickPi);
-                          }
-                      } catch (Exception ignored2) {
-                      }
+                  if (isAppForeground) {
+                      ensureForegroundUiSync(context);
                   }
 
-
-
-
+                  long nowMs = System.currentTimeMillis();
                   try {
                       JSONObject s = loadOrComputeState(context);
                       long nextBoundaryEpochMs = s.optLong("nextTransitionEpochMs", 0L);
-                      if (nextBoundaryEpochMs > nowMs + 1000L) {
+                      if (nextBoundaryEpochMs > nowMs + 500L) {
                           long triggerAt = nextBoundaryEpochMs + 250L;
                           if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                               if (am.canScheduleExactAlarms()) {
@@ -4162,7 +4167,12 @@ jobs:
 
 
 
-                      rv.setTextViewText(R.id.w_countdown_value, s.optString("formattedCountdownValue", ""));
+                      long chronoBase = s.optLong("chronoBaseElapsedRealtime", SystemClock.elapsedRealtime());
+                      boolean isCountDown = s.optBoolean("chronoCountDown", true);
+                      rv.setChronometer(R.id.w_countdown_value, chronoBase, null, true);
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                          rv.setChronometerCountDown(R.id.w_countdown_value, isCountDown);
+                      }
                       rv.setTextColor(R.id.w_countdown_value, footerTextColor);
 
 
@@ -4963,12 +4973,11 @@ jobs:
 
 
 
-                  <TextView
+                  <Chronometer
                       android:id="@+id/w_countdown_value"
                       android:layout_width="wrap_content"
                       android:layout_height="wrap_content"
                       android:gravity="center"
-                      android:text="১৮মি. ৪৫সে."
                       android:textColor="#052E16"
                       android:textSize="11.2sp"
                       android:textStyle="bold"
@@ -5307,3 +5316,4 @@ jobs:
               sleep 4
             done
           fi
+
