@@ -2950,6 +2950,7 @@ jobs:
           import android.content.ComponentName;
           import android.content.Context;
           import android.content.Intent;
+          import android.content.IntentFilter;
           import android.content.SharedPreferences;
           import android.graphics.Color;
           import android.os.Build;
@@ -2958,11 +2959,8 @@ jobs:
           import android.widget.Toast;
           import com.mkrweb.sunnah24.MainActivity;
           import com.mkrweb.sunnah24.R;
-          import java.text.SimpleDateFormat;
           import java.util.Calendar;
-          import java.util.Date;
           import java.util.Locale;
-          import java.util.TimeZone;
           import org.json.JSONObject;
 
 
@@ -2990,13 +2988,50 @@ jobs:
               public static final String EXTRA_WAQT_KEY = "waqt_key";
 
 
+
+
               private static final android.os.Handler LIVE_TICK_HANDLER = new android.os.Handler(android.os.Looper.getMainLooper());
               private static volatile Runnable activeLiveTickRunnable = null;
               private static volatile boolean isAppForeground = false;
+              private static volatile Sunnah24WidgetTickReceiver dynamicScreenReceiver = null;
+
+
+
+
+              // Registers dynamic screen-on / user-present receiver on application context
+              // (Required on Android 8.0+ where manifest receivers do not receive implicit ACTION_SCREEN_ON)
+              public static void ensureDynamicScreenReceiverRegistered(Context context) {
+                  if (context == null) return;
+                  final Context appCtx = context.getApplicationContext();
+                  if (dynamicScreenReceiver != null) return;
+                  synchronized (Sunnah24WidgetEngine.class) {
+                      if (dynamicScreenReceiver != null) return;
+                      try {
+                          Sunnah24WidgetTickReceiver receiver = new Sunnah24WidgetTickReceiver();
+                          IntentFilter filter = new IntentFilter();
+                          filter.addAction(Intent.ACTION_SCREEN_ON);
+                          filter.addAction(Intent.ACTION_USER_PRESENT);
+                          filter.addAction(Intent.ACTION_TIME_CHANGED);
+                          filter.addAction(Intent.ACTION_TIMEZONE_CHANGED);
+                          filter.addAction(Intent.ACTION_DATE_CHANGED);
+                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                              appCtx.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED);
+                          } else {
+                              appCtx.registerReceiver(receiver, filter);
+                          }
+                          dynamicScreenReceiver = receiver;
+                      } catch (Exception ignored) {
+                      }
+                  }
+              }
+
+
+
 
               public static void setAppForeground(Context context, boolean foreground) {
                   isAppForeground = foreground;
                   if (context == null) return;
+                  ensureDynamicScreenReceiverRegistered(context);
                   if (foreground && hasAnyActiveWidget(context)) {
                       ensureForegroundUiSync(context);
                   } else if (!foreground && activeLiveTickRunnable != null) {
@@ -3004,6 +3039,9 @@ jobs:
                       activeLiveTickRunnable = null;
                   }
               }
+
+
+
 
               // Runs ONLY while host Activity is in foreground (zero background RAN/CPU wakeups)
               private static void ensureForegroundUiSync(final Context context) {
@@ -3043,8 +3081,9 @@ jobs:
 
 
               public static void handleInteractiveAction(Context context, Intent intent) {
-                  if (context == null || intent == null) return;
-                  String action = intent.getAction();
+                  if (context == null) return;
+                  ensureDynamicScreenReceiverRegistered(context);
+                  String action = intent != null ? intent.getAction() : ACTION_WIDGET_REFRESH;
                   SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
 
 
@@ -3066,11 +3105,13 @@ jobs:
                       String nextTheme = "dark".equals(curOverride) ? "light" : "dark";
                       prefs.edit().putString(KEY_WIDGET_THEME_OVERRIDE, nextTheme).apply();
                   } else if (ACTION_WIDGET_REFRESH.equals(action)) {
-                      boolean isManualRefresh = intent.getBooleanExtra("is_manual_refresh", false);
+                      boolean isManualRefresh = intent != null && intent.getBooleanExtra("is_manual_refresh", false);
                       String prevInspected = prefs.getString(KEY_INSPECTED_WAQT, "");
                       String prevThemeOverride = prefs.getString(KEY_WIDGET_THEME_OVERRIDE, "");
                       boolean hadCustomState = (prevInspected != null && !prevInspected.isEmpty())
                           || (prevThemeOverride != null && !prevThemeOverride.isEmpty());
+
+
 
 
                       prefs.edit()
@@ -3079,8 +3120,12 @@ jobs:
                           .apply();
 
 
+
+
                       refreshAllWidgets(context);
                       scheduleNextExactTransitionAndTick(context);
+
+
 
 
                       if (isManualRefresh) {
@@ -3123,6 +3168,7 @@ jobs:
 
               public static void refreshAllWidgets(Context context) {
                   if (context == null) return;
+                  ensureDynamicScreenReceiverRegistered(context);
                   AppWidgetManager mgr = AppWidgetManager.getInstance(context);
                   if (mgr == null) return;
 
@@ -3180,6 +3226,9 @@ jobs:
                   // Always cancel legacy 1-second tick alarm so background RAN/CPU is never woken every second
                   am.cancel(tickPi);
 
+
+
+
                   if (!hasAnyActiveWidget(context)) {
                       am.cancel(boundaryPi);
                       if (activeLiveTickRunnable != null) {
@@ -3189,24 +3238,31 @@ jobs:
                       return;
                   }
 
+
+
+
                   if (isAppForeground) {
                       ensureForegroundUiSync(context);
                   }
+
+
+
 
                   long nowMs = System.currentTimeMillis();
                   try {
                       JSONObject s = loadOrComputeState(context);
                       long nextBoundaryEpochMs = s.optLong("nextTransitionEpochMs", 0L);
-                      if (nextBoundaryEpochMs > nowMs + 500L) {
-                          long triggerAt = nextBoundaryEpochMs + 250L;
-                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                              if (am.canScheduleExactAlarms()) {
-                                  am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, boundaryPi);
-                              } else {
-                                  am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, boundaryPi);
-                              }
-                          } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                              am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, boundaryPi);
+                      if (nextBoundaryEpochMs > nowMs) {
+                          // Fire right at the exact boundary (+30ms guard) so the next prayer/prohibited
+                          // session starts immediately without ever crossing 00:00 into negative numbers
+                          long triggerAt = nextBoundaryEpochMs + 30L;
+                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                              // setAlarmClock() is strictly exempt from Android Doze/Standby deferral on all APIs (21-36)
+                              // and requires zero background RAM polling while guaranteeing exact-millisecond boundary wakeup
+                              PendingIntent showAppPi = buildAppLogoLaunchIntent(context);
+                              AlarmManager.AlarmClockInfo alarmClockInfo =
+                                  new AlarmManager.AlarmClockInfo(triggerAt, showAppPi);
+                              am.setAlarmClock(alarmClockInfo, boundaryPi);
                           } else {
                               am.setExact(AlarmManager.RTC_WAKEUP, triggerAt, boundaryPi);
                           }
@@ -3232,6 +3288,8 @@ jobs:
               private static PendingIntent buildBroadcastActionIntent(Context context, int reqCode, String action, String waqtKey) {
                   return buildBroadcastActionIntent(context, reqCode, action, waqtKey, false);
               }
+
+
 
 
               private static PendingIntent buildBroadcastActionIntent(Context context, int reqCode, String action, String waqtKey, boolean isManualRefresh) {
@@ -3329,9 +3387,21 @@ jobs:
                       double tzHours = hasCachedLoc ? cached.optDouble("tzHours", deviceTzHours) : deviceTzHours;
 
 
+
+
                       // Difference between selected location's wall clock and device's wall clock
                       long tzOffsetDeltaMs = Math.round((tzHours - deviceTzHours) * 3600000.0);
-                      Calendar cal = buildLocationWallClockCalendar(nowMs, hasCachedLoc, tzHours);
+
+
+
+
+                      // Sub-second boundary lookahead (+500ms) so if evaluation happens within the last
+                      // 500ms of an ending prayer/prohibited window, we transition immediately to the next
+                      // session instead of binding a Chronometer that ticks past 00:00 into negative values.
+                      long effectiveEvalMs = nowMs + 500L;
+                      Calendar cal = buildLocationWallClockCalendar(effectiveEvalMs, hasCachedLoc, tzHours);
+
+
 
 
                       int year = cal.get(Calendar.YEAR);
@@ -3405,13 +3475,15 @@ jobs:
                       }
 
 
+
+
                       boolean isCachedScheduleValid = false;
                       if (cached != null && cached.has("fajrMins") && cached.has("asrMins") && cached.has("maghribMins") && cached.has("ishaMins")) {
                           long cachedTs = cached.optLong("updatedAtEpochMs", 0L);
                           if (cachedTs > 0L) {
                               Calendar cCheck = buildLocationWallClockCalendar(cachedTs, hasCachedLoc, tzHours);
                               boolean sameAppDay = (cCheck.get(Calendar.YEAR) == year && cCheck.get(Calendar.DAY_OF_YEAR) == dayOfYear);
-                              boolean recentCrossMidnight = Math.abs(nowMs - cachedTs) < (18L * 3600000L);
+                              boolean recentCrossMidnight = Math.abs(effectiveEvalMs - cachedTs) < (18L * 3600000L);
                               if (sameAppDay || recentCrossMidnight) {
                                   isCachedScheduleValid = true;
                               }
@@ -3442,7 +3514,8 @@ jobs:
 
                       int locHour = cal.get(Calendar.HOUR_OF_DAY);
                       int locMin = cal.get(Calendar.MINUTE);
-                      int locSec = cal.get(Calendar.SECOND);
+
+
 
 
                       int nowMins = locHour * 60 + locMin;
@@ -3477,6 +3550,8 @@ jobs:
                       int winStartMins = ishaMins;
                       int winEndMins = fajrMins + 1440;
                       boolean isProhibitedNow = false;
+
+
 
 
                       if (nowMins >= fajrMins && nowMins < pSunriseStart) {
@@ -3530,6 +3605,8 @@ jobs:
                       }
 
 
+
+
                       // Start of day (00:00:00.000) in the selected timezone mapped to real epoch ms
                       Calendar appMidnight = (Calendar) cal.clone();
                       appMidnight.set(Calendar.HOUR_OF_DAY, 0);
@@ -3539,33 +3616,47 @@ jobs:
                       long midnightRealMs = appMidnight.getTimeInMillis() - tzOffsetDeltaMs;
 
 
+
+
                       long winStartEpochMs = midnightRealMs + ((long) winStartMins * 60000L);
                       long winEndEpochMs = midnightRealMs + ((long) winEndMins * 60000L);
                       if ("isha".equals(liveActiveWaqtKey) && nowMins < fajrMins) {
                           winStartEpochMs -= 86400000L;
                           winEndEpochMs -= 86400000L;
                       }
+                      // Only adopt cached window boundaries if they strictly bracket the current real time
+                      // (prevents a stale cached activeEndEpochMs <= nowMs from ever causing a negative countdown)
                       if (isCachedScheduleValid && cached != null) {
                           long cachedEndEp = cached.optLong("activeEndEpochMs", 0L);
                           long cachedStartEp = cached.optLong("activeStartEpochMs", 0L);
-                          if (cachedEndEp > nowMs && cachedEndEp < nowMs + 86400000L) {
+                          if (cachedEndEp > effectiveEvalMs && cachedEndEp < effectiveEvalMs + 86400000L
+                              && cachedStartEp > 0L && cachedStartEp <= effectiveEvalMs) {
                               winEndEpochMs = cachedEndEp;
-                              if (cachedStartEp > 0L && cachedStartEp <= nowMs) {
-                                  winStartEpochMs = cachedStartEp;
-                              }
+                              winStartEpochMs = cachedStartEp;
                           }
+                      }
+                      // Strict safety guarantee: winEndEpochMs must always lie strictly in the future
+                      if (winEndEpochMs <= effectiveEvalMs) {
+                          winEndEpochMs = effectiveEvalMs + 60000L;
                       }
                       long nextTransitionEpochMs = winEndEpochMs;
 
 
+
+
                       long totalWinMs = Math.max(1000L, winEndEpochMs - winStartEpochMs);
                       long elapsedMs = Math.max(0L, Math.min(totalWinMs, nowMs - winStartEpochMs));
-                      long remainingMs = Math.max(0L, winEndEpochMs - nowMs);
+                      // Guarantee remainingMs is never <= 0 so Chronometer never renders a "-" minus countdown
+                      long remainingMs = Math.max(1000L, winEndEpochMs - nowMs);
+
+
 
 
                       int elapsedSecs = (int) (elapsedMs / 1000L);
                       int remainingSecs = (int) (remainingMs / 1000L);
                       int progressPct = Math.max(4, Math.min(100, (int) Math.round((elapsedMs * 100.0) / totalWinMs)));
+
+
 
 
                       long elapsedRealtimeNow = SystemClock.elapsedRealtime();
@@ -3578,12 +3669,16 @@ jobs:
                       int inspectedSecs = remainingSecs;
 
 
+
+
                       if (hasManualInspection) {
                           highlightedWaqtKey = inspectedWaqt;
                           int targetStartMins = fajrMins;
                           int targetEndMins = pSunriseStart;
                           String targetName = fajrName;
                           boolean wrapsMidnight = false;
+
+
 
 
                           if ("dhuhr".equals(inspectedWaqt)) {
@@ -3606,8 +3701,12 @@ jobs:
                           }
 
 
+
+
                           long tStartMs = midnightRealMs + ((long) targetStartMins * 60000L);
                           long tEndMs = midnightRealMs + ((long) targetEndMins * 60000L);
+
+
 
 
                           if (wrapsMidnight) {
@@ -3615,19 +3714,27 @@ jobs:
                                   tStartMs -= 86400000L;
                                   tEndMs -= 86400000L;
                               }
-                          } else {
-                              if (nowMs >= tEndMs) {
-                                  tStartMs += 86400000L;
-                                  tEndMs += 86400000L;
-                              }
+                          }
+                          if (effectiveEvalMs >= tEndMs) {
+                              tStartMs += 86400000L;
+                              tEndMs += 86400000L;
                           }
 
 
-                          boolean isTargetCurrentlyActive = (nowMs >= tStartMs && nowMs < tEndMs);
+
+
+                          boolean isTargetCurrentlyActive = (effectiveEvalMs >= tStartMs && effectiveEvalMs < tEndMs);
                           long targetDiffMs = isTargetCurrentlyActive
-                              ? Math.max(0L, tEndMs - nowMs)
-                              : Math.max(0L, tStartMs - nowMs);
+                              ? Math.max(1000L, tEndMs - nowMs)
+                              : Math.max(1000L, tStartMs - nowMs);
                           int secsTarget = (int) (targetDiffMs / 1000L);
+                          // Also schedule the exact boundary alarm for whichever comes sooner (current session end or inspected target boundary)
+                          long inspectedBoundaryMs = isTargetCurrentlyActive ? tEndMs : tStartMs;
+                          if (inspectedBoundaryMs > nowMs && inspectedBoundaryMs < nextTransitionEpochMs) {
+                              nextTransitionEpochMs = inspectedBoundaryMs;
+                          }
+
+
 
 
                           inspectedSecs = secsTarget;
@@ -3752,6 +3859,8 @@ jobs:
                           : "en".equals(lang)
                           ? arabicWeekdaysEn[safeDow]
                           : arabicWeekdaysBn[safeDow];
+
+
 
 
                       // Gregorian Date-Month-Year Line (deterministic localized Day Month Year from `cal`)
@@ -4061,10 +4170,14 @@ jobs:
                       rv.setTextColor(R.id.w_hijri_days, primaryText);
 
 
+
+
                       String arDay = s.optString("arabicWeekdayLine", "");
                       if (arDay.isEmpty()) arDay = s.optString("arabicDayInBangla", "");
                       rv.setTextViewText(R.id.w_arabic_date, arDay);
                       rv.setTextColor(R.id.w_arabic_date, accentText);
+
+
 
 
                       rv.setTextViewText(R.id.w_location_pill, s.optString("locationName"));
@@ -4167,7 +4280,7 @@ jobs:
 
 
 
-                      long chronoBase = s.optLong("chronoBaseElapsedRealtime", SystemClock.elapsedRealtime());
+                      long chronoBase = s.optLong("chronoBaseElapsedRealtime", SystemClock.elapsedRealtime() + 1000L);
                       boolean isCountDown = s.optBoolean("chronoCountDown", true);
                       rv.setChronometer(R.id.w_countdown_value, chronoBase, null, true);
                       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
@@ -4193,6 +4306,8 @@ jobs:
 
                       mgr.updateAppWidget(appWidgetId, rv);
                   }
+                  // Self-heal exact boundary alarm on every widget draw so transitions never miss
+                  scheduleNextExactTransitionAndTick(context);
               }
           }
           WIDGET_ENGINE_EOF
@@ -4217,6 +4332,7 @@ jobs:
           public class Sunnah24WidgetProvider extends AppWidgetProvider {
               @Override
               public void onUpdate(Context context, AppWidgetManager appWidgetManager, int[] appWidgetIds) {
+                  Sunnah24WidgetEngine.ensureDynamicScreenReceiverRegistered(context);
                   Sunnah24WidgetEngine.updateUnifiedWidgets(context, appWidgetManager, appWidgetIds);
                   Sunnah24WidgetEngine.scheduleNextExactTransitionAndTick(context);
               }
@@ -4227,6 +4343,7 @@ jobs:
               @Override
               public void onEnabled(Context context) {
                   super.onEnabled(context);
+                  Sunnah24WidgetEngine.ensureDynamicScreenReceiverRegistered(context);
                   Sunnah24WidgetEngine.refreshAllWidgets(context);
                   Sunnah24WidgetEngine.scheduleNextExactTransitionAndTick(context);
               }
@@ -4263,11 +4380,23 @@ jobs:
               @Override
               public void onReceive(Context context, Intent intent) {
                   if (context == null) return;
+                  Sunnah24WidgetEngine.ensureDynamicScreenReceiverRegistered(context);
+                  String action = intent != null ? intent.getAction() : null;
+                  if (Intent.ACTION_SCREEN_ON.equals(action)
+                      || Intent.ACTION_USER_PRESENT.equals(action)
+                      || Intent.ACTION_TIME_CHANGED.equals(action)
+                      || Intent.ACTION_TIMEZONE_CHANGED.equals(action)
+                      || Intent.ACTION_DATE_CHANGED.equals(action)
+                      || Intent.ACTION_BOOT_COMPLETED.equals(action)) {
+                      Sunnah24WidgetEngine.refreshAllWidgets(context);
+                      Sunnah24WidgetEngine.scheduleNextExactTransitionAndTick(context);
+                      return;
+                  }
                   Sunnah24WidgetEngine.handleInteractiveAction(context, intent);
               }
           }
           WIDGET_TICK_EOF
-          sed -i 's/^          //' "$WIDGET_JAVA_DIR/Sunnah24WidgetTickReceiver.java"
+          sed -i 's/^          //' "$WIDGET_JAVA_DIR/Sunnah24WidgetTickReceiver.java" 
 
 
 
@@ -5316,4 +5445,5 @@ jobs:
               sleep 4
             done
           fi
+
 
