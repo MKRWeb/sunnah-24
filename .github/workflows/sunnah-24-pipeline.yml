@@ -555,7 +555,7 @@ jobs:
                   }
                 } catch (_) {}
               }
-              return "4.6.0";
+              return "4.7.0";
             }
 
 
@@ -1535,7 +1535,7 @@ jobs:
               defaultConfig {
                   targetSdk 36
                   versionCode Integer.parseInt(System.getenv("VERSION_CODE") ?: "2100")
-                  versionName System.getenv("VERSION_NAME") ?: "4.6.0"
+                  versionName System.getenv("VERSION_NAME") ?: "4.7.0"
               }
               flavorDimensions += "distribution"
               productFlavors {
@@ -1557,12 +1557,17 @@ jobs:
                       enableV3Signing true
                   }
               }
+              packaging {
+                  jniLibs {
+                      useLegacyPackaging = false
+                  }
+              }
               buildTypes {
                   release {
                       debuggable false
                       signingConfig signingConfigs.release
-                      minifyEnabled false
-                      shrinkResources false
+                      minifyEnabled true
+                      shrinkResources true
                       proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
                       ndk {
                           debugSymbolLevel 'FULL'
@@ -1587,7 +1592,10 @@ jobs:
               @android.webkit.JavascriptInterface <methods>;
           }
           -keep class com.mkrweb.sunnah24.** { *; }
+          -keep class com.mkrweb.sunnah24.widget.** { *; }
           -keep class com.getcapacitor.** { *; }
+          -keep class org.json.** { *; }
+          -dontwarn com.getcapacitor.**
           PROGUARD_EOF
             sed -i 's/^          //' "$PROGUARD_FILE"
           fi
@@ -1649,7 +1657,7 @@ jobs:
             sed -i '/REQUEST_INSTALL_PACKAGES/d' "$MANIFEST_FILE" || true
             sed -i '/READ_EXTERNAL_STORAGE/d' "$MANIFEST_FILE" || true
             sed -i '/WRITE_EXTERNAL_STORAGE/d' "$MANIFEST_FILE" || true
-            sed -i '/<\/manifest>/i \    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove" />\n    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove" />\n    <uses-permission android:name="android.permission.AD_ID" tools:node="remove" />\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />\n    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />' "$MANIFEST_FILE"
+            sed -i '/<\/manifest>/i \    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove" />\n    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove" />\n    <uses-permission android:name="android.permission.AD_ID" tools:node="remove" />\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />' "$MANIFEST_FILE"
           fi
 
 
@@ -1666,6 +1674,20 @@ jobs:
           </manifest>
           EOF
           sed -i 's/^          //' "$SIDELOAD_MANIFEST_DIR/AndroidManifest.xml"
+
+          # Play Store Flavor Manifest: explicitly strip restricted permissions from AAB
+          PLAYSTORE_MANIFEST_DIR="android/app/src/playstore"
+          mkdir -p "$PLAYSTORE_MANIFEST_DIR"
+          cat << 'EOF' > "$PLAYSTORE_MANIFEST_DIR/AndroidManifest.xml"
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+              xmlns:tools="http://schemas.android.com/tools">
+              <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" tools:node="remove" />
+              <uses-permission android:name="android.permission.USE_EXACT_ALARM" tools:node="remove" />
+              <uses-permission android:name="android.permission.AD_ID" tools:node="remove" />
+          </manifest>
+          EOF
+          sed -i 's/^          //' "$PLAYSTORE_MANIFEST_DIR/AndroidManifest.xml"
 
 
 
@@ -1862,7 +1884,7 @@ jobs:
                           PackageInfo pInfo = getPackageManager().getPackageInfo(getPackageName(), 0);
                           return pInfo.versionName;
                       } catch (Exception e) {
-                          return "4.6.0";
+                          return "4.7.0";
                       }
                   }
 
@@ -2769,7 +2791,7 @@ jobs:
                           PackageInfo info = getPackageManager().getPackageInfo(getPackageName(), 0);
                           return info.versionName != null ? info.versionName : "4.6.0";
                       } catch (Exception e) {
-                          return "4.6.0";
+                          return "4.7.0";
                       }
                   }
 
@@ -5027,7 +5049,7 @@ jobs:
           # Register Single AppWidgetProvider + Background Tick/Boot/UserPresent Receiver in AndroidManifest.xml
           if [ -f "$MANIFEST_FILE" ]; then
             if ! grep -q "Sunnah24WidgetProvider" "$MANIFEST_FILE"; then
-              sed -i '/<\/application>/i               <receiver                  android:name="com.mkrweb.sunnah24.widget.Sunnah24WidgetProvider"                  android:exported="true"                  android:label="সুন্নাহ ২৪ • Sunnah 24">                  <intent-filter>                      <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />                  </intent-filter>                  <meta-data                      android:name="android.appwidget.provider"                      android:resource="@xml/widget_info_sunnah24" />              </receiver>              <receiver                  android:name="com.mkrweb.sunnah24.widget.Sunnah24WidgetTickReceiver"                  android:exported="true">                  <intent-filter>                      <action android:name="com.mkrweb.sunnah24.ACTION_WIDGET_TICK" />                      <action android:name="com.mkrweb.sunnah24.ACTION_WIDGET_REFRESH" />                      <action android:name="com.mkrweb.sunnah24.ACTION_WIDGET_SELECT_WAQT" />                      <action android:name="com.mkrweb.sunnah24.ACTION_WIDGET_TOGGLE_TIMER" />                      <action android:name="com.mkrweb.sunnah24.ACTION_WIDGET_TOGGLE_THEME" />                      <action android:name="android.intent.action.TIME_SET" />                      <action android:name="android.intent.action.TIMEZONE_CHANGED" />                      <action android:name="android.intent.action.DATE_CHANGED" />                      <action android:name="android.intent.action.BOOT_COMPLETED" />                      <action android:name="android.intent.action.USER_PRESENT" />                      <action android:name="android.intent.action.SCREEN_ON" />                      <action android:name="android.intent.action.SCREEN_OFF" />                  </intent-filter>              </receiver>' "$MANIFEST_FILE"
+              sed -i '/<\/application>/i               <receiver                  android:name="com.mkrweb.sunnah24.widget.Sunnah24WidgetProvider"                  android:exported="true"                  android:label="সুন্নাহ ২৪ • Sunnah 24">                  <intent-filter>                      <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />                  </intent-filter>                  <meta-data                      android:name="android.appwidget.provider"                      android:resource="@xml/widget_info_sunnah24" />              </receiver>              <receiver                  android:name="com.mkrweb.sunnah24.widget.Sunnah24WidgetTickReceiver"                  android:exported="true">                  <intent-filter>                      <action android:name="com.mkrweb.sunnah24.ACTION_WIDGET_TICK" />                      <action android:name="com.mkrweb.sunnah24.ACTION_WIDGET_REFRESH" />                      <action android:name="com.mkrweb.sunnah24.ACTION_WIDGET_SELECT_WAQT" />                      <action android:name="com.mkrweb.sunnah24.ACTION_WIDGET_TOGGLE_TIMER" />                      <action android:name="com.mkrweb.sunnah24.ACTION_WIDGET_TOGGLE_THEME" />                      <action android:name="android.intent.action.TIME_SET" />                      <action android:name="android.intent.action.TIMEZONE_CHANGED" />                      <action android:name="android.intent.action.DATE_CHANGED" />                      <action android:name="android.intent.action.BOOT_COMPLETED" />                      <action android:name="android.intent.action.USER_PRESENT" />                      </intent-filter>              </receiver>' "$MANIFEST_FILE"
             fi
           fi
 
@@ -5316,5 +5338,6 @@ jobs:
               sleep 4
             done
           fi
+
 
 
