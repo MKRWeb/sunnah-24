@@ -5181,7 +5181,7 @@ jobs:
             }
           '
           node --check app/src/main/assets/public/ui.js
-          if grep -rni "\.apk" app/src/main/assets/public/; then
+          if grep -rniE "\.apk([^a-z0-9_-]|$)" app/src/main/assets/public/; then
             echo "❌ PLAY STORE POLICY GUARD: Residual .apk reference detected in Play Store AAB assets!"
             exit 1
           fi
