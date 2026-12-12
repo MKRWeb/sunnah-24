@@ -10,9 +10,9 @@
 
 <br>
 
-[![Live Web App](https://img.shields.io/badge/🌐_Live_PWA-Launch_App-065f46?style=for-the-badge&labelColor=052e16)](https://sunnah-24.github.io/sunnah24/)
-[![Download APK](https://img.shields.io/github/v/release/Sunnah-24/sunnah24?style=for-the-badge&label=📲_Android_Release&color=b45309&labelColor=052e16)](https://github.com/Sunnah-24/sunnah24/releases/latest)
-[![Privacy Policy](https://img.shields.io/badge/🛡️_Privacy-Zero_Tracking-0f766e?style=for-the-badge&labelColor=052e16)](https://sunnah-24.github.io/sunnah24/privacy.html)
+[![Live Web App](https://img.shields.io/badge/🌐_Live_PWA-Launch_App-065f46?style=for-the-badge&labelColor=052e16)](https://mkrweb.github.io/sunnah-24/)
+[![Download APK](https://img.shields.io/github/v/release/MKRWeb/sunnah-24?style=for-the-badge&label=📲_Android_Release&color=b45309&labelColor=052e16)](https://github.com/MKRWeb/sunnah-24/releases/latest)
+[![Privacy Policy](https://img.shields.io/badge/🛡️_Privacy-Zero_Tracking-0f766e?style=for-the-badge&labelColor=052e16)](https://mkrweb.github.io/sunnah-24/privacy.html)
 [![License](https://img.shields.io/badge/⚖️_License-AGPLv3-475569?style=for-the-badge&labelColor=052e16)](#license)
 
 </div>
@@ -56,3 +56,4 @@ sunnah24/
 │       └── locations-data.js    # Location presets & coordinates
 └── .github/workflows/
     └── sunnah-24-pipeline.yml   # Automated Pages deploy + signed APK & AAB build
+
