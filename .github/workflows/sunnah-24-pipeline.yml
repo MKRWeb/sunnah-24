@@ -1427,43 +1427,25 @@ jobs:
 
 
 
-      - name: 5. Prepare Release Keystore (Encrypted Secrets First + Safe Existing Repo Keystore Fallback)
+      - name: 5. Prepare Release Keystore (Strict Encrypted GitHub Secrets Only — Zero Repo Keystore)
         run: |
-          mkdir -p signing
-          KEYSTORE_FILE="$PWD/signing/sunnah24-release.keystore"
-
-
-
-
-          if [ -n "$KEYSTORE_BASE64" ]; then
-            if [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
-              echo "❌ SECURITY ERROR: KEYSTORE_BASE64 is set, but KEYSTORE_PASSWORD, KEY_ALIAS, or KEY_PASSWORD is missing."
-              exit 1
-            fi
-            printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$KEYSTORE_FILE"
-            if [ ! -s "$KEYSTORE_FILE" ]; then
-              echo "❌ SECURITY ERROR: Decoded KEYSTORE_BASE64 is empty or invalid Base64."
-              exit 1
-            fi
-            KS_PASS="$KEYSTORE_PASSWORD"
-            K_ALIAS="$KEY_ALIAS"
-            K_PASS="$KEY_PASSWORD"
-            echo "✅ Decoded release keystore from encrypted GitHub Secrets."
-          elif [ -f "sunnah24-release.keystore" ]; then
-            cp -f "sunnah24-release.keystore" "$KEYSTORE_FILE"
-            KS_PASS="${KEYSTORE_PASSWORD:-sunnah24pass}"
-            K_ALIAS="${KEY_ALIAS:-sunnah24}"
-            K_PASS="${KEY_PASSWORD:-sunnah24pass}"
-            echo "ℹ️ Using existing repository root sunnah24-release.keystore."
-          elif [ -f "$KEYSTORE_FILE" ]; then
-            KS_PASS="${KEYSTORE_PASSWORD:-sunnah24pass}"
-            K_ALIAS="${KEY_ALIAS:-sunnah24}"
-            K_PASS="${KEY_PASSWORD:-sunnah24pass}"
-            echo "ℹ️ Using existing signing/sunnah24-release.keystore."
-          else
-            echo "❌ SECURITY ERROR: No release keystore found in KEYSTORE_BASE64 secret or repository."
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "❌ SECURITY ERROR: Missing required signing secrets (KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD)."
+            echo "   Generate a fresh private Upload Keystore locally and store it ONLY in GitHub Actions Secrets."
             exit 1
           fi
+
+          KEYSTORE_FILE="${RUNNER_TEMP:-/tmp}/sunnah24-upload-release.keystore"
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$KEYSTORE_FILE"
+          if [ ! -s "$KEYSTORE_FILE" ]; then
+            echo "❌ SECURITY ERROR: Decoded KEYSTORE_BASE64 is empty or invalid Base64."
+            exit 1
+          fi
+          chmod 600 "$KEYSTORE_FILE"
+          KS_PASS="$KEYSTORE_PASSWORD"
+          K_ALIAS="$KEY_ALIAS"
+          K_PASS="$KEY_PASSWORD"
+          echo "✅ Decoded private release keystore from encrypted GitHub Secrets." 
 
 
 
@@ -1640,10 +1622,33 @@ jobs:
 
 
 
-          rm -f "$RES_DIR/drawable/ic_launcher_background.xml"
-          rm -f "$RES_DIR/drawable/ic_launcher_foreground.xml"
-          rm -f "$RES_DIR/drawable-v24/ic_launcher_foreground.xml"
-          rm -rf "$RES_DIR/mipmap-anydpi-v26"
+          # Generate full-bleed Android 13-16 Adaptive Icons (eliminates white border/frame)
+          mkdir -p "$RES_DIR/drawable" "$RES_DIR/mipmap-anydpi-v26"
+          rm -f "$RES_DIR/drawable/ic_launcher_foreground.xml" "$RES_DIR/drawable-v24/ic_launcher_foreground.xml"
+          cat << 'ICON_BG_EOF' > "$RES_DIR/drawable/ic_launcher_background.xml"
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <solid android:color="#064E3B" />
+          </shape>
+          ICON_BG_EOF
+          sed -i 's/^          //' "$RES_DIR/drawable/ic_launcher_background.xml"
+
+          for folder in "${!SIZES[@]}"; do
+            size=${SIZES[$folder]}
+            fg_inner=$(( size * 72 / 100 ))
+            rsvg-convert -w $fg_inner -h $fg_inner www/icon.svg -o /tmp/s24_fg_inner.png
+            convert -size "${size}x${size}" xc:none /tmp/s24_fg_inner.png -gravity center -composite "$RES_DIR/$folder/ic_launcher_foreground.png"
+          done
+
+          cat << 'ADAPTIVE_XML_EOF' > "$RES_DIR/mipmap-anydpi-v26/ic_launcher.xml"
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@drawable/ic_launcher_background" />
+              <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+          </adaptive-icon>
+          ADAPTIVE_XML_EOF
+          sed -i 's/^          //' "$RES_DIR/mipmap-anydpi-v26/ic_launcher.xml"
+          cp -f "$RES_DIR/mipmap-anydpi-v26/ic_launcher.xml" "$RES_DIR/mipmap-anydpi-v26/ic_launcher_round.xml" 
 
 
 
@@ -5155,11 +5160,32 @@ jobs:
 
 
 
-          # Remove sideload-only s24_apk_ota_manager.js from Play Store assets before building Play Store AAB
+          # Play Store Flavor Sanitization (runs AFTER assembleSideloadRelease so Sideload APK stays 100% intact):
+          # 1. Remove sideload-only OTA manager script from Play Store assets
           rm -f app/src/main/assets/public/s24_apk_ota_manager.js ../www/s24_apk_ota_manager.js
-          if [ -f "app/src/main/assets/public/index.html" ]; then
-            sed -i '/s24_apk_ota_manager.js/d' app/src/main/assets/public/index.html || true
+          # 2. Strip hardcoded .apk download button from Play Store index.html and .apk release fetcher from ui.js
+          node -e '
+            const fs = require("fs");
+            const idxPath = "app/src/main/assets/public/index.html";
+            if (fs.existsSync(idxPath)) {
+              let html = fs.readFileSync(idxPath, "utf8");
+              html = html.replace(/<script[^>]*s24_apk_ota_manager\.js[^>]*><\/script>/gi, "");
+              html = html.replace(/<a\s+id="web-apk-download-btn"[\s\S]*?<\/a>/gi, "");
+              fs.writeFileSync(idxPath, html, "utf8");
+            }
+            const uiPath = "app/src/main/assets/public/ui.js";
+            if (fs.existsSync(uiPath)) {
+              let js = fs.readFileSync(uiPath, "utf8");
+              js = js.replace(/function initWebsiteOnlyApkInstaller\(\)\s*\{[\s\S]*?^\}/m, "function initWebsiteOnlyApkInstaller() {}");
+              fs.writeFileSync(uiPath, js, "utf8");
+            }
+          '
+          node --check app/src/main/assets/public/ui.js
+          if grep -rni "\.apk" app/src/main/assets/public/; then
+            echo "❌ PLAY STORE POLICY GUARD: Residual .apk reference detected in Play Store AAB assets!"
+            exit 1
           fi
+          echo "✅ Play Store AAB assets verified: zero .apk download/OTA references." 
 
 
 
@@ -5338,6 +5364,7 @@ jobs:
               sleep 4
             done
           fi
+
 
 
 
