@@ -3096,13 +3096,16 @@ jobs:
                       boolean isManualRefresh = intent.getBooleanExtra("is_manual_refresh", false);
                       String prevInspected = prefs.getString(KEY_INSPECTED_WAQT, "");
                       String prevThemeOverride = prefs.getString(KEY_WIDGET_THEME_OVERRIDE, "");
+                      int prevTimerMode = prefs.getInt(KEY_COUNTDOWN_MODE, 0);
                       boolean hadCustomState = (prevInspected != null && !prevInspected.isEmpty())
-                          || (prevThemeOverride != null && !prevThemeOverride.isEmpty());
+                          || (prevThemeOverride != null && !prevThemeOverride.isEmpty())
+                          || (prevTimerMode != 0);
 
 
                       prefs.edit()
                           .putString(KEY_INSPECTED_WAQT, "")
                           .putString(KEY_WIDGET_THEME_OVERRIDE, "")
+                          .putInt(KEY_COUNTDOWN_MODE, 0)
                           .apply();
 
 
@@ -5364,6 +5367,7 @@ jobs:
               sleep 4
             done
           fi
+
 
 
 
