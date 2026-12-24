@@ -3227,19 +3227,30 @@ jobs:
                   try {
                       JSONObject s = loadOrComputeState(context);
                       long nextBoundaryEpochMs = s.optLong("nextTransitionEpochMs", 0L);
-                      if (nextBoundaryEpochMs > nowMs + 500L) {
-                          long triggerAt = nextBoundaryEpochMs + 250L;
-                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                              if (am.canScheduleExactAlarms()) {
-                                  am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, boundaryPi);
-                              } else {
-                                  am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, boundaryPi);
-                              }
-                          } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                      // Always guarantee a valid future trigger (never leave widget without a scheduled transition)
+                      long triggerAt = (nextBoundaryEpochMs > nowMs + 500L)
+                          ? (nextBoundaryEpochMs + 200L)
+                          : (nowMs + 5000L);
+
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                          if (am.canScheduleExactAlarms()) {
                               am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, boundaryPi);
                           } else {
-                              am.setExact(AlarmManager.RTC_WAKEUP, triggerAt, boundaryPi);
+                              // Best-effort tight window when SCHEDULE_EXACT_ALARM is not granted by user
+                              am.setWindow(AlarmManager.RTC_WAKEUP, triggerAt, 5000L, boundaryPi);
                           }
+                      } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                          am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, boundaryPi);
+                      } else {
+                          am.setExact(AlarmManager.RTC_WAKEUP, triggerAt, boundaryPi);
+                      }
+
+                      // Self-healing 15-minute inexact heartbeat (keeps ProgressBar & Chronometer synced even in Doze)
+                      long heartbeatAt = nowMs + 900000L;
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                          am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, heartbeatAt, tickPi);
+                      } else {
+                          am.set(AlarmManager.RTC_WAKEUP, heartbeatAt, tickPi);
                       }
                   } catch (Exception ignored) {
                   }
@@ -3575,16 +3586,8 @@ jobs:
                           winStartEpochMs -= 86400000L;
                           winEndEpochMs -= 86400000L;
                       }
-                      if (isCachedScheduleValid && cached != null) {
-                          long cachedEndEp = cached.optLong("activeEndEpochMs", 0L);
-                          long cachedStartEp = cached.optLong("activeStartEpochMs", 0L);
-                          if (cachedEndEp > nowMs && cachedEndEp < nowMs + 86400000L) {
-                              winEndEpochMs = cachedEndEp;
-                              if (cachedStartEp > 0L && cachedStartEp <= nowMs) {
-                                  winStartEpochMs = cachedStartEp;
-                              }
-                          }
-                      }
+                      // Always compute active window boundaries deterministically from the day's prayer schedule
+                      // (prevents stale activeEndEpochMs from causing negative Chronometer drift across Waqt changes)
                       long nextTransitionEpochMs = winEndEpochMs;
 
 
@@ -3663,6 +3666,10 @@ jobs:
                           inspectedSecs = secsTarget;
                           chronoCountDown = true;
                           chronoBaseElapsedRealtime = elapsedRealtimeNow + targetDiffMs;
+                          long targetBoundaryMs = isTargetCurrentlyActive ? tEndMs : tStartMs;
+                          if (targetBoundaryMs > nowMs + 500L && targetBoundaryMs < nextTransitionEpochMs) {
+                              nextTransitionEpochMs = targetBoundaryMs;
+                          }
                           if (isTargetCurrentlyActive) {
                               footerPrefixLabel = "bn".equals(lang)
                                   ? ("⏳ " + targetName + " শেষ হতে বাকি : ")
