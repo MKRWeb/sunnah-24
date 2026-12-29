@@ -3337,8 +3337,8 @@ jobs:
                   target.set(Calendar.SECOND, 0);
                   target.set(Calendar.MILLISECOND, 0);
                   target.add(Calendar.MINUTE, minuteOfDay);
-                  // Convert from location-offset wall clock back to real epoch ms
-                  return target.getTimeInMillis() - tzOffsetDeltaMs;
+                  // Calendar already uses the selected location's TimeZone, so getTimeInMillis() is already exact UTC epoch ms
+                  return target.getTimeInMillis();
               }
 
 
@@ -3577,7 +3577,8 @@ jobs:
                       appMidnight.set(Calendar.MINUTE, 0);
                       appMidnight.set(Calendar.SECOND, 0);
                       appMidnight.set(Calendar.MILLISECOND, 0);
-                      long midnightRealMs = appMidnight.getTimeInMillis() - tzOffsetDeltaMs;
+                      // appMidnight already uses the selected location's TimeZone; getTimeInMillis() is already exact UTC epoch ms
+                      long midnightRealMs = appMidnight.getTimeInMillis();
 
 
                       long winStartEpochMs = midnightRealMs + ((long) winStartMins * 60000L);
