@@ -5148,33 +5148,14 @@ jobs:
 
 
 
-      - name: 7. Compile Sideload Release APK (assembleSideloadRelease) & Strip OTA Script from Play Store AAB (bundlePlaystoreRelease)
+      - name: 7. Sanitize Assets & Compile 100% Google Play Compliant APK (assemblePlaystoreRelease) & AAB (bundlePlaystoreRelease)
         working-directory: ./android
         run: |
           chmod +x gradlew
-          ./gradlew assembleSideloadRelease \
-            --init-script maven-mirror.init.gradle \
-            --no-daemon \
-            -Dorg.gradle.internal.http.connectionTimeout=120000 \
-            -Dorg.gradle.internal.http.socketTimeout=120000 \
-            -Dorg.gradle.internal.repository.max.tentatives=6 \
-            -Dorg.gradle.internal.repository.initial.backoff=3000 || \
-          (echo "⏳ Transient network/Maven hiccup detected; waiting 12s and retrying..." && \
-           sleep 12 && \
-           ./gradlew assembleSideloadRelease \
-             --init-script maven-mirror.init.gradle \
-             --no-daemon \
-             --max-workers=2 \
-             -Dorg.gradle.internal.repository.max.tentatives=8 \
-             -Dorg.gradle.internal.repository.initial.backoff=5000)
-
-
-
-
-          # Play Store Flavor Sanitization (runs AFTER assembleSideloadRelease so Sideload APK stays 100% intact):
-          # 1. Remove sideload-only OTA manager script from Play Store assets
+          # Play Store & Play Protect Sanitization (applies to BOTH APK and AAB so Play Protect never flags dropper heuristics):
+          # 1. Remove sideload-only OTA manager script from Android assets
           rm -f app/src/main/assets/public/s24_apk_ota_manager.js ../www/s24_apk_ota_manager.js
-          # 2. Strip hardcoded .apk download button from Play Store index.html and .apk release fetcher from ui.js
+          # 2. Strip hardcoded .apk download button from index.html and .apk release fetcher from ui.js
           node -e '
             const fs = require("fs");
             const idxPath = "app/src/main/assets/public/index.html";
@@ -5193,15 +5174,12 @@ jobs:
           '
           node --check app/src/main/assets/public/ui.js
           if grep -rniE "\.apk([^a-z0-9_-]|$)" app/src/main/assets/public/; then
-            echo "❌ PLAY STORE POLICY GUARD: Residual .apk reference detected in Play Store AAB assets!"
+            echo "❌ PLAY STORE POLICY GUARD: Residual .apk reference detected in Android assets!"
             exit 1
           fi
-          echo "✅ Play Store AAB assets verified: zero .apk download/OTA references." 
+          echo "✅ Android APK & AAB assets verified: zero .apk download/OTA references."
 
-
-
-
-          ./gradlew bundlePlaystoreRelease \
+          ./gradlew assemblePlaystoreRelease bundlePlaystoreRelease \
             --init-script maven-mirror.init.gradle \
             --no-daemon \
             -Dorg.gradle.internal.http.connectionTimeout=120000 \
@@ -5210,7 +5188,7 @@ jobs:
             -Dorg.gradle.internal.repository.initial.backoff=3000 || \
           (echo "⏳ Transient network/Maven hiccup detected; waiting 12s and retrying..." && \
            sleep 12 && \
-           ./gradlew bundlePlaystoreRelease \
+           ./gradlew assemblePlaystoreRelease bundlePlaystoreRelease \
              --init-script maven-mirror.init.gradle \
              --no-daemon \
              --max-workers=2 \
@@ -5230,7 +5208,7 @@ jobs:
           profile: pixel_6
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           script: |
-            APK_TEST=$(find android/app/build/outputs/apk/sideload/release -name "*.apk" | head -n 1)
+            APK_TEST=$(find android/app/build/outputs/apk/playstore/release -name "*.apk" | head -n 1)
             adb install -r "$APK_TEST"
             adb shell am start -W -n com.mkrweb.sunnah24/.MainActivity
             sleep 3
@@ -5241,7 +5219,7 @@ jobs:
 
       - name: 8. Sign Sideload APK & Verify Signed Play Store AAB (Dynamic Version Filenames)
         run: |
-          BUILT_APK=$(find android/app/build/outputs/apk/sideload/release -name "*.apk" | head -n 1)
+          BUILT_APK=$(find android/app/build/outputs/apk/playstore/release -name "*.apk" | head -n 1)
           if [ -z "$BUILT_APK" ] || [ ! -f "$BUILT_APK" ]; then
             echo "❌ ERROR: Sideload Release APK was not generated!"
             exit 1
