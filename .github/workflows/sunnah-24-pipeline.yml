@@ -1548,8 +1548,8 @@ jobs:
                   release {
                       debuggable false
                       signingConfig signingConfigs.release
-                      minifyEnabled true
-                      shrinkResources true
+                      minifyEnabled false
+                      shrinkResources false
                       proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
                       ndk {
                           debugSymbolLevel 'FULL'
